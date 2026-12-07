@@ -1,10 +1,9 @@
-// Admin server functions. All (except adminLogin/adminStatus/adminLogout)
+// Admin server functions. All (except adminAccountLogin/adminStatus/adminLogout)
 /* eslint-disable @typescript-eslint/no-explicit-any -- Admin reads newly migrated service-only tables before generated types refresh. */
-// require the admin session cookie unlocked via the shared password.
+// require a signed admin session backed by an active account membership.
 import { createServerFn } from "@tanstack/react-start";
 import { effectivePlan } from "@/lib/premium";
 import { z } from "zod";
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import {
   RESEARCH_API_AVAILABLE,
   RESEARCH_API_PAUSE_MESSAGE,
@@ -23,12 +22,6 @@ async function recordAdminAction(
 ) {
   const { recordAdminAudit } = await import("@/lib/admin-rbac.server");
   await recordAdminAudit({ action, permission });
-}
-
-function pwEqual(a: string, b: string) {
-  const ha = createHash("sha256").update(a, "utf8").digest();
-  const hb = createHash("sha256").update(b, "utf8").digest();
-  return timingSafeEqual(ha, hb);
 }
 
 async function findTargetOwnerId(
@@ -68,43 +61,44 @@ async function sendAdminSystemMessage(
 }
 
 // ---------- auth ----------
-const FOUNDER_USERNAME = "jeonwx_0";
-
-export const adminLogin = createServerFn({ method: "POST" })
-  .inputValidator((i: { password: string }) =>
-    z
-      .object({ password: z.string().min(1).max(500) })
-      .parse(i),
-  )
+export const adminAccountLogin = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ accessToken: z.string().min(20).max(4096) }).parse(input))
   .handler(async ({ data }) => {
-    const expected = process.env.FOUNDER_ADMIN_PASSWORD ?? process.env.ADMIN_PASSWORD;
-    if (!expected) return { ok: false as const, error: "Admin not configured." };
     if (!process.env.ADMIN_SESSION_SECRET)
       return { ok: false as const, error: "Admin session is not configured." };
-    if (!pwEqual(data.password, expected)) return { ok: false as const, error: "Wrong password." };
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: founder, error: founderError } = await supabaseAdmin
-      .from("profiles")
-      .select("id, username")
-      .eq("username", FOUNDER_USERNAME)
+    const { data: authData, error: authError } = await supabaseAdmin.auth.getUser(data.accessToken);
+    if (authError || !authData.user)
+      return { ok: false as const, error: "Sign in to your SameThing. account first." };
+
+    const { data: member, error: memberError } = await (supabaseAdmin as any)
+      .from("admin_members")
+      .select("user_id, username, permissions, active")
+      .eq("user_id", authData.user.id)
       .maybeSingle();
-    if (founderError)
-      return { ok: false as const, error: "Founder profile could not be verified." };
-    if (!founder?.id) return { ok: false as const, error: "Founder profile was not found." };
+    if (memberError || !member?.active)
+      return { ok: false as const, error: "This account does not have active admin access." };
+
+    const { data: profile, error: profileError } = await (supabaseAdmin as any)
+      .from("profiles")
+      .select("username")
+      .eq("id", authData.user.id)
+      .maybeSingle();
+    if (profileError || !profile?.username)
+      return { ok: false as const, error: "The admin account profile could not be verified." };
 
     const { getAdminSession } = await import("@/lib/admin-session.server");
-    const { ADMIN_PERMISSIONS } = await import("@/lib/admin-rbac.server");
-    const s = await getAdminSession();
-    await s.update({
+    const session = await getAdminSession();
+    await session.update({
       unlocked: true,
       at: Date.now(),
-      actor_user_id: founder.id,
-      mode: "breakglass",
-      username: FOUNDER_USERNAME,
-      permissions: [...ADMIN_PERMISSIONS],
+      actor_user_id: authData.user.id,
+      mode: "account",
+      username: profile.username,
+      permissions: Array.isArray(member.permissions) ? member.permissions : [],
     });
-    return { ok: true as const, mode: "breakglass" as const, username: FOUNDER_USERNAME };
+    return { ok: true as const, mode: "account" as const, username: profile.username };
   });
 
 export const adminStatus = createServerFn({ method: "GET" }).handler(async () => {
@@ -1491,26 +1485,38 @@ export const adminUpsertAdminMember = createServerFn({ method: "POST" })
   });
 
 export const adminListAuditLogs = createServerFn({ method: "GET" })
-  .inputValidator((input: { limit?: number; offset?: number; action?: string; fromDate?: string; toDate?: string }) =>
-    z
-      .object({
-        limit: z.number().int().min(1).max(200).default(100),
-        offset: z.number().int().min(0).default(0),
-        action: z.string().trim().max(120).optional().or(z.literal("")),
-        fromDate: z.string().regex(/^$|^\d{4}-\d{2}-\d{2}$/).default(""),
-        toDate: z.string().regex(/^$|^\d{4}-\d{2}-\d{2}$/).default(""),
-      })
-      .parse(input),
+  .inputValidator(
+    (input: {
+      limit?: number;
+      offset?: number;
+      action?: string;
+      fromDate?: string;
+      toDate?: string;
+    }) =>
+      z
+        .object({
+          limit: z.number().int().min(1).max(200).default(100),
+          offset: z.number().int().min(0).default(0),
+          action: z.string().trim().max(120).optional().or(z.literal("")),
+          fromDate: z
+            .string()
+            .regex(/^$|^\d{4}-\d{2}-\d{2}$/)
+            .default(""),
+          toDate: z
+            .string()
+            .regex(/^$|^\d{4}-\d{2}-\d{2}$/)
+            .default(""),
+        })
+        .parse(input),
   )
   .handler(async ({ data }) => {
     await assertAdmin("logs:read");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     let query = (supabaseAdmin as any)
       .from("admin_audit_logs")
-      .select(
-        "id, actor_mode, action, permission, target_type, target_id, metadata, created_at",
-        { count: "exact" },
-      )
+      .select("id, actor_mode, action, permission, target_type, target_id, metadata, created_at", {
+        count: "exact",
+      })
       .order("created_at", { ascending: false })
       .range(data.offset, data.offset + data.limit - 1);
     if (data.action) query = query.ilike("action", `%${data.action.replace(/[%_]/g, "")}%`);

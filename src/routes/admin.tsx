@@ -2,11 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import { displayBio } from "@/lib/profile-display";
 import { AVATARS } from "@/lib/avatars";
 import { ProfileGlyph } from "@/components/ProfileGlyph";
 import {
-  adminLogin,
+  adminAccountLogin,
   adminStatus,
   adminLogout,
   adminOverview,
@@ -88,7 +89,7 @@ type AdminStatus = {
   account: boolean;
   username: string | null;
   permissions: string[];
-  mode: "account" | "breakglass" | null;
+  mode: "account" | null;
 };
 
 const ADMIN_PERMISSION_OPTIONS = [
@@ -131,7 +132,6 @@ const ADMIN_TAB_REQUIREMENTS: Record<Tab, string> = {
 
 function canAccessAdminTab(state: AdminStatus, tab: Tab) {
   return (
-    state.mode === "breakglass" ||
     state.permissions.includes("admin:manage") ||
     state.permissions.includes(ADMIN_TAB_REQUIREMENTS[tab])
   );
@@ -256,33 +256,34 @@ function AdminPage() {
 }
 
 function LoginScreen({ onOk }: { onOk: () => void }) {
-  const [pw, setPw] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const login = useServerFn(adminLogin);
+  const accountLogin = useServerFn(adminAccountLogin);
+  const loginWithAccount = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (error || !data.session?.access_token) {
+        setErr("Sign in to your SameThing. account first, then return here.");
+        return;
+      }
+      const result = await accountLogin({ data: { accessToken: data.session.access_token } });
+      if (result.ok) onOk();
+      else setErr(result.error ?? "Admin account sign-in failed.");
+    } catch {
+      setErr("Admin account sign-in failed. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background p-5 sm:p-8">
       <div className="pointer-events-none absolute inset-0 opacity-60" aria-hidden="true">
         <div className="absolute left-1/2 top-1/2 h-[32rem] w-[32rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-accent/10" />
         <div className="absolute left-1/2 top-1/2 h-[23rem] w-[23rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-accent/10" />
       </div>
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          setBusy(true);
-          setErr(null);
-          try {
-            const r = await login({ data: { password: pw } });
-            if (r.ok) onOk();
-            else setErr(r.error ?? "Login failed.");
-          } catch {
-            setErr("Admin session could not be created. Check ADMIN_SESSION_SECRET.");
-          } finally {
-            setBusy(false);
-          }
-        }}
-        className="relative w-full max-w-md space-y-5 rounded-[2rem] border border-accent/20 bg-card/95 p-6 shadow-lg backdrop-blur sm:p-7"
-      >
+      <div className="relative w-full max-w-md space-y-5 rounded-[2rem] border border-accent/20 bg-card/95 p-6 shadow-lg backdrop-blur sm:p-7">
         <div className="flex items-center gap-3">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-accent/35 bg-accent/10 text-accent">
             <LockKeyhole className="h-5 w-5" strokeWidth={1.6} />
@@ -297,26 +298,9 @@ function LoginScreen({ onOk }: { onOk: () => void }) {
         <div>
           <h1 className="text-lg font-medium text-foreground">Admin access</h1>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            Founder access requires the private admin password on every session.
+            Sign in with your SameThing. account. Only accounts with active admin access can
+            continue.
           </p>
-        </div>
-        <div className="border-t border-border pt-4">
-          <label
-            htmlFor="admin-password"
-            className="block text-[10px] uppercase tracking-widest text-muted-foreground"
-          >
-            Password
-          </label>
-          <input
-            id="admin-password"
-            autoFocus
-            autoComplete="current-password"
-            type="password"
-            value={pw}
-            onChange={(e) => setPw(e.target.value)}
-            placeholder="Admin password"
-            className="mt-1.5 h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-accent/60"
-          />
         </div>
         {err && (
           <p className="rounded-xl border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs text-destructive">
@@ -324,13 +308,14 @@ function LoginScreen({ onOk }: { onOk: () => void }) {
           </p>
         )}
         <button
-          disabled={busy || !pw}
-          type="submit"
-          className="h-11 w-full rounded-xl bg-accent text-sm font-medium text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+          disabled={busy}
+          type="button"
+          onClick={() => void loginWithAccount()}
+          className="h-11 w-full rounded-xl border border-border bg-background text-sm font-medium text-foreground transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-45"
         >
-          {busy ? "Verifying…" : "Unlock admin"}
+          {busy ? "Verifying…" : "Continue with signed-in account"}
         </button>
-      </form>
+      </div>
     </div>
   );
 }
@@ -1617,10 +1602,7 @@ function ReportsPanel({ targetId }: { targetId: string | null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetId]);
 
-  const resolveOne = async (
-    report: ReportItem,
-    action: "none" | "hide" | "delete",
-  ) => {
+  const resolveOne = async (report: ReportItem, action: "none" | "hide" | "delete") => {
     setBusy(report.id);
     const result = await resolve({
       data: { report_id: report.id, status: "resolved", action, admin_note: "" },

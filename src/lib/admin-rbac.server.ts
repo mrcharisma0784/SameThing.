@@ -2,8 +2,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getAdminSession } from "@/lib/admin-session.server";
 
-const FOUNDER_ADMIN_USERNAME = "jeonwx_0";
-
 export const ADMIN_PERMISSIONS = [
   "admin:read",
   "users:read",
@@ -32,7 +30,7 @@ export type AdminActor = {
   userId: string | null;
   username: string;
   permissions: AdminPermission[];
-  mode: "account" | "breakglass";
+  mode: "account";
 };
 
 function hasPermission(permissions: string[], required: AdminPermission): boolean {
@@ -64,31 +62,16 @@ async function getAccountActor(userId: string): Promise<AdminActor | null> {
   };
 }
 
-export async function getOptionalAdminActorId(): Promise<string | null> {
-  const session = await getAdminSession();
-  if (
-    !session.data.unlocked ||
-    session.data.mode !== "breakglass" ||
-    session.data.username !== FOUNDER_ADMIN_USERNAME
-  )
-    return null;
-  return session.data.actor_user_id ?? null;
-}
-
 export async function getCurrentAdminActor(): Promise<AdminActor | null> {
   const session = await getAdminSession();
-  if (
-    !session.data.unlocked ||
-    session.data.mode !== "breakglass" ||
-    session.data.username !== FOUNDER_ADMIN_USERNAME
-  )
+  if (!session.data.unlocked || session.data.mode !== "account" || !session.data.actor_user_id)
     return null;
-  return {
-    userId: session.data.actor_user_id ?? null,
-    username: FOUNDER_ADMIN_USERNAME,
-    permissions: (session.data.permissions ?? ADMIN_PERMISSIONS) as AdminPermission[],
-    mode: "breakglass",
-  };
+  return getAccountActor(session.data.actor_user_id);
+}
+
+export async function getOptionalAdminActorId(): Promise<string | null> {
+  const actor = await getCurrentAdminActor();
+  return actor?.userId ?? null;
 }
 
 export async function recordAdminAudit(input: {
@@ -132,22 +115,10 @@ export async function recordAdminAudit(input: {
 export async function requireAdminAccess(
   required: AdminPermission = "admin:read",
 ): Promise<AdminActor> {
-  const session = await getAdminSession();
-  if (
-    !session.data.unlocked ||
-    session.data.mode !== "breakglass" ||
-    session.data.username !== FOUNDER_ADMIN_USERNAME
-  ) {
-    throw new Error("Founder admin login required");
-  }
-  const permissions = (session.data.permissions ?? ADMIN_PERMISSIONS) as AdminPermission[];
-  if (!hasPermission(permissions, required)) throw new Error("Admin permission denied");
-  return {
-    userId: session.data.actor_user_id ?? null,
-    username: FOUNDER_ADMIN_USERNAME,
-    permissions,
-    mode: "breakglass",
-  };
+  const actor = await getCurrentAdminActor();
+  if (!actor) throw new Error("Admin account login required");
+  if (!hasPermission(actor.permissions, required)) throw new Error("Admin permission denied");
+  return actor;
 }
 
 export async function getAdminStatus(): Promise<{
@@ -155,20 +126,14 @@ export async function getAdminStatus(): Promise<{
   account: boolean;
   username: string | null;
   permissions: AdminPermission[];
-  mode: "account" | "breakglass" | null;
+  mode: "account" | null;
 }> {
-  const session = await getAdminSession();
-  const founderSession =
-    session.data.unlocked &&
-    session.data.mode === "breakglass" &&
-    session.data.username === FOUNDER_ADMIN_USERNAME;
+  const actor = await getCurrentAdminActor();
   return {
-    unlocked: Boolean(founderSession),
-    account: false,
-    username: founderSession ? FOUNDER_ADMIN_USERNAME : null,
-    permissions: founderSession
-      ? ((session.data.permissions ?? ADMIN_PERMISSIONS) as AdminPermission[])
-      : [],
-    mode: founderSession ? "breakglass" : null,
+    unlocked: Boolean(actor),
+    account: actor?.mode === "account",
+    username: actor?.username ?? null,
+    permissions: actor?.permissions ?? [],
+    mode: actor?.mode ?? null,
   };
 }

@@ -2,7 +2,6 @@ import { createStart, createMiddleware } from "@tanstack/react-start";
 
 import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
-import { getAdminSession } from "@/lib/admin-session.server";
 import {
   isMaintenanceExemptPath,
   readMaintenanceStatus,
@@ -12,7 +11,7 @@ import {
 const maintenanceFunctionAllowlist = new Set([
   "getMaintenanceStatus",
   "adminStatus",
-  "adminLogin",
+  "adminAccountLogin",
   "adminLogout",
   "adminGetMaintenanceStatus",
   "adminSetMaintenanceMode",
@@ -25,13 +24,14 @@ const maintenanceMiddleware = createMiddleware({ type: "request" }).server(
     const hasAdminCookie = request.headers.get("cookie")?.includes("st-admin=") ?? false;
     if (hasAdminCookie) {
       try {
-        const adminSession = await getAdminSession();
+        const { getCurrentAdminActor } = await import("@/lib/admin-rbac.server");
+        const actor = await getCurrentAdminActor();
         if (
-          adminSession.data.unlocked &&
-          adminSession.data.mode === "breakglass" &&
-          adminSession.data.username === "jeonwx_0"
-        )
+          actor?.permissions.includes("maintenance:write") ||
+          actor?.permissions.includes("admin:manage")
+        ) {
           return next();
+        }
       } catch {
         // An invalid or expired admin cookie must not bypass maintenance mode.
       }

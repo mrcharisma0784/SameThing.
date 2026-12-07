@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/rules-of-hooks -- TanStack Start's server session helper is intentionally called from a server utility. */
-// Admin panel session — shared-password gate, separate from user auth.
+// Admin panel session — account-membership gate, separate from user auth.
 import { useSession } from "@tanstack/react-start/server";
 
 export type AdminSession = {
@@ -8,7 +8,7 @@ export type AdminSession = {
   actor_user_id?: string;
   username?: string;
   permissions?: string[];
-  mode?: "account" | "breakglass";
+  mode?: "account";
 };
 
 export async function getAdminSession() {
