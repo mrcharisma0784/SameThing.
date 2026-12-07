@@ -247,7 +247,7 @@ function NotifPrefsPage() {
               onCheckedChange={() => void toggle("silent")}
               aria-label="Silent mode"
               disabled={saving}
-              className="h-5 w-9 border-transparent data-[state=checked]:bg-accent data-[state=unchecked]:bg-background"
+              className="h-5 w-9 border-transparent data-[state=checked]:bg-accent data-[state=unchecked]:bg-background [&[data-state=unchecked]>span]:bg-accent"
             />
           </div>
         </section>
@@ -269,7 +269,7 @@ function NotifPrefsPage() {
                   onCheckedChange={() => void toggle(item.key)}
                   aria-label={item.label}
                   disabled={saving || item.key === "system"}
-                  className="h-5 w-9 border-transparent data-[state=checked]:bg-accent data-[state=unchecked]:bg-background"
+                  className="h-5 w-9 border-transparent data-[state=checked]:bg-accent data-[state=unchecked]:bg-background [&[data-state=unchecked]>span]:bg-accent"
                 />
               </div>
             );
