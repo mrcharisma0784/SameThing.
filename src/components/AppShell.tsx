@@ -57,7 +57,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 border-b border-border/60 bg-background/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-md items-center justify-between gap-4 px-4 py-3 md:max-w-6xl md:px-8 md:py-4">
           <Link to="/" aria-label="SameThing home" className="shrink-0">
-            <Brand size="md" wordmarkClassName="text-[1.3rem]" markClassName="h-10 w-10" />
+            <Brand size="md" wordmarkClassName="text-[1.3rem]" markClassName="h-12 w-12" />
           </Link>
           <DesktopNav />
           <div className="flex items-center gap-2">

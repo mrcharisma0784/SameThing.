@@ -323,7 +323,8 @@ function DropPage() {
               >
                 {forbiddenWords.length > 0 ? (
                   <p>
-                    The forbidden word was used! You received a warning. {forbiddenWords.map((word) => (
+                    The forbidden word was used! You received a warning.{" "}
+                    {forbiddenWords.map((word) => (
                       <span
                         key={word}
                         className="ml-1 inline-flex rounded-md border border-destructive/40 bg-destructive/10 px-1.5 py-0.5 font-mono text-[11px] text-destructive"

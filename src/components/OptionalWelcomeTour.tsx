@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronLeft, X } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
@@ -46,11 +46,17 @@ export function OptionalWelcomeTour() {
   const [step, setStep] = useState(0);
   const [dismissed, setDismissed] = useState(false);
   const [saving, setSaving] = useState(false);
-  const localGuideSeen = Boolean(
-    typeof window !== "undefined" &&
-    user &&
-    window.localStorage.getItem(`samething:guide-shown:${user.id}`) === "1",
-  );
+  // Read the "already shown" flag only once per user. Reading it on every render made the
+  // guide vanish right after appearing, because the effect below writes the flag as soon
+  // as the guide becomes visible.
+  const seenSnapshot = useRef<{ id: string; seen: boolean } | null>(null);
+  if (user && seenSnapshot.current?.id !== user.id && typeof window !== "undefined") {
+    seenSnapshot.current = {
+      id: user.id,
+      seen: window.localStorage.getItem(`samething:guide-shown:${user.id}`) === "1",
+    };
+  }
+  const localGuideSeen = seenSnapshot.current?.seen ?? false;
   const eligible = Boolean(
     user &&
     profile?.onboarded_at &&

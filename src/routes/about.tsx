@@ -1,3 +1,4 @@
+import { LegalLinks } from "@/components/LegalLinks";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Compass, Heart, Orbit, ShieldCheck, Users } from "lucide-react";
 import { Brand } from "@/components/Brand";
@@ -177,18 +178,8 @@ function AboutSameThingPage() {
           </div>
         </section>
 
-        <footer className="flex flex-col gap-4 pt-7 text-[10px] uppercase tracking-[0.18em] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
-            <Link to="/terms" search={{ minimal: "true" }} className="hover:text-foreground">
-              Terms
-            </Link>
-            <Link to="/privacy" search={{ minimal: "true" }} className="hover:text-foreground">
-              Privacy
-            </Link>
-            <Link to="/faq" search={{ minimal: "true" }} className="hover:text-foreground">
-              FAQ
-            </Link>
-          </div>
+        <footer className="pt-7">
+          <LegalLinks />
         </footer>
       </main>
     </div>

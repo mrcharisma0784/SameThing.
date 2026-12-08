@@ -158,7 +158,7 @@ function ResearchApiDetailsPage() {
             aria-label="Back to SameThing home"
             className="inline-flex items-center gap-2.5"
           >
-            <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-xl border border-border/90 bg-[#f4efe6] p-0">
+            <span className="grid h-12 w-12 place-items-center overflow-hidden rounded-xl border border-border/90 bg-[#f4efe6] p-0">
               <img
                 src="/pp-logo.png"
                 alt="SameThing. mark"

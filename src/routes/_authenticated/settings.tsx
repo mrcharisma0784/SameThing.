@@ -289,9 +289,8 @@ function SettingsPage() {
                   ? "Temporarily unavailable"
                   : "Weekly leagues for Things, Quotes & People"
               }
-              disabled={isMaintenancePaused("/leaderboard")}
-              endAdornment={maintenanceAdornment("/leaderboard")}
-              onClick={() => navigate({ to: "/leaderboard" })}
+              disabled={true}
+              onClick={() => {}}
             />
             <Row
               icon={<Users className="h-4 w-4" />}

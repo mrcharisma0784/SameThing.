@@ -61,8 +61,6 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
   const tagSwipeHandled = useRef(false);
   const languageSwipeStart = useRef<{ x: number; y: number } | null>(null);
   const languageSwipeHandled = useRef(false);
-  const previewTimers = useRef<number[]>([]);
-  const previewActive = useRef(false);
   const [langScope, setLangScope] = useState<string>(() => {
     if (typeof window === "undefined") return "mine";
     const stored = localStorage.getItem("feed:langScope");
@@ -71,50 +69,6 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
       : "mine";
   });
   const [languageExpanded, setLanguageExpanded] = useState(false);
-
-  const finishPreviewOnInteraction = () => {
-    if (!previewActive.current) return;
-    previewActive.current = false;
-    previewTimers.current.forEach(window.clearTimeout);
-    previewTimers.current = [];
-    try {
-      localStorage.setItem(`samething:feed-selector-preview:${profile?.id ?? "guest"}`, "done");
-    } catch {
-      // The preview can still be safely interrupted when storage is unavailable.
-    }
-  };
-
-  useEffect(() => {
-    if (!profile?.onboarded_at || !profile.demographics_completed_at) return;
-    const seenKey = `samething:feed-selector-preview:${profile.id ?? "guest"}`;
-    try {
-      if (localStorage.getItem(seenKey)) return;
-    } catch {
-      // Continue with the preview even when storage is unavailable.
-    }
-
-    previewActive.current = true;
-    previewTimers.current = [
-      window.setTimeout(() => setLanguageExpanded(true), 350),
-      window.setTimeout(() => setLanguageExpanded(false), 1450),
-      window.setTimeout(() => setTagsExpanded(true), 1900),
-      window.setTimeout(() => setTagsExpanded(false), 3000),
-      window.setTimeout(() => {
-        previewActive.current = false;
-        previewTimers.current = [];
-        try {
-          localStorage.setItem(seenKey, "done");
-        } catch {
-          // Storage is optional; this preview remains one-time when available.
-        }
-      }, 3550),
-    ];
-    return () => {
-      previewTimers.current.forEach(window.clearTimeout);
-      previewTimers.current = [];
-      previewActive.current = false;
-    };
-  }, [profile?.demographics_completed_at, profile?.id, profile?.onboarded_at]);
 
   useEffect(() => {
     if (typeof window !== "undefined") localStorage.setItem("feed:langScope", langScope);
@@ -176,7 +130,6 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
                 <button
                   type="button"
                   onPointerDown={(event) => {
-                    finishPreviewOnInteraction();
                     event.currentTarget.setPointerCapture(event.pointerId);
                     languageSwipeStart.current = { x: event.clientX, y: event.clientY };
                     languageSwipeHandled.current = false;
@@ -201,7 +154,6 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
                       languageSwipeHandled.current = false;
                       return;
                     }
-                    finishPreviewOnInteraction();
                     setLanguageExpanded((expanded) => !expanded);
                   }}
                   aria-expanded={languageExpanded}
@@ -230,7 +182,6 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
                       type="button"
                       tabIndex={languageExpanded ? 0 : -1}
                       onClick={() => {
-                        finishPreviewOnInteraction();
                         setLangScope("all");
                         setLanguageExpanded(false);
                       }}
@@ -245,7 +196,6 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
                       type="button"
                       tabIndex={languageExpanded ? 0 : -1}
                       onClick={() => {
-                        finishPreviewOnInteraction();
                         setLangScope(item.code);
                         setLanguageExpanded(false);
                       }}
@@ -265,7 +215,6 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
               <button
                 key={f}
                 onClick={() => {
-                  finishPreviewOnInteraction();
                   setFilter(f);
                 }}
                 className={cn(
@@ -283,7 +232,6 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
               <button
                 type="button"
                 onPointerDown={(event) => {
-                  finishPreviewOnInteraction();
                   event.currentTarget.setPointerCapture(event.pointerId);
                   tagSwipeStart.current = { x: event.clientX, y: event.clientY };
                   tagSwipeHandled.current = false;
@@ -308,7 +256,6 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
                     tagSwipeHandled.current = false;
                     return;
                   }
-                  finishPreviewOnInteraction();
                   setTagsExpanded((expanded) => !expanded);
                 }}
                 aria-expanded={tagsExpanded}
@@ -338,7 +285,6 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
                     type="button"
                     tabIndex={tagsExpanded ? 0 : -1}
                     onClick={() => {
-                      finishPreviewOnInteraction();
                       setTag(null);
                       setTagsExpanded(false);
                     }}
@@ -355,7 +301,6 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
                       type="button"
                       tabIndex={tagsExpanded ? 0 : -1}
                       onClick={() => {
-                        finishPreviewOnInteraction();
                         setTag(t);
                         setTagsExpanded(false);
                       }}

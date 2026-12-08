@@ -17,11 +17,12 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Brand } from "@/components/Brand";
+import { LegalLinks } from "@/components/LegalLinks";
 import { cn } from "@/lib/utils";
 
 function LandingBrand({ size = "sm" }: { size?: "sm" | "md" }) {
   const markClassName =
-    size === "md" ? "h-[3rem] w-[3rem] rounded-xl" : "h-[2.7rem] w-[2.7rem] rounded-xl";
+    size === "md" ? "h-[3.5rem] w-[3.5rem] rounded-xl" : "h-[3.1rem] w-[3.1rem] rounded-xl";
   return (
     <span className="inline-flex items-center gap-2.5">
       <span
@@ -469,9 +470,6 @@ export function PublicLanding() {
               >
                 Research API
               </Link>
-              <Link to="/faq" search={{ minimal: "true" }} className="w-fit hover:text-foreground">
-                FAQ
-              </Link>
             </div>
           </div>
           <div>
@@ -480,22 +478,11 @@ export function PublicLanding() {
               <a href="mailto:samething@bot.cue.im" className="w-fit hover:text-foreground">
                 Contact
               </a>
-              <Link
-                to="/privacy"
-                search={{ minimal: "true" }}
-                className="w-fit hover:text-foreground"
-              >
-                Privacy
-              </Link>
-              <Link
-                to="/terms"
-                search={{ minimal: "true" }}
-                className="w-fit hover:text-foreground"
-              >
-                Terms
-              </Link>
             </div>
           </div>
+        </div>
+        <div className="mx-auto max-w-6xl border-t border-border/60 px-4 py-4 sm:px-6 lg:px-8">
+          <LegalLinks />
         </div>
         <div className="mx-auto flex max-w-6xl flex-row items-center justify-between gap-2 border-t border-border/60 px-4 py-4 text-[9px] uppercase tracking-[0.15em] text-muted-foreground sm:px-6 lg:px-8">
           <span className="whitespace-nowrap">© {new Date().getFullYear()} SameThing.</span>

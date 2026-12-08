@@ -187,7 +187,7 @@ function AuthPage() {
           <Brand
             size="xl"
             wordmarkClassName="text-[2.8rem]"
-            markClassName="h-[4.5rem] w-[4.5rem]"
+            markClassName="h-[5.25rem] w-[5.25rem]"
           />
           <p className="mt-4 font-serif text-2xl italic text-foreground">
             {mode === "signup" ? "Start sharing." : "Welcome back."}

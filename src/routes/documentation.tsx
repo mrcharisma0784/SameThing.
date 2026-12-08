@@ -1,3 +1,4 @@
+import { LegalLinks } from "@/components/LegalLinks";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
@@ -710,7 +711,7 @@ function DocumentationPage() {
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/88 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[90rem] items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
           <Link to="/" aria-label="SameThing home" className="inline-flex items-center gap-2.5">
-            <span className="grid h-9 w-9 place-items-center overflow-hidden rounded-xl border border-border/90 bg-[#f4efe6] p-0">
+            <span className="grid h-11 w-11 place-items-center overflow-hidden rounded-xl border border-border/90 bg-[#f4efe6] p-0">
               <img
                 src="/pp-logo.png"
                 alt="SameThing. mark"
@@ -918,18 +919,8 @@ function DocumentationPage() {
       </div>
 
       <footer className="border-t border-border/70 bg-card/20">
-        <div className="mx-auto flex max-w-[90rem] flex-col gap-3 px-5 py-6 text-[10px] uppercase tracking-[0.16em] text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-14">
-          <div className="flex items-center gap-4">
-            <Link to="/terms" search={{ minimal: "true" }} className="hover:text-foreground">
-              Terms
-            </Link>
-            <Link to="/privacy" search={{ minimal: "true" }} className="hover:text-foreground">
-              Privacy
-            </Link>
-            <Link to="/faq" search={{ minimal: "true" }} className="hover:text-foreground">
-              FAQ
-            </Link>
-          </div>
+        <div className="mx-auto max-w-[90rem] px-5 py-6 sm:px-8 lg:px-14">
+          <LegalLinks />
         </div>
       </footer>
     </div>
