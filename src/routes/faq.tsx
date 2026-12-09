@@ -33,8 +33,8 @@ const FAQS: Array<{ q: string; a: string }> = [
     a: "Quote of the Day is a daily space for one short quote. If you have not posted today, the first snapped card is an empty composer; other public quotes sit to its right. Guests can browse public quotes, while writing and editing require sign-in. You can edit or remove only your own quote while the daily entry is available.",
   },
   {
-    q: "How does Streak work?",
-    a: "Streak is currently unavailable. Existing Streak records and milestone history are preserved, but check-ins and Streak Freeze purchases are disabled.",
+    q: "Is my draft saved when I drop a Thing?",
+    a: "Yes. Drop a Thing saves your text, up to three tags and your anonymity and comment choices automatically while you write. The draft is kept in your browser’s local storage on this device only: it is not uploaded, nobody else can see it and it does not sync to other devices. It is removed when you post, when you tap Delete in the Draft card, after 30 days, or when you clear this site’s data in your browser.",
   },
   {
     q: "Can I comment on a quote?",
@@ -58,7 +58,7 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "How do notifications work?",
-    a: "Settings → Notifications lets you control comments and replies, mentions, rare-Thing alerts, People you watch, and system messages. Turning a category off hides those items from the Inbox and stops related in-app notifications. System messages remain available for important safety or service information.",
+    a: "Settings → Notifications lets you control Same and Nah votes, likes, comments and replies, Quote activity, mentions, “You’re the only one” alerts, People you watch, and system messages. Turning a category off hides those items from the Inbox and stops related web-app alerts. Silent mode pauses Inbox badges and browser alerts and switches every category off except System messages; your previous choices come back when Silent mode is turned off. System messages remain available for important safety or service information.",
   },
   {
     q: "How long are notifications visible in my Inbox?",
@@ -98,7 +98,7 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "What can the Thing three-dot menu do?",
-    a: "The menu is ownership-aware. Other people see Share and Report. The owner does not see Report and can open Edit. The owner edit panel can change anonymity, close or reopen comments, launch a time-limited Boost/Highlight, or delete the Thing.",
+    a: "The menu is ownership-aware. Other people see Share and Report. The owner does not see Report and can open Edit. The owner edit panel can change anonymity, close or reopen comments, launch a time-limited Boost, or delete the Thing.",
   },
   {
     q: "How do I report a Thing or comment?",
@@ -122,7 +122,7 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "What is Boost MyThing. or Highlight MyThing.?",
-    a: "An owner can choose an available duration such as 6 hours, 24 hours or 3 days. During that period the Thing can receive a time-limited Trending highlight. Boost does not change votes, similarity calculations or moderation rules, and the highlight expires automatically.",
+    a: "An owner can boost a Thing for 6, 24 or 72 hours. During that period the Thing sits just below the newest posts in the New feed. Boost does not rank a Thing in Trending and does not change votes, similarity calculations or moderation rules; it expires automatically. Free accounts spend Same Credits by duration, while active PremiumThing. accounts are exempt.",
   },
   {
     q: "Are Boost and card payments active?",
@@ -130,7 +130,7 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "How does PremiumThing. work?",
-    a: "PremiumThing. includes the full Premium profile-icon and share-card palette catalogue, AI tag suggestions, more custom-tag room, supported Credit-free Boost and Time Capsule paths, free saved theme changes, Premium styling and 25 Same Credits once per active month. The Research API is under development and temporarily unavailable. Payment activation is not currently live.",
+    a: "PremiumThing. includes all 11 premium app themes, the full Premium profile-icon and share-card palette catalogue, AI tag suggestions, more custom-tag room, supported Credit-free Boost and Time Capsule paths, free saved theme changes, Premium styling and 25 Same Credits once per active month. The Research API is under development and temporarily unavailable. Payment activation is not currently live.",
   },
   {
     q: "What are the profile icons?",
@@ -216,7 +216,7 @@ const FAQ_CATEGORY_BY_QUESTION: Record<string, FaqCategory> = {
   "What is SameThing?": "Getting started",
   "Do I have to sign up?": "Getting started",
   "What is Quote of the Day?": "Getting started",
-  "How does Streak work?": "Getting started",
+  "Is my draft saved when I drop a Thing?": "Things, votes & comments",
   "Can I comment on a quote?": "Things, votes & comments",
   "How do Same and Nah work?": "Things, votes & comments",
   "What is RareThing?": "Things, votes & comments",

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
+  Bookmark,
   ChevronLeft,
   Eye,
   EyeOff,
@@ -28,16 +29,19 @@ import {
   voteOnThing,
 } from "@/lib/api/things.functions";
 import { useAuth } from "@/hooks/use-auth";
+import { useSavedThing } from "@/hooks/use-saved-thing";
 import { effectivePlan } from "@/lib/premium";
 import { isLabThingActive } from "@/lib/test-user";
 import { supabase } from "@/integrations/supabase/client";
 import { formatCount, isBadgeActive, relativeTime, similarityLabel } from "@/lib/thing-helpers";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { DefinitiveError, isUnknownOutcome, withTimeout } from "@/lib/safe-retry";
 import { renderWithMentions } from "@/components/MentionTextarea";
 import { ProfileGlyph } from "@/components/ProfileGlyph";
 import { useValidMentions } from "@/hooks/use-valid-mentions";
 import { MyThingShareModal } from "@/components/MyThingShareModal";
+import { authSearchFor } from "@/lib/auth-redirect";
 import { BOOST_CREDIT_COSTS } from "@/lib/api/credits.functions";
 
 export type ThingCardData = {
@@ -56,6 +60,8 @@ export type ThingCardData = {
   comment_count: number;
   like_count: number;
   liked_by_me?: boolean;
+  /** Sent by the feed in bulk. undefined means "load it yourself". */
+  my_vote?: "same" | "nah" | null;
   is_rare_thing?: boolean;
   created_at: string;
   deleted_at?: string | null;
@@ -95,11 +101,16 @@ export function ThingCard({
   const restore = useServerFn(restoreThing);
   const boost = useServerFn(boostThing);
   const [local, setLocal] = useState(thing);
+  const savedState = useSavedThing(thing.id);
   const [reportOtherOpen, setReportOtherOpen] = useState(false);
   const [reportOtherReason, setReportOtherReason] = useState("");
   const [reportBusy, setReportBusy] = useState(false);
   const [userVote, setUserVote] = useState<"same" | "nah" | null>(null);
   const [likeBusy, setLikeBusy] = useState(false);
+  // Set when a vote's result never arrived: shows a status line and keeps retrying safe.
+  const [unconfirmedVote, setUnconfirmedVote] = useState<"same" | "nah" | null>(null);
+  const [verifyingVote, setVerifyingVote] = useState(false);
+  const voteLock = useRef(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -134,6 +145,11 @@ export function ThingCard({
       setUserVote(null);
       return;
     }
+    // The feed already told us (one query for the whole page), so skip the per-card request.
+    if (thing.my_vote !== undefined) {
+      setUserVote(thing.my_vote);
+      return;
+    }
     let cancelled = false;
     supabase
       .from("votes")
@@ -147,7 +163,7 @@ export function ThingCard({
     return () => {
       cancelled = true;
     };
-  }, [user, thing.id, isOwn]);
+  }, [user, thing.id, thing.my_vote, isOwn]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -158,37 +174,73 @@ export function ThingCard({
     return () => window.removeEventListener("mousedown", h);
   }, [menuOpen]);
 
+  const applyVoteSuccess = (vote_type: "same" | "nah", updated?: Partial<ThingCardData> | null) => {
+    setUnconfirmedVote(null);
+    setUserVote(vote_type);
+    triggerInteractionFx(vote_type);
+    if (updated) {
+      const next = { ...local, ...updated };
+      setLocal(next);
+      onUpdate?.(updated);
+    }
+    void qc.invalidateQueries({ queryKey: ["feed"], refetchType: "none" });
+    void qc.invalidateQueries({ queryKey: ["thing", local.id] });
+  };
+
   const m = useMutation({
     mutationFn: async (vote_type: "same" | "nah") => {
-      const res = await vote({ data: { thing_id: local.id, vote_type } });
-      if (res.error) throw new Error(res.error);
+      const res = await withTimeout(vote({ data: { thing_id: local.id, vote_type } }));
+      if (res.error) throw new DefinitiveError(res.error);
       return { vote_type, thing: res.thing };
     },
-    onSuccess: ({ vote_type, thing: updated }) => {
-      setUserVote(vote_type);
-      triggerInteractionFx(vote_type);
-      if (updated) {
-        const next = { ...local, ...updated };
-        setLocal(next);
-        onUpdate?.(updated);
+    onSuccess: ({ vote_type, thing: updated }) => applyVoteSuccess(vote_type, updated),
+    onError: async (e: Error, vote_type) => {
+      if (!isUnknownOutcome(e)) {
+        setUnconfirmedVote(null);
+        toast.error(e.message);
+        return;
       }
-      void qc.invalidateQueries({ queryKey: ["feed"] });
+      // The answer never arrived. Ask the database what actually happened.
+      setVerifyingVote(true);
+      try {
+        const { data, error } = await supabase
+          .from("votes")
+          .select("vote_type")
+          .eq("thing_id", local.id)
+          .eq("user_id", user?.id ?? "")
+          .maybeSingle();
+        if (error) throw error;
+        if (data?.vote_type === vote_type) {
+          applyVoteSuccess(vote_type);
+          toast.success("Your vote was counted.");
+        } else {
+          setUnconfirmedVote(vote_type);
+        }
+      } catch {
+        setUnconfirmedVote(vote_type);
+      } finally {
+        setVerifyingVote(false);
+      }
     },
-    onError: (e: Error) => toast.error(e.message),
+    onSettled: () => {
+      voteLock.current = false;
+    },
   });
 
   const handleVote = (t: "same" | "nah") => {
     if (!user) {
-      navigate({ to: "/auth" });
+      navigate({ to: "/auth", search: authSearchFor(`/thing/${local.id}`) });
       return;
     }
-    if (m.isPending) return;
+    // A ref (not state) so a fast double tap can't start two requests.
+    if (voteLock.current || m.isPending || verifyingVote) return;
+    voteLock.current = true;
     m.mutate(t);
   };
 
   const submitReport = async (reason: string) => {
     if (!user) {
-      navigate({ to: "/auth" });
+      navigate({ to: "/auth", search: authSearchFor(`/thing/${local.id}`) });
       return;
     }
     setMenuOpen(false);
@@ -307,7 +359,7 @@ export function ThingCard({
 
   const handleLike = async () => {
     if (!user) {
-      navigate({ to: "/auth" });
+      navigate({ to: "/auth", search: authSearchFor(`/thing/${local.id}`) });
       return;
     }
     if (likeBusy) return;
@@ -333,7 +385,7 @@ export function ThingCard({
     }
     onUpdate?.({ liked_by_me: !wasLiked, like_count: local.like_count + (wasLiked ? -1 : 1) });
     triggerInteractionFx("like");
-    void qc.invalidateQueries({ queryKey: ["feed"] });
+    void qc.invalidateQueries({ queryKey: ["feed"], refetchType: "none" });
   };
 
   const badge = isBadgeActive(local.same_count, local.total_votes);
@@ -612,6 +664,25 @@ export function ThingCard({
               {formatCount(local.comment_count)}
             </Link>
           )}
+          <button
+            type="button"
+            onClick={() => {
+              if (!user) {
+                navigate({ to: "/auth", search: authSearchFor(`/thing/${local.id}`) });
+                return;
+              }
+              void savedState.toggle();
+            }}
+            disabled={savedState.busy}
+            className="pressable flex items-center hover:text-foreground disabled:opacity-50"
+            aria-label={savedState.saved ? "Remove from Saved" : "Save Thing"}
+            aria-pressed={savedState.saved}
+            title={savedState.saved ? "Saved" : "Save"}
+          >
+            <Bookmark
+              className={`h-3.5 w-3.5 ${savedState.saved ? "fill-current text-accent" : ""}`}
+            />
+          </button>
         </div>
       </div>
 
@@ -621,28 +692,52 @@ export function ThingCard({
       ) : local.total_votes > 0 && userVote ? (
         <SimilarityBar local={local} userVote={userVote} />
       ) : (
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            disabled={m.isPending}
-            onClick={() => handleVote("same")}
-            className={cn(
-              "pressable vote-action same-action rounded-xl border border-border bg-[color:var(--same)]/12 px-4 py-3 text-sm font-medium text-[color:var(--same)] transition-all hover:bg-[color:var(--same)]/20 disabled:opacity-50",
-              interactionFx === "same" && "same-action-success",
-            )}
-          >
-            Same
-          </button>
-          <button
-            disabled={m.isPending}
-            onClick={() => handleVote("nah")}
-            className={cn(
-              "pressable vote-action nah-action rounded-xl border border-border bg-[color:var(--nah)] px-4 py-3 text-sm font-medium text-[color:var(--nah-foreground)] transition-all hover:bg-[color:var(--nah)]/80 disabled:opacity-50",
-              interactionFx === "nah" && "nah-action-success",
-            )}
-          >
-            Nah
-          </button>
-        </div>
+        <>
+          {(unconfirmedVote || verifyingVote) && (
+            <p
+              role="status"
+              className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5 text-muted-foreground"
+            >
+              {verifyingVote ? (
+                "Checking whether your vote went through…"
+              ) : (
+                <>
+                  <span>Connection lost. Your vote isn't confirmed yet.</span>
+                  <button
+                    type="button"
+                    onClick={() => unconfirmedVote && handleVote(unconfirmedVote)}
+                    className="rounded-full border border-border px-2.5 py-1 text-foreground hover:border-accent"
+                  >
+                    Retry {unconfirmedVote === "same" ? "Same" : "Nah"}
+                  </button>
+                  <span>It won't count twice.</span>
+                </>
+              )}
+            </p>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              disabled={m.isPending || verifyingVote}
+              onClick={() => handleVote("same")}
+              className={cn(
+                "pressable vote-action same-action rounded-xl border border-border bg-[color:var(--same)]/12 px-4 py-3 text-sm font-medium text-[color:var(--same)] transition-all hover:bg-[color:var(--same)]/20 disabled:opacity-50",
+                interactionFx === "same" && "same-action-success",
+              )}
+            >
+              Same
+            </button>
+            <button
+              disabled={m.isPending || verifyingVote}
+              onClick={() => handleVote("nah")}
+              className={cn(
+                "pressable vote-action nah-action rounded-xl border border-border bg-[color:var(--nah)] px-4 py-3 text-sm font-medium text-[color:var(--nah-foreground)] transition-all hover:bg-[color:var(--nah)]/80 disabled:opacity-50",
+                interactionFx === "nah" && "nah-action-success",
+              )}
+            >
+              Nah
+            </button>
+          </div>
+        </>
       )}
       {shareOpen && <MyThingShareModal thing={local} onClose={() => setShareOpen(false)} />}
       {reportOtherOpen && (

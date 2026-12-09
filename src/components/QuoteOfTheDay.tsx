@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { ProfileGlyph } from "@/components/ProfileGlyph";
 import { renderSpecialTerms } from "@/components/MentionTextarea";
 import { MyQuoteShareModal } from "@/components/MyQuoteShareModal";
+import { authSearchFor } from "@/lib/auth-redirect";
 import { useAuth } from "@/hooks/use-auth";
 import {
   createQuote,
@@ -258,7 +259,7 @@ export function QuoteOfTheDay() {
 
   const toggleAnonymous = async (item: QuoteItem) => {
     if (!user) {
-      void navigate({ to: "/auth" });
+      void navigate({ to: "/auth", search: authSearchFor(`/quote/${item.id}`) });
       return;
     }
     setSaving(true);
@@ -283,7 +284,7 @@ export function QuoteOfTheDay() {
 
   const reportItem = async (item: QuoteItem, reason: string) => {
     if (!user) {
-      void navigate({ to: "/auth" });
+      void navigate({ to: "/auth", search: authSearchFor(`/quote/${item.id}`) });
       return;
     }
     setMenuOpenId(null);
@@ -299,7 +300,7 @@ export function QuoteOfTheDay() {
 
   const toggleLike = async (item: QuoteItem) => {
     if (!user) {
-      void navigate({ to: "/auth" });
+      void navigate({ to: "/auth", search: authSearchFor(`/quote/${item.id}`) });
       return;
     }
     if (busyLike) return;

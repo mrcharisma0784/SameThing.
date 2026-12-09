@@ -15,12 +15,21 @@ import { TAGS } from "@/lib/thing-helpers";
 import { cn } from "@/lib/utils";
 import { effectivePlan } from "@/lib/premium";
 import { pulseHaptic } from "@/lib/haptics";
+import {
+  DefinitiveError,
+  isUnknownOutcome,
+  newRequestId,
+  pendingRequestStore,
+  withTimeout,
+  type PendingRequest,
+} from "@/lib/safe-retry";
 import { toast } from "sonner";
 import { OnboardingGate } from "@/components/OnboardingGate";
-import { ArrowRight, Plus, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronDown, Plus, Save, Sparkles, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -29,6 +38,54 @@ import {
 } from "@/components/ui/alert-dialog";
 
 const EMPTY_TAGS: string[] = [];
+
+// Drafts live only in this browser's localStorage (never uploaded) and expire after 30 days.
+const DRAFT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const draftKey = (userId: string) => `samething:drop-draft:v1:${userId}`;
+// Request id of a post attempt whose result we never saw (connection dropped).
+const pendingKey = (userId: string) => `samething:drop-pending:v1:${userId}`;
+
+type DropDraft = {
+  raw: string;
+  tags: string[];
+  anonymous: boolean;
+  commentsClosed: boolean;
+  savedAt: number;
+};
+
+function readDraft(userId: string): DropDraft | null {
+  try {
+    const stored = window.localStorage.getItem(draftKey(userId));
+    if (!stored) return null;
+    const parsed = JSON.parse(stored) as Partial<DropDraft>;
+    if (
+      typeof parsed.raw !== "string" ||
+      typeof parsed.savedAt !== "number" ||
+      Date.now() - parsed.savedAt > DRAFT_TTL_MS
+    ) {
+      window.localStorage.removeItem(draftKey(userId));
+      return null;
+    }
+    return {
+      raw: parsed.raw.slice(0, 1000),
+      tags: Array.isArray(parsed.tags)
+        ? parsed.tags.filter((tag): tag is string => typeof tag === "string").slice(0, 3)
+        : [],
+      anonymous: Boolean(parsed.anonymous),
+      commentsClosed: Boolean(parsed.commentsClosed),
+      savedAt: parsed.savedAt,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function formatDraftTime(savedAt: number): string {
+  const date = new Date(savedAt);
+  const time = date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if (date.toDateString() === new Date().toDateString()) return `today, ${time}`;
+  return `${date.toLocaleDateString([], { day: "numeric", month: "short" })}, ${time}`;
+}
 
 export const Route = createFileRoute("/_authenticated/drop")({
   head: () => ({ meta: [{ title: "Drop a Thing · SameThing." }] }),
@@ -61,12 +118,30 @@ function DropPage() {
   const [dropComplete, setDropComplete] = useState(false);
   const [noticeDismissed, setNoticeDismissed] = useState(false);
   const [noticeLoadedFor, setNoticeLoadedFor] = useState<string | null>(null);
+  const [draftLoaded, setDraftLoaded] = useState(false);
+  const [draftSavedAt, setDraftSavedAt] = useState<number | null>(null);
+  const [draftStorageOk, setDraftStorageOk] = useState(true);
+  const [confirmDeleteDraft, setConfirmDeleteDraft] = useState(false);
   const [placeholder, setPlaceholder] = useState("The exact thought, fear, habit, or moment.");
   const [forbiddenWords, setForbiddenWords] = useState<string[]>([]);
   const forbiddenSignatureRef = useRef("");
   const placeholderTouched = useRef(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scanRunRef = useRef(0);
+  const pendingRequestRef = useRef<PendingRequest | null>(null);
+  const [delivery, setDelivery] = useState<"idle" | "unconfirmed">("idle");
+  const [online, setOnline] = useState(true);
+
+  useEffect(() => {
+    const sync = () => setOnline(navigator.onLine);
+    sync();
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
+    return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
+    };
+  }, []);
 
   const { data: profileData } = useQuery({
     queryKey: ["my-profile"],
@@ -90,6 +165,68 @@ function DropPage() {
       setNoticeLoadedFor(userId);
     }
   }, [userId]);
+
+  // Restore a saved draft once the signed-in user is known.
+  useEffect(() => {
+    if (!userId) return;
+    try {
+      window.localStorage.getItem(draftKey(userId));
+    } catch {
+      setDraftStorageOk(false);
+    }
+    const draft = readDraft(userId);
+    if (draft && draft.raw.trim()) {
+      setRaw(draft.raw);
+      setTags(draft.tags);
+      setAnonymous(draft.anonymous);
+      setCommentsClosed(draft.commentsClosed);
+      setDraftSavedAt(draft.savedAt);
+      placeholderTouched.current = true;
+      toast("Draft restored from this device.");
+    }
+    setDraftLoaded(true);
+  }, [userId]);
+
+  // Auto-save while writing (debounced). An empty text removes the draft.
+  useEffect(() => {
+    if (!userId || !draftLoaded || dropComplete) return;
+    const timer = window.setTimeout(() => {
+      try {
+        if (!raw.trim()) {
+          window.localStorage.removeItem(draftKey(userId));
+          setDraftSavedAt(null);
+          return;
+        }
+        const savedAt = Date.now();
+        const draft: DropDraft = { raw, tags, anonymous, commentsClosed, savedAt };
+        window.localStorage.setItem(draftKey(userId), JSON.stringify(draft));
+        setDraftSavedAt(savedAt);
+        setDraftStorageOk(true);
+      } catch {
+        setDraftStorageOk(false);
+      }
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [raw, tags, anonymous, commentsClosed, userId, draftLoaded, dropComplete]);
+
+  const clearDraftStorage = () => {
+    if (!userId) return;
+    try {
+      window.localStorage.removeItem(draftKey(userId));
+    } catch {
+      // Nothing to remove if storage is unavailable.
+    }
+  };
+
+  const deleteDraft = () => {
+    clearDraftStorage();
+    setRaw("");
+    setTags([]);
+    setAnonymous(false);
+    setCommentsClosed(false);
+    setDraftSavedAt(null);
+    toast.success("Draft deleted.");
+  };
 
   const dismissPrivacyNotice = () => {
     if (!userId) return;
@@ -221,24 +358,54 @@ function DropPage() {
 
   const m = useMutation({
     mutationFn: async () => {
-      const res = await drop({
-        data: {
-          raw_text: raw,
-          tags,
-          is_anonymous: anonymous,
-          comments_closed: commentsClosed,
-          ai_review: safetyStatus === "safe" ? "safe" : "review",
-        },
-      });
-      if (res.error) throw new Error(res.error);
+      // One id per attempt. It is reused for retries of the same content, so if the first
+      // request reached the server but its answer was lost, the retry returns that Thing
+      // instead of creating a second one.
+      const signature = JSON.stringify([raw, tags, anonymous, commentsClosed]);
+      let pending =
+        pendingRequestRef.current ?? (userId ? pendingRequestStore.read(pendingKey(userId)) : null);
+      if (!pending || pending.signature !== signature) {
+        pending = { id: newRequestId(), signature };
+      }
+      pendingRequestRef.current = pending;
+      if (userId) pendingRequestStore.write(pendingKey(userId), pending);
+
+      const res = await withTimeout(
+        drop({
+          data: {
+            raw_text: raw,
+            tags,
+            is_anonymous: anonymous,
+            comments_closed: commentsClosed,
+            ai_review: safetyStatus === "safe" ? "safe" : "review",
+            client_request_id: pending.id,
+          },
+        }),
+      );
+      // The server answered, so the outcome is known either way.
+      pendingRequestRef.current = null;
+      if (userId) pendingRequestStore.clear(pendingKey(userId));
+      if (res.error) throw new DefinitiveError(res.error);
       return res.thing;
     },
     onSuccess: () => {
+      setDelivery("idle");
+      clearDraftStorage();
+      setDraftSavedAt(null);
       setDropComplete(true);
       toast.success("Dropped.");
       window.setTimeout(() => navigate({ to: "/" }), 420);
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => {
+      if (isUnknownOutcome(e)) {
+        // Keep the request id; the next tap is a safe retry.
+        setDelivery("unconfirmed");
+        toast.warning("Connection lost. We couldn't confirm your post.");
+        return;
+      }
+      setDelivery("idle");
+      toast.error(e.message);
+    },
   });
 
   const charCount = raw.length;
@@ -323,7 +490,8 @@ function DropPage() {
               >
                 {forbiddenWords.length > 0 ? (
                   <p>
-                    The forbidden word was used! You received a warning. {forbiddenWords.map((word) => (
+                    The forbidden word was used! You received a warning.{" "}
+                    {forbiddenWords.map((word) => (
                       <span
                         key={word}
                         className="ml-1 inline-flex rounded-md border border-destructive/40 bg-destructive/10 px-1.5 py-0.5 font-mono text-[11px] text-destructive"
@@ -456,6 +624,93 @@ function DropPage() {
             />
           </div>
 
+          <section className="rounded-2xl border border-border bg-card p-4" aria-label="Draft">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-border bg-background text-accent">
+                  <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm text-foreground">Draft</p>
+                  <p className="text-xs text-muted-foreground" aria-live="polite">
+                    {!draftStorageOk
+                      ? "Drafts can’t be saved in this browser."
+                      : draftSavedAt
+                        ? `Saved on this device · ${formatDraftTime(draftSavedAt)}`
+                        : "Saves on this device as you write."}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteDraft(true)}
+                disabled={!draftSavedAt}
+                className="pressable inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-border bg-background px-3 text-[10px] uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:border-destructive/50 hover:text-destructive disabled:pointer-events-none disabled:opacity-40"
+              >
+                <Trash2 className="h-3 w-3" aria-hidden="true" /> Delete
+              </button>
+            </div>
+            <details className="group mt-3 border-t border-border/60 pt-3">
+              <summary className="flex cursor-pointer list-none items-center justify-between text-xs text-muted-foreground marker:hidden hover:text-foreground">
+                Where is it saved?
+                <ChevronDown
+                  className="h-3.5 w-3.5 transition-transform group-open:rotate-180"
+                  aria-hidden="true"
+                />
+              </summary>
+              <ul className="mt-2 space-y-1.5 text-xs leading-5 text-muted-foreground">
+                <li>
+                  <span className="text-foreground">Where:</span> in this browser’s local storage,
+                  on this device only. It doesn’t sync to other devices or browsers.
+                </li>
+                <li>
+                  <span className="text-foreground">Privacy:</span> saving uploads nothing and
+                  nobody else can see it. Your text is only sent to SameThing. when you drop it (the
+                  live safety check while you write is separate).
+                </li>
+                <li>
+                  <span className="text-foreground">Gone when:</span> you drop it, tap Delete, 30
+                  days pass, or you clear this site’s data in your browser.
+                </li>
+                <li>On a shared device, tap Delete before you leave.</li>
+              </ul>
+            </details>
+          </section>
+
+          <AlertDialog open={confirmDeleteDraft} onOpenChange={setConfirmDeleteDraft}>
+            <AlertDialogContent className="max-w-sm rounded-2xl border-border bg-card">
+              <AlertDialogHeader>
+                <AlertDialogTitle className="brand-mark text-2xl font-normal">
+                  Delete this draft?
+                </AlertDialogTitle>
+                <AlertDialogDescription className="text-left text-sm leading-relaxed">
+                  The saved copy on this device and the text, tags and choices on this screen will
+                  be cleared. This can’t be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel className="rounded-full">Keep draft</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={deleteDraft}
+                  className="rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                >
+                  Delete draft
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+
+          {(!online || delivery === "unconfirmed") && !dropComplete && (
+            <p
+              role="status"
+              className="rounded-xl border border-border bg-card px-3 py-2.5 text-xs leading-5 text-muted-foreground"
+            >
+              {delivery === "unconfirmed"
+                ? "Connection lost, so we can't tell if your Thing was posted. Tap “Retry safely”: it will never post twice."
+                : "You're offline. Your draft is saved on this device."}
+            </p>
+          )}
+
           <Button
             onClick={() => {
               if (m.isPending) return;
@@ -511,7 +766,13 @@ function DropPage() {
             {dropComplete ? (
               "Dropped."
             ) : m.isPending ? (
-              "Posting…"
+              delivery === "unconfirmed" ? (
+                "Checking…"
+              ) : (
+                "Posting…"
+              )
+            ) : delivery === "unconfirmed" ? (
+              "Retry safely"
             ) : thinking || safetyStatus === "scanning" ? (
               "Reading safety…"
             ) : blocked ? (

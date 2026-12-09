@@ -10,33 +10,18 @@ import { completeServiceTour } from "@/lib/api/me.functions";
 const STEPS = [
   {
     icon: "✦",
-    title: "PremiumThing.",
-    body: "Themes, extra icons, AI tag suggestions, Boost MyThing. and Find my twin. Invite friends from Settings › Reference to earn days free.",
-  },
-  {
-    icon: "✧",
-    title: "Inbox & Search.",
-    body: "Inbox collects votes, comments and mentions. Search finds things by text, title or tag — and people with @username.",
-  },
-  {
-    icon: "❂",
-    title: "RareThing.",
-    body: "If almost nobody says Same, your thing becomes rare — and if it holds, it is locked in permanently on your profile.",
-  },
-  {
-    icon: "✵",
-    title: "Anonymous by default off.",
-    body: "You choose per thing whether your username shows. You can flip it later from the card menu, or close comments entirely.",
+    title: "Drop one thing.",
+    body: "SameThing. is for the small, strange things you assume nobody else feels. Choose per thing whether your username shows — you can change it later, or close comments. Unfinished? Your draft is saved on this device.",
   },
   {
     icon: "◈",
     title: "Same or Nah.",
-    body: "Others vote Same if they feel it too, Nah if they do not. The similarity score only unlocks after you have voted.",
+    body: "Others vote Same if they feel it too, Nah if they do not. The similarity score unlocks after you vote. If almost nobody says Same, your thing becomes a RareThing.",
   },
   {
-    icon: "✦",
-    title: "One thing at a time.",
-    body: "SameThing. is for the small, strange things you assume nobody else feels. Drop one, and the world answers.",
+    icon: "✧",
+    title: "Inbox & Search.",
+    body: "Inbox collects votes, comments and mentions. Search finds things by text or tag — and people with @username. Themes and more live in Settings.",
   },
 ] as const;
 

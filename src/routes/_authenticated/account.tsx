@@ -10,6 +10,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { OnboardingGate } from "@/components/OnboardingGate";
+import { SessionSecurity } from "@/components/SessionSecurity";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -459,6 +460,8 @@ function AccountPage() {
             account.
           </section>
         )}
+
+        <SessionSecurity isEmailAuth={isEmailAuth} />
 
         {/* Sign out */}
         <button

@@ -923,20 +923,22 @@ export const getAchievementOverview = createServerFn({ method: "GET" })
     if (profileError) throw new Error(profileError.message);
     const completed = { ...counts, ...profileFlags };
     const today = todayKey();
-    const items = ACHIEVEMENTS.map((definition) => {
-      const claim = claimed.find((row) =>
-        row.achievement_key === definition.key && definition.cadence === "one_time"
-          ? row.cycle_date === null
-          : row.cycle_date === (definition.cadence === "daily" ? today : weekKey()),
-      );
-      return {
-        ...definition,
-        completed: Boolean(completed[definition.key as keyof typeof completed]),
-        claimed: Boolean(claim),
-        claimable: Boolean(completed[definition.key as keyof typeof completed]) && !claim,
-        claimed_at: claim?.created_at ?? null,
-      };
-    });
+    const items = ACHIEVEMENTS.filter((definition) => !definition.key.startsWith("streak_")).map(
+      (definition) => {
+        const claim = claimed.find((row) =>
+          row.achievement_key === definition.key && definition.cadence === "one_time"
+            ? row.cycle_date === null
+            : row.cycle_date === (definition.cadence === "daily" ? today : weekKey()),
+        );
+        return {
+          ...definition,
+          completed: Boolean(completed[definition.key as keyof typeof completed]),
+          claimed: Boolean(claim),
+          claimable: Boolean(completed[definition.key as keyof typeof completed]) && !claim,
+          claimed_at: claim?.created_at ?? null,
+        };
+      },
+    );
     return { credits: Number(profile?.same_credits ?? 0), items };
   });
 
@@ -970,7 +972,9 @@ export const claimAchievement = createServerFn({ method: "POST" })
   .inputValidator((input) => ClaimInput.parse(input))
   .handler(async ({ data, context }) => {
     const definition = ACHIEVEMENTS.find((item) => item.key === data.key);
-    if (!definition) return { ok: false as const, error: "Achievement not found." };
+    // Streak is not available yet, so its achievements cannot be claimed.
+    if (!definition || definition.key.startsWith("streak_"))
+      return { ok: false as const, error: "Achievement not found." };
     const eligible = await isEligible(context.userId, data.key, data);
     if (!eligible) return { ok: false as const, error: "Complete the task first." };
     const cycleDate =

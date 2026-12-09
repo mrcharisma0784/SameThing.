@@ -63,6 +63,8 @@ const DropInput = z.object({
   is_anonymous: z.boolean().default(false),
   comments_closed: z.boolean().default(false),
   ai_review: z.enum(["safe", "review"]).default("review"),
+  // One random id per post attempt. A retry with the same id returns the stored Thing.
+  client_request_id: z.string().uuid().optional(),
 });
 
 async function checkMentionsAllowed(
@@ -169,6 +171,19 @@ export const dropThing = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
+    // Safe retry: if an earlier attempt with this id already stored the Thing (for example the
+    // response was lost), return it instead of running cooldown/limit checks or posting twice.
+    if (data.client_request_id) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: already } = await supabaseAdmin
+        .from("things")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("client_request_id" as never, data.client_request_id as never)
+        .maybeSingle();
+      if (already) return { error: null as string | null, thing: already };
+    }
+
     const { data: prof } = await supabase
       .from("profiles")
       .select("last_post_at, language, muted_until, warnings_count, messages_open")
@@ -243,9 +258,21 @@ export const dropThing = createServerFn({ method: "POST" })
         comments_closed: data.comments_closed,
         safety_flag: false,
         hidden: false,
-      })
+        ...(data.client_request_id ? { client_request_id: data.client_request_id } : {}),
+      } as never)
       .select("*")
       .single();
+
+    if (insErr?.code === "23505" && data.client_request_id) {
+      // Two identical attempts raced; the other one won. Return its Thing.
+      const { data: winner } = await supabaseAdmin
+        .from("things")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("client_request_id" as never, data.client_request_id as never)
+        .maybeSingle();
+      if (winner) return { error: null as string | null, thing: winner };
+    }
 
     if (insErr) {
       console.error("insert thing error", insErr);
@@ -292,6 +319,23 @@ export const voteOnThing = createServerFn({ method: "POST" })
     }
     if (owner.user_id === userId) {
       return { error: "You can't vote on your own thing." as string | null, thing: null };
+    }
+
+    // Safe retry: if this exact vote is already stored (e.g. the first response was lost),
+    // answer with the current counts instead of hitting the cooldown or writing again.
+    const { data: existingVote } = await supabase
+      .from("votes")
+      .select("vote_type")
+      .eq("thing_id", data.thing_id)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (existingVote?.vote_type === data.vote_type) {
+      const { data: current } = await supabase
+        .from("things")
+        .select("id, same_count, nah_count, total_votes, similarity_score")
+        .eq("id", data.thing_id)
+        .maybeSingle();
+      return { error: null as string | null, thing: current };
     }
 
     const interaction = await checkInteractionCooldown(supabase, userId);

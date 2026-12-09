@@ -5,12 +5,15 @@ import { effectivePlan } from "@/lib/premium";
 import { getVisibilityContext, isVisibleTarget } from "@/lib/content-visibility.server";
 
 const FeedInput = z.object({
-  filter: z.enum(["all", "trending", "new", "rare"]).default("new"),
+  filter: z.enum(["all", "trending", "new", "rare", "watching"]).default("new"),
   language: z.string().default("all"),
   tag: z.string().optional().nullable(),
-  cursor: z.string().nullable().optional(),
+  cursor: z.string().max(120).nullable().optional(),
   limit: z.number().min(1).max(40).default(20),
 });
+
+// Keeps the `user_id IN (...)` list short enough for a PostgREST URL.
+const WATCHING_MAX_PROFILES = 300;
 
 // Best-effort: read userId from bearer token if present. Doesn't throw.
 async function getOptionalUserId(): Promise<string | null> {
@@ -51,6 +54,7 @@ type ThingRow = {
   share_palette?: string | null;
   share_font?: string | null;
   liked_by_me?: boolean;
+  my_vote?: "same" | "nah" | null;
   is_rare_thing?: boolean | null;
   boosted_at?: string | null;
   boosted_until?: string | null;
@@ -164,75 +168,171 @@ async function attachThingLikes<T extends ThingRow>(rows: T[], viewerId: string 
   }));
 }
 
+// ---- Cursors ------------------------------------------------------
+// Chronological feeds use a keyset cursor "c:<created_at>|<id>" (no OFFSET, stable while new
+// Things arrive). Trending is score-ordered, so it pages by position inside a snapshot of the
+// 30-day pool: "t:<offset>:<as_of>".
+const TIMESTAMP_RE = /^\d{4}-\d{2}-\d{2}T[0-9:.]+(?:Z|[+-]\d{2}:?\d{2})?$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ACTIVE_BOOST_LIMIT = 10;
+
+type FeedCursor =
+  | { kind: "time"; at: string; id: string | null }
+  | { kind: "offset"; offset: number; asOf: string };
+
+function parseCursor(raw: string | null | undefined): FeedCursor | null {
+  if (!raw) return null;
+  // Strict validation: the timestamp is interpolated into a PostgREST filter string.
+  if (raw.startsWith("t:")) {
+    const [, offsetPart, ...rest] = raw.split(":");
+    const asOf = rest.join(":");
+    const offset = Number(offsetPart);
+    if (Number.isInteger(offset) && offset >= 0 && TIMESTAMP_RE.test(asOf)) {
+      return { kind: "offset", offset, asOf };
+    }
+    return null;
+  }
+  const body = raw.startsWith("c:") ? raw.slice(2) : raw;
+  const [at, id] = body.split("|");
+  if (!TIMESTAMP_RE.test(at ?? "")) return null;
+  if (id && !UUID_RE.test(id)) return null;
+  return { kind: "time", at, id: id ?? null };
+}
+
+async function attachMyVotes<T extends ThingRow>(rows: T[], viewerId: string | null) {
+  const ids = rows.map((row) => row.id).filter(Boolean);
+  if (!viewerId || ids.length === 0) return rows.map((row) => ({ ...row, my_vote: null }));
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: votes, error } = await supabaseAdmin
+    .from("votes")
+    .select("thing_id, vote_type")
+    .eq("user_id", viewerId)
+    .in("thing_id", ids);
+  if (error) {
+    console.error("feed vote enrichment error", error);
+    // undefined (not null): the card falls back to loading its own vote.
+    return rows.map((row) => ({ ...row, my_vote: undefined }));
+  }
+  const byThing = new Map((votes ?? []).map((vote) => [vote.thing_id, vote.vote_type]));
+  return rows.map((row) => ({
+    ...row,
+    my_vote: (byThing.get(row.id) as "same" | "nah" | undefined) ?? null,
+  }));
+}
+
+const FEED_COLUMNS =
+  "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, is_rare_thing, boosted_at, boosted_until, boost_duration_hours, share_palette, share_font, created_at, user_id";
+
 export const getFeed = createServerFn({ method: "GET" })
   .inputValidator((i) => FeedInput.parse(i))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const viewerId = await getOptionalUserId();
+    const empty = { things: [] as ThingRow[], nextCursor: null as string | null };
+    const cursor = parseCursor(data.cursor);
 
-    let q = supabaseAdmin
-      .from("things")
-      .select(
-        "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, is_rare_thing, boosted_at, boosted_until, boost_duration_hours, share_palette, share_font, created_at, user_id",
-      )
-      .eq("hidden", false)
-      .eq("safety_flag", false)
-      .is("deleted_at", null);
-
-    if (data.language !== "all") q = q.eq("language", data.language);
-    if (data.tag) q = q.contains("tags", [data.tag]);
-
-    if (data.filter === "rare") q = q.eq("is_rare_thing", true);
-
-    // New keeps a small, genuinely newest head. Active Boosts are placed directly
-    // underneath that head, never above it. Boost has no effect on Trending.
-    const candidateLimit =
-      data.filter === "trending"
-        ? Math.min(Math.max(data.limit * 4, 80), 200)
-        : data.filter === "new"
-          ? Math.min(Math.max(data.limit * 4, 80), 200)
-          : data.limit;
-    if (data.filter === "trending") {
-      const since = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
-      q = q.gte("created_at", since).order("created_at", { ascending: false });
-    } else {
-      q = q.order("created_at", { ascending: false });
+    // Watching: only Things from profiles the viewer watches. Anonymous Things are excluded on
+    // purpose: listing a watched person's anonymous posts would reveal who wrote them.
+    let watchedIds: string[] | null = null;
+    if (data.filter === "watching") {
+      if (!viewerId) return empty;
+      const { data: follows, error: followsError } = await supabaseAdmin
+        .from("follows" as never)
+        .select("followed_id")
+        .eq("follower_id", viewerId)
+        .order("created_at", { ascending: false })
+        .limit(WATCHING_MAX_PROFILES);
+      if (followsError) {
+        console.error("watching follows error", followsError);
+        return empty;
+      }
+      watchedIds = ((follows ?? []) as Array<{ followed_id: string }>).map(
+        (row) => row.followed_id,
+      );
+      if (watchedIds.length === 0) return empty;
     }
 
-    if (data.cursor && data.filter !== "trending") q = q.lt("created_at", data.cursor);
-    q = q.limit(candidateLimit);
+    const baseQuery = () => {
+      let q = supabaseAdmin
+        .from("things")
+        .select(FEED_COLUMNS)
+        .eq("hidden", false)
+        .eq("safety_flag", false)
+        .is("deleted_at", null);
+      if (watchedIds) q = q.in("user_id", watchedIds).eq("is_anonymous", false);
+      else if (data.language !== "all") q = q.eq("language", data.language);
+      if (data.tag) q = q.contains("tags", [data.tag]);
+      if (data.filter === "rare") q = q.eq("is_rare_thing", true);
+      return q;
+    };
 
-    const { data: things, error } = await q;
+    const isTrending = data.filter === "trending";
+    const asOf = cursor?.kind === "offset" ? cursor.asOf : new Date().toISOString();
+    let q = baseQuery();
+    if (isTrending) {
+      // Fixed pool: everything created in the 30 days up to the snapshot time.
+      const since = new Date(new Date(asOf).getTime() - 30 * 24 * 3600 * 1000).toISOString();
+      q = q
+        .gte("created_at", since)
+        .lte("created_at", asOf)
+        .order("created_at", { ascending: false })
+        .limit(200);
+    } else {
+      q = q.order("created_at", { ascending: false }).order("id", { ascending: false });
+      if (cursor?.kind === "time") {
+        q = cursor.id
+          ? q.or(`created_at.lt.${cursor.at},and(created_at.eq.${cursor.at},id.lt.${cursor.id})`)
+          : q.lt("created_at", cursor.at);
+      }
+      // One extra row tells us whether another page exists without a count query.
+      q = q.limit(data.limit + 1);
+    }
+
+    const { data: fetched, error } = await q;
     if (error) {
       console.error("feed error", error);
-      return { things: [] as ThingRow[], nextCursor: null as string | null };
+      return empty;
+    }
+    const rows = (fetched ?? []) as unknown as ThingRow[];
+
+    // First page of New: active Boosts come from their own small query so they are never
+    // lost to the page window. Later pages are purely chronological.
+    let boostedRows: ThingRow[] = [];
+    if (data.filter === "new" && !cursor) {
+      const { data: boosted, error: boostError } = await baseQuery()
+        .gt("boosted_until", new Date().toISOString())
+        .order("boosted_at", { ascending: false })
+        .limit(ACTIVE_BOOST_LIMIT);
+      if (boostError) console.error("feed boost error", boostError);
+      boostedRows = (boosted ?? []) as unknown as ThingRow[];
     }
 
-    const candidates = (things ?? []) as unknown as ThingRow[];
+    let pageRows: ThingRow[];
+    let nextCursor: string | null = null;
+    if (isTrending) {
+      pageRows = rows;
+    } else {
+      const hasMore = rows.length > data.limit;
+      pageRows = rows.slice(0, data.limit);
+      const last = pageRows[pageRows.length - 1];
+      if (hasMore && last?.created_at) nextCursor = `c:${last.created_at}|${last.id}`;
+    }
+
+    const pool = [...pageRows];
+    const poolIds = new Set(pool.map((row) => row.id));
+    for (const row of boostedRows) if (!poolIds.has(row.id)) pool.push(row);
+
     const visibility = await getVisibilityContext(
       viewerId,
-      candidates.map((row) => ({ type: "thing" as const, id: row.id, authorId: row.user_id })),
+      pool.map((row) => ({ type: "thing" as const, id: row.id, authorId: row.user_id })),
     );
-    const visibleCandidates = candidates.filter((row) =>
-      isVisibleTarget(visibility, { type: "thing", id: row.id, authorId: row.user_id }),
-    );
-    const candidatesWithShares = await attachThingShares(visibleCandidates);
-    let ordered = candidatesWithShares;
-    if (data.filter === "new") {
-      const now = Date.now();
-      const newestHead = candidatesWithShares.slice(0, 3);
-      const boosted = candidatesWithShares
-        .slice(3)
-        .filter((row) => row.boosted_until && new Date(row.boosted_until).getTime() > now)
-        .sort((a, b) => {
-          const aTime = a.boosted_at ? new Date(a.boosted_at).getTime() : 0;
-          const bTime = b.boosted_at ? new Date(b.boosted_at).getTime() : 0;
-          return bTime - aTime;
-        });
-      const boostedIds = new Set(boosted.map((row) => row.id));
-      const remainder = candidatesWithShares.slice(3).filter((row) => !boostedIds.has(row.id));
-      ordered = [...newestHead, ...boosted, ...remainder];
-    } else if (data.filter === "trending") {
+    const isVisible = (row: ThingRow) =>
+      isVisibleTarget(visibility, { type: "thing", id: row.id, authorId: row.user_id });
+    const visiblePage = pageRows.filter(isVisible);
+
+    let ordered: ThingRow[] = visiblePage;
+    if (isTrending) {
+      const withShares = await attachThingShares(visiblePage);
       const now = Date.now();
       const score = (row: ThingRow) => {
         const votes = Number(row.total_votes ?? 0);
@@ -244,21 +344,38 @@ export const getFeed = createServerFn({ method: "GET" })
         const interest = votes * 2 + same + likes * 3 + comments * 4 + shares * 5;
         return Math.log1p(interest) / Math.pow(ageHours + 2, 0.25);
       };
-      ordered = [...candidatesWithShares].sort((a, b) => {
+      const sorted = [...withShares].sort((a, b) => {
         const delta = score(b) - score(a);
         if (Math.abs(delta) > 0.0001) return delta;
         return new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime();
       });
+      const offset = cursor?.kind === "offset" ? cursor.offset : 0;
+      ordered = sorted.slice(offset, offset + data.limit);
+      if (offset + data.limit < sorted.length) nextCursor = `t:${offset + data.limit}:${asOf}`;
+      // Share counts for trending are already attached; keep them.
+    } else {
+      if (data.filter === "new" && !cursor) {
+        // Newest head stays on top; active Boosts sit directly beneath it. Boost has no
+        // effect on Trending.
+        const head = visiblePage.slice(0, 3);
+        const boosted = boostedRows
+          .filter(isVisible)
+          .filter((row) => !head.some((item) => item.id === row.id));
+        const boostedIds = new Set(boosted.map((row) => row.id));
+        const remainder = visiblePage.slice(3).filter((row) => !boostedIds.has(row.id));
+        ordered = [...head, ...boosted, ...remainder];
+      }
+      ordered = await attachThingShares(ordered);
     }
 
-    const visible = ordered.slice(0, data.limit);
-    const masked = visible.map((r) => maskUser(r, viewerId));
-    const withLikes = await attachThingLikes(masked, viewerId);
-    const withAuthors = await attachAuthors(withLikes);
-    const nextCursor =
-      withAuthors.length === data.limit
-        ? (withAuthors[withAuthors.length - 1].created_at as string)
-        : null;
+    const masked = ordered.map((r) => maskUser(r, viewerId));
+    const [withLikes, votes] = await Promise.all([
+      attachThingLikes(masked, viewerId),
+      attachMyVotes(masked, viewerId),
+    ]);
+    const myVoteById = new Map(votes.map((row) => [row.id, row.my_vote]));
+    const merged = withLikes.map((row) => ({ ...row, my_vote: myVoteById.get(row.id) }));
+    const withAuthors = await attachAuthors(merged);
     return { things: withAuthors, nextCursor };
   });
 

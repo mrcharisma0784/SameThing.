@@ -225,9 +225,6 @@ function CreditsPage() {
               title="Boost MyThing."
               detail="Move one of your Things directly below the newest posts in New for 6, 24 or 72 hours."
             />
-            <div className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
-              Streak and Streak Freeze are currently unavailable. Existing Streak data is preserved.
-            </div>
           </div>
         </section>
 
@@ -330,7 +327,7 @@ function SpendCard({
   title,
   detail,
 }: {
-  href: "/capsules" | "/me" | "/streak";
+  href: "/capsules" | "/me";
   icon: React.ReactNode;
   title: string;
   detail: string;

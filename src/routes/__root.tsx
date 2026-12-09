@@ -11,11 +11,12 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { AuthProvider } from "@/hooks/use-auth";
-import { Toaster } from "@/components/ui/sonner";
 import { Brand } from "@/components/Brand";
 import { HapticFeedback } from "@/components/HapticFeedback";
-import { ThemeSync } from "@/components/ThemeSync";
+import { ThemeSync, ThemedToaster } from "@/components/ThemeSync";
+import { APPEARANCE_BOOT_SCRIPT } from "@/lib/appearance";
 import { MaintenanceGuard } from "@/components/MaintenanceGuard";
+import { PostAuthRedirect } from "@/components/PostAuthRedirect";
 import { getSiteUrl } from "@/lib/site-url";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
@@ -121,10 +122,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap",
       },
+      {
+        // Extra faces used only by the ThingCard / QuoteCard share images.
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@600&family=Lora:wght@500&family=Nunito:wght@700&family=Playfair+Display:ital,wght@1,500&family=Space+Grotesk:wght@500&family=Space+Mono:wght@400&display=swap",
+      },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "icon", href: "/favicon.png", type: "image/png", sizes: "32x32" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "180x180" },
     ],
+    // Applies the saved Mode / High contrast before first paint (no wrong-theme flash).
+    scripts: [{ children: APPEARANCE_BOOT_SCRIPT }],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -134,7 +142,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="dark" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
@@ -168,10 +176,11 @@ function RootComponent() {
       <AuthProvider>
         <HapticFeedback />
         <ThemeSync />
+        <PostAuthRedirect />
         <MaintenanceGuard>
           <Outlet />
         </MaintenanceGuard>
-        <Toaster position="top-center" theme="dark" />
+        <ThemedToaster />
         <Analytics />
         <SpeedInsights />
       </AuthProvider>

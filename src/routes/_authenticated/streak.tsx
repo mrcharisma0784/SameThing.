@@ -1,8 +1,12 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { SettingsBackLink } from "@/components/SettingsBackLink";
 
 export const Route = createFileRoute("/_authenticated/streak")({
+  // Not ready yet — hidden from Settings and not reachable by URL for now.
+  beforeLoad: () => {
+    throw redirect({ to: "/settings" });
+  },
   head: () => ({ meta: [{ title: "Streak · SameThing." }] }),
   component: StreakPage,
 });

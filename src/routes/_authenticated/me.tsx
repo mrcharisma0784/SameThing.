@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
 import { getMyThings, updateMyProfile } from "@/lib/api/me.functions";
 import { OnboardingGate } from "@/components/OnboardingGate";
-import { Settings as SettingsIcon } from "lucide-react";
+import { Bookmark, Eye, Settings as SettingsIcon } from "lucide-react";
 import { toast } from "sonner";
 import { getSiteUrl } from "@/lib/site-url";
 import { ProfileGlyph } from "@/components/ProfileGlyph";
@@ -21,6 +21,8 @@ import { effectivePlan } from "@/lib/premium";
 import { getMyConnectionCounts } from "@/lib/api/social.functions";
 import { profileDisplayTags } from "@/lib/test-user";
 import { displayBio } from "@/lib/profile-display";
+import { getMySavedThings } from "@/lib/api/saved.functions";
+import { ProfilePreviewModal } from "@/components/ProfilePreviewModal";
 
 export const Route = createFileRoute("/_authenticated/me")({
   head: () => ({
@@ -49,6 +51,8 @@ function MePage() {
   const [bio, setBio] = useState(profile?.bio || "");
   const [username, setUsername] = useState(profile?.username || "");
   const [saving, setSaving] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [tab, setTab] = useState<"mine" | "saved">("mine");
 
   const { data: things = [], isLoading } = useQuery({
     queryKey: ["my-things", user?.id],
@@ -56,6 +60,14 @@ function MePage() {
       if (!user) return [];
       const res = await getMyThings();
       return (res.things ?? []) as ThingCardData[];
+    },
+    enabled: !!user,
+  });
+  const { data: savedThings = [], isLoading: savedLoading } = useQuery({
+    queryKey: ["saved-things", user?.id],
+    queryFn: async () => {
+      const res = await getMySavedThings();
+      return (res.things ?? []) as unknown as ThingCardData[];
     },
     enabled: !!user,
   });
@@ -248,6 +260,14 @@ function MePage() {
                   />
                   <p className="mt-0.5 text-[10px] text-muted-foreground">{bio.length}/160</p>
                 </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setPreviewOpen(true)}
+                  className="w-full rounded-full"
+                >
+                  <Eye className="mr-2 h-4 w-4" /> Preview
+                </Button>
                 <div className="flex gap-2">
                   <Button
                     onClick={saveEdit}
@@ -269,28 +289,81 @@ function MePage() {
           </section>
 
           <section>
-            <h2 className="brand-mark text-3xl text-foreground">
-              MyThings<span className="dot">.</span>
-            </h2>
-
-            <div className="mt-4 flex flex-col gap-4">
-              {isLoading && (
-                <div className="h-44 animate-pulse rounded-2xl border border-border bg-card" />
-              )}
-              {!isLoading && things.length === 0 && (
-                <p className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-                  Nothing yet.{" "}
-                  <Link to="/drop" className="text-accent">
-                    Drop your first.
-                  </Link>
-                </p>
-              )}
-              {things.map((t) => (
-                <ThingCard key={t.id} thing={t} />
-              ))}
+            <div role="tablist" aria-label="Your lists" className="flex items-end gap-5">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "mine"}
+                onClick={() => setTab("mine")}
+                className={`brand-mark text-3xl transition-opacity ${tab === "mine" ? "text-foreground" : "text-muted-foreground opacity-60 hover:opacity-100"}`}
+              >
+                MyThings<span className="dot">.</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "saved"}
+                onClick={() => setTab("saved")}
+                className={`flex items-center gap-1.5 pb-0.5 font-serif text-xl italic transition-opacity ${tab === "saved" ? "text-foreground" : "text-muted-foreground opacity-60 hover:opacity-100"}`}
+              >
+                <Bookmark className="h-4 w-4" /> Saved
+                {savedThings.length > 0 && (
+                  <span className="text-xs not-italic text-muted-foreground">
+                    {savedThings.length}
+                  </span>
+                )}
+              </button>
             </div>
+
+            {tab === "mine" ? (
+              <div className="mt-4 flex flex-col gap-4">
+                {isLoading && (
+                  <div className="h-44 animate-pulse rounded-2xl border border-border bg-card" />
+                )}
+                {!isLoading && things.length === 0 && (
+                  <p className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+                    Nothing yet.{" "}
+                    <Link to="/drop" className="text-accent">
+                      Drop your first.
+                    </Link>
+                  </p>
+                )}
+                {things.map((t) => (
+                  <ThingCard key={t.id} thing={t} />
+                ))}
+              </div>
+            ) : (
+              <div className="mt-4 flex flex-col gap-4">
+                <p className="text-xs text-muted-foreground">
+                  Only you can see this list. Tap the bookmark on any Thing to add it.
+                </p>
+                {savedLoading && (
+                  <div className="h-44 animate-pulse rounded-2xl border border-border bg-card" />
+                )}
+                {!savedLoading && savedThings.length === 0 && (
+                  <p className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+                    Nothing saved yet. Tap the bookmark on a Thing to keep it here.
+                  </p>
+                )}
+                {savedThings.map((t) => (
+                  <ThingCard key={t.id} thing={t} />
+                ))}
+              </div>
+            )}
           </section>
         </div>
+        {previewOpen && profile && (
+          <ProfilePreviewModal
+            username={username}
+            bio={bio}
+            emoji={profile.emoji}
+            avatarUrl={profile.avatar_url as string | null}
+            plan={plan}
+            tagSource={profile}
+            savedUsername={profile.username}
+            onClose={() => setPreviewOpen(false)}
+          />
+        )}
       </AppShell>
     </OnboardingGate>
   );

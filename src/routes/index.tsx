@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getFeed } from "@/lib/api/feed.functions";
 import { AppShell } from "@/components/AppShell";
 import { OnboardingGate } from "@/components/OnboardingGate";
 import { ThingCard, type ThingCardData } from "@/components/ThingCard";
+import { FeedSkeleton, ThingCardSkeleton } from "@/components/ThingCardSkeleton";
 import { QuoteOfTheDay } from "@/components/QuoteOfTheDay";
 import { useAuth } from "@/hooks/use-auth";
 import { TAGS } from "@/lib/thing-helpers";
@@ -25,7 +26,20 @@ export const Route = createFileRoute("/")({
   component: FeedPage,
 });
 
-type FilterKey = "new" | "trending";
+type FilterKey = "new" | "trending" | "watching";
+const FILTERS: FilterKey[] = ["new", "trending", "watching"];
+const FILTER_STORAGE_KEY = "feed:filter";
+const FEED_PAGE_SIZE = 20;
+
+function readStoredFilter(): FilterKey {
+  if (typeof window === "undefined") return "new";
+  try {
+    const stored = localStorage.getItem(FILTER_STORAGE_KEY);
+    return FILTERS.includes(stored as FilterKey) ? (stored as FilterKey) : "new";
+  } catch {
+    return "new";
+  }
+}
 
 function FeedPage() {
   const { user, profile, loading } = useAuth();
@@ -54,7 +68,7 @@ function LandingLoading() {
 function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth>["profile"] }) {
   const qc = useQueryClient();
   const feed = useServerFn(getFeed);
-  const [filter, setFilter] = useState<FilterKey>("new");
+  const [filter, setFilter] = useState<FilterKey>(readStoredFilter);
   const [tag, setTag] = useState<string | null>(null);
   const [tagsExpanded, setTagsExpanded] = useState(false);
   const tagSwipeStart = useRef<{ x: number; y: number } | null>(null);
@@ -67,7 +81,7 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
     if (typeof window === "undefined") return "mine";
     const stored = localStorage.getItem("feed:langScope");
     return stored === "all" || stored === "mine" || LANGUAGES.some((item) => item.code === stored)
-      ? stored
+      ? (stored as string)
       : "mine";
   });
   const [languageExpanded, setLanguageExpanded] = useState(false);
@@ -120,6 +134,14 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
     if (typeof window !== "undefined") localStorage.setItem("feed:langScope", langScope);
   }, [langScope]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(FILTER_STORAGE_KEY, filter);
+    } catch {
+      // Remembering the last filter is optional when storage is unavailable.
+    }
+  }, [filter]);
+
   const language =
     langScope === "all" ? "all" : langScope === "mine" ? profile?.language || "all" : langScope;
   const languageLabel =
@@ -128,30 +150,90 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
       : LANGUAGES.find((item) => item.code === language)?.label || language;
   const feedTags = (profile?.feed_tags?.length ? profile.feed_tags : [...TAGS]) as string[];
 
-  const { data, isLoading, isError } = useQuery({
+  const {
+    data,
+    isLoading,
+    isError,
+    isFetchNextPageError,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+  } = useInfiniteQuery({
     queryKey: ["feed", filter, language, tag],
-    queryFn: () => feed({ data: { filter, language, tag, limit: 30 } }),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      feed({ data: { filter, language, tag, cursor: pageParam, limit: FEED_PAGE_SIZE } }),
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    // Switching back to a filter you just left should feel instant.
+    staleTime: 20_000,
   });
 
-  // Realtime updates → refetch lightly
+  // Realtime: refetching every loaded page is costly, so only react to changes that alter
+  // the list (new, removed or hidden Things), and batch bursts into one refetch.
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleRefresh = () => {
+      if (timer) return;
+      timer = setTimeout(() => {
+        timer = null;
+        void qc.invalidateQueries({ queryKey: ["feed"] });
+      }, 2500);
+    };
     const ch = supabase
       .channel("things-feed")
-      .on("postgres_changes", { event: "*", schema: "public", table: "things" }, () => {
-        void qc.invalidateQueries({ queryKey: ["feed"] });
+      .on("postgres_changes", { event: "*", schema: "public", table: "things" }, (payload) => {
+        if (payload.eventType === "UPDATE") {
+          const next = payload.new as {
+            hidden?: boolean;
+            safety_flag?: boolean;
+            deleted_at?: string | null;
+          };
+          // Vote/like count updates arrive constantly; they don't change which Things are listed.
+          if (!next.hidden && !next.safety_flag && !next.deleted_at) return;
+        }
+        scheduleRefresh();
       })
       .subscribe();
     return () => {
+      if (timer) clearTimeout(timer);
       void supabase.removeChannel(ch);
     };
   }, [qc]);
 
-  const things = (data?.things ?? []) as ThingCardData[];
+  // Pages can overlap (a Boosted Thing is shown on top of page 1 and again in its time slot).
+  const things = useMemo(() => {
+    const seen = new Set<string>();
+    const list: ThingCardData[] = [];
+    for (const page of data?.pages ?? []) {
+      for (const item of page.things as ThingCardData[]) {
+        if (seen.has(item.id)) continue;
+        seen.add(item.id);
+        list.push(item);
+      }
+    }
+    return list;
+  }, [data]);
   const featured = things[0];
   const rest = things.slice(1);
 
+  // Load the next page shortly before the end of the list scrolls into view.
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !hasNextPage || isFetchNextPageError) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && !isFetchingNextPage) void fetchNextPage();
+      },
+      { rootMargin: "800px 0px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage, things.length]);
+
   const heading = useMemo(() => {
     if (filter === "trending") return "Trending.";
+    if (filter === "watching") return "Watching.";
     return "Today.";
   }, [filter]);
 
@@ -170,9 +252,15 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
             </h1>
             <div className="mt-2 flex min-w-0 flex-nowrap items-center gap-2 overflow-hidden">
               <span className="inline-flex shrink-0 items-center rounded-full border border-border bg-card px-3 py-1.5 text-xs tracking-wide text-muted-foreground">
-                {things.length} {things.length === 1 ? "thing" : "things"}
+                {things.length}
+                {hasNextPage ? "+" : ""} {things.length === 1 && !hasNextPage ? "thing" : "things"}
               </span>
-              <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
+              <div
+                className={cn(
+                  "flex min-w-0 items-center gap-1.5 overflow-hidden",
+                  filter === "watching" && "hidden",
+                )}
+              >
                 <button
                   type="button"
                   onPointerDown={(event) => {
@@ -260,8 +348,8 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
           </section>
 
           {/* Filter pills */}
-          <div className="mb-4 flex min-w-0 max-w-full items-center gap-2 overflow-hidden">
-            {(["new", "trending"] as const).map((f) => (
+          <div className="no-scrollbar mb-4 flex min-w-0 max-w-full items-center gap-2 overflow-x-auto overflow-y-hidden">
+            {FILTERS.map((f) => (
               <button
                 key={f}
                 onClick={() => {
@@ -368,14 +456,33 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
             </div>
           </div>
 
-          {isLoading && <FeedSkeleton />}
-          {isError && (
+          {isLoading && <FeedSkeleton count={4} />}
+          {isError && !isFetchNextPageError && things.length === 0 && (
             <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
               Couldn't load the feed. Try again in a moment.
             </p>
           )}
 
-          {!isLoading && things.length === 0 && (
+          {!isLoading && !isError && things.length === 0 && filter === "watching" && (
+            <div className="rounded-2xl border border-border bg-card p-8 text-center">
+              <Brand size="lg" />
+              <p className="mt-4 font-serif text-xl italic text-foreground">
+                Nothing to watch yet.
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Watch a profile and their Things will show up here.
+              </p>
+              <button
+                type="button"
+                onClick={() => setFilter("new")}
+                className="mt-4 inline-flex items-center justify-center rounded-full border border-border px-5 py-2 text-sm text-foreground hover:border-accent"
+              >
+                Back to New
+              </button>
+            </div>
+          )}
+
+          {!isLoading && things.length === 0 && filter !== "watching" && (
             <div className="rounded-2xl border border-border bg-card p-8 text-center">
               <Brand size="lg" />
               <p className="mt-4 font-serif text-xl italic text-foreground">No things yet.</p>
@@ -398,19 +505,35 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
             {rest.map((t) => (
               <ThingCard key={t.id} thing={t} />
             ))}
+            {isFetchingNextPage && (
+              <>
+                <ThingCardSkeleton />
+                <ThingCardSkeleton />
+              </>
+            )}
           </div>
+
+          {isFetchNextPageError && (
+            <div className="mt-4 flex items-center justify-center gap-3 rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
+              <span>Couldn't load more.</span>
+              <button
+                type="button"
+                onClick={() => void fetchNextPage()}
+                className="rounded-full border border-border px-3 py-1.5 text-foreground hover:border-accent"
+              >
+                Try again
+              </button>
+            </div>
+          )}
+          {/* Sentinel for the next page; always rendered so the observer has a target. */}
+          <div ref={sentinelRef} aria-hidden="true" className="h-px" />
+          {!hasNextPage && things.length > 6 && !isLoading && (
+            <p className="mt-6 text-center text-xs uppercase tracking-widest text-muted-foreground">
+              You're all caught up.
+            </p>
+          )}
         </div>
       </AppShell>
     </OnboardingGate>
-  );
-}
-
-function FeedSkeleton() {
-  return (
-    <div className="flex flex-col gap-4">
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="h-44 animate-pulse rounded-2xl border border-border bg-card" />
-      ))}
-    </div>
   );
 }

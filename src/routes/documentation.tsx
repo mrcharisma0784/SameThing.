@@ -9,7 +9,6 @@ import {
   ChevronRight,
   CircleHelp,
   FileCode2,
-  Flame,
   Heart,
   LockKeyhole,
   Orbit,
@@ -140,7 +139,7 @@ const DOC_GROUPS: DocGroup[] = [
           {
             heading: "Your first session",
             paragraphs: [
-              "After registration, the optional Guide introduces the Feed, the drop flow, Same/Nah and your profile. You can skip it and revisit the key areas from the navigation at any time.",
+              "After registration, the optional Guide explains the drop flow, Same/Nah and RareThing, and Inbox and Search in three short steps. You can skip it and revisit the key areas from the navigation at any time.",
               "The first-time Achievement tasks are designed to teach the room gently. Completing a task does not publish anything on your behalf; it only makes a Same Credit reward available for you to claim.",
             ],
           },
@@ -165,6 +164,18 @@ const DOC_GROUPS: DocGroup[] = [
             paragraphs: [
               "The Drop a Thing flow gives you a text area, tags and controls for anonymity and comments. A short display label is derived from the submitted text; there is no separate Title field. Deterministic platform checks run before publication. After a Thing is posted, Cloudflare AI may classify it for safety; a flagged or unclear result can go to an authorised human moderator. The AI result alone does not hide the post or restrict an account.",
               "You remain the owner of your Thing. Your owner menu can include edit, share, report and delete actions according to ownership and the state of the content.",
+            ],
+          },
+          {
+            heading: "Drafts",
+            paragraphs: [
+              "Drop a Thing saves your work automatically while you write, so closing the tab or losing connection does not lose a half-finished thought. A draft keeps the text, up to three selected tags and your anonymity and comment choices, and is restored the next time you open Drop a Thing.",
+            ],
+            bullets: [
+              "Where it is saved: in your browser’s local storage, on the device you are using. It is not uploaded, not visible to anyone else and does not sync between devices or browsers.",
+              "How to delete it: tap Delete in the Draft card on the Drop a Thing screen and confirm. Posting the Thing also removes the draft.",
+              "It also disappears after 30 days, or when you clear this site’s data in your browser. On a shared device, delete the draft before you leave.",
+              "Only one draft is kept per account on each device. Clearing the text field removes the saved draft after a moment.",
             ],
           },
           {
@@ -243,7 +254,7 @@ const DOC_GROUPS: DocGroup[] = [
           {
             heading: "The interaction",
             paragraphs: [
-              "You can cast one current vote per Thing. Your own Thing can still be liked, but your own vote rules remain separate from likes. Repeated taps do not create duplicate vote rows.",
+              "You can cast one current vote per Thing. You cannot vote Same or Nah on your own Thing, but you can like it. Repeated taps do not create duplicate vote rows.",
             ],
           },
           {
@@ -283,27 +294,9 @@ const DOC_GROUPS: DocGroup[] = [
         ],
       },
       {
-        id: "streak",
-        title: "Streak & returning",
-        eyebrow: "Your account / 02",
-        icon: Flame,
-        intro:
-          "Streak is currently unavailable. Existing Streak records and milestone history are preserved; check-ins and Streak Freeze purchases are disabled.",
-        sections: [
-          {
-            heading: "Start when you are ready",
-            paragraphs: ["The Streak page is unavailable while this feature is disabled."],
-          },
-          {
-            heading: "Keep the flame",
-            bullets: ["Your existing Streak records and milestone history are preserved."],
-          },
-        ],
-      },
-      {
         id: "premium",
         title: "PremiumThing.",
-        eyebrow: "Your account / 03",
+        eyebrow: "Your account / 02",
         icon: Sparkles,
         intro:
           "PremiumThing. is a feature layer for people who want additional themes, icons and selected product capabilities. Payment activation is not currently live.",
@@ -311,7 +304,7 @@ const DOC_GROUPS: DocGroup[] = [
           {
             heading: "What Premium can change",
             bullets: [
-              "Premium themes and selected profile icons.",
+              "All premium app themes (Midnight., Paper., Moss., Plum., Noir., Ocean., Sunset., Crimson., Mocha., Rose. and Glacier.) and selected profile icons. Ember. is the free default theme.",
               "Premium treatment for selected product tools such as Boost and Time Capsule credit exemption.",
               "A small visual marker on Premium-owned Things, using the current theme rather than a fixed color.",
             ],
@@ -327,7 +320,7 @@ const DOC_GROUPS: DocGroup[] = [
       {
         id: "credits",
         title: "Same Credits",
-        eyebrow: "Your account / 04",
+        eyebrow: "Your account / 03",
         icon: Heart,
         intro:
           "Same Credits are the product’s internal reward balance. They are not cash, do not represent a withdrawal right and currently unlock only selected feature paths.",
@@ -354,7 +347,7 @@ const DOC_GROUPS: DocGroup[] = [
       {
         id: "notifications",
         title: "Notifications & inbox",
-        eyebrow: "Your account / 05",
+        eyebrow: "Your account / 04",
         icon: CircleHelp,
         intro:
           "Inbox signals are meant to help you return to a conversation, not to create constant pressure.",
@@ -362,7 +355,8 @@ const DOC_GROUPS: DocGroup[] = [
           {
             heading: "Controls",
             bullets: [
-              "Notification preferences can be adjusted by category.",
+              "Notification preferences can be adjusted by category: Same votes, Nah votes, likes, comments and replies, Quote activity, mentions, “You’re the only one”, People you watch and system messages.",
+              "Silent mode pauses Inbox badges and browser alerts and switches every category off except System messages. Your previous choices are restored when Silent mode is turned off; account-security and legal notices stay in your Inbox without alerts.",
               "Follow and watcher updates can be turned off without removing the underlying relationship.",
               "The selected 24-hour, 7-day, 15-day or 30-day window controls Inbox visibility. Expired notification records are removed in the next daily cleanup, which can take up to about one extra day.",
               "Unread indicators disappear when the relevant surface has been read or claimed.",

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { SettingsBackLink } from "@/components/SettingsBackLink";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -31,6 +31,10 @@ import { getSiteUrl } from "@/lib/site-url";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/leaderboard")({
+  // Not ready yet — hidden from Settings and not reachable by URL for now.
+  beforeLoad: () => {
+    throw redirect({ to: "/settings" });
+  },
   head: () => ({
     meta: [
       { title: "Leaderboard · SameThing." },

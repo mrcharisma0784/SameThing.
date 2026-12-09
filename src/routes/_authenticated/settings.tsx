@@ -16,13 +16,11 @@ import {
   HelpCircle,
   LogOut,
   CreditCard,
-  Flame,
   SlidersHorizontal,
   Users,
   Share2,
   LifeBuoy,
   Hourglass,
-  Medal,
   Trophy,
   Coins,
   FlaskConical,
@@ -251,17 +249,6 @@ function SettingsPage() {
 
           <SettingsGroup title="Activity & discovery">
             <Row
-              icon={<Flame className="h-4 w-4" />}
-              label="Streak"
-              hint={
-                isMaintenancePaused("/streak")
-                  ? "Temporarily unavailable"
-                  : "Start when you are ready, then return daily"
-              }
-              disabled={true}
-              onClick={() => {}}
-            />
-            <Row
               icon={<Trophy className="h-4 w-4" />}
               label="Achievements"
               hint={
@@ -280,18 +267,6 @@ function SettingsPage() {
                   />
                 ) : null
               }
-            />
-            <Row
-              icon={<Medal className="h-4 w-4" />}
-              label="Leaderboard"
-              hint={
-                isMaintenancePaused("/leaderboard")
-                  ? "Temporarily unavailable"
-                  : "Weekly leagues for Things, Quotes & People"
-              }
-              disabled={isMaintenancePaused("/leaderboard")}
-              endAdornment={maintenanceAdornment("/leaderboard")}
-              onClick={() => navigate({ to: "/leaderboard" })}
             />
             <Row
               icon={<Users className="h-4 w-4" />}

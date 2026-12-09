@@ -2,14 +2,16 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { SettingsBackLink } from "@/components/SettingsBackLink";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronLeft, Lock, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, Lock, Monitor, Moon, Plus, Sun, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { OnboardingGate } from "@/components/OnboardingGate";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/use-auth";
 import { addCustomTag, updateMyProfile } from "@/lib/api/me.functions";
-import { DEFAULT_THEME, THEMES } from "@/lib/themes";
+import { DEFAULT_THEME, THEMES, isLightTheme } from "@/lib/themes";
+import { useAppearance } from "@/hooks/use-appearance";
+import { writeColorMode, writeContrastPref, type ColorMode } from "@/lib/appearance";
 import { TAGS } from "@/lib/thing-helpers";
 import { effectivePlan } from "@/lib/premium";
 import { toast } from "sonner";
@@ -32,6 +34,9 @@ function AppearancePage() {
   const [hapticsEnabled, setHapticsEnabledState] = useState(true);
   const isPremium = effectivePlan(profile) === "premium";
   const theme = profile?.theme ?? DEFAULT_THEME;
+  const appearance = useAppearance();
+  // Never chosen yet: the palette decides, so show the matching button as selected.
+  const shownMode: ColorMode = appearance.mode ?? (isLightTheme(theme) ? "light" : "dark");
   const allTags = useMemo(() => [...TAGS, ...(profile?.custom_tags ?? [])], [profile?.custom_tags]);
   const savedTags = useMemo(
     () => (profile?.feed_tags?.length ? profile.feed_tags : allTags),
@@ -126,8 +131,22 @@ function AppearancePage() {
       toast.error(result.error);
       return;
     }
-    toast.success("Theme applied.");
     await refreshProfile();
+    const paletteIsLight = isLightTheme(key);
+    if (appearance.mode === "light" || appearance.mode === "dark") {
+      if ((appearance.mode === "light") !== paletteIsLight) {
+        // An explicit Light/Dark choice would hide this palette, so follow the palette.
+        writeColorMode(paletteIsLight ? "light" : "dark");
+        toast.success(`Theme applied. Mode switched to ${paletteIsLight ? "Light" : "Dark"}.`);
+        return;
+      }
+    } else if (appearance.mode === "system" && paletteIsLight === appearance.systemDark) {
+      toast.success(
+        `Theme saved. It shows when your device is in ${paletteIsLight ? "light" : "dark"} mode.`,
+      );
+      return;
+    }
+    toast.success("Theme applied.");
   };
 
   return (
@@ -170,9 +189,81 @@ function AppearancePage() {
         </section>
 
         <section className="mt-5 rounded-2xl border border-border bg-card p-5">
+          <Label className="text-xs uppercase tracking-widest text-muted-foreground">Mode</Label>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Light, dark, or match your device. Saved on this device.
+          </p>
+          <div role="radiogroup" aria-label="Color mode" className="mt-3 grid grid-cols-3 gap-2">
+            {(
+              [
+                { key: "light", label: "Light", Icon: Sun },
+                { key: "dark", label: "Dark", Icon: Moon },
+                { key: "system", label: "System", Icon: Monitor },
+              ] as const
+            ).map(({ key, label, Icon }) => (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={shownMode === key}
+                onClick={() => writeColorMode(key)}
+                className={`flex flex-col items-center gap-1.5 rounded-2xl border px-3 py-3 text-xs transition-colors ${shownMode === key ? "border-accent bg-accent/10 text-foreground" : "border-border text-muted-foreground hover:bg-secondary/40"}`}
+              >
+                <Icon className="h-4 w-4" />
+                {label}
+              </button>
+            ))}
+          </div>
+          {shownMode === "system" && (
+            <p className="mt-2 text-[10px] text-muted-foreground">
+              Your device is currently in {appearance.systemDark ? "dark" : "light"} mode.
+            </p>
+          )}
+        </section>
+
+        <section className="mt-5 rounded-2xl border border-border bg-card p-5">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <Label
+                htmlFor="contrast-toggle"
+                className="text-xs uppercase tracking-widest text-muted-foreground"
+              >
+                High contrast
+              </Label>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Stronger text, borders and focus outlines. Works with light and dark.
+              </p>
+            </div>
+            <Switch
+              id="contrast-toggle"
+              checked={appearance.resolved.highContrast}
+              onCheckedChange={(enabled) => writeContrastPref(enabled ? "on" : "off")}
+              aria-label="High contrast"
+            />
+          </div>
+          <p className="mt-2 text-[10px] text-muted-foreground">
+            {appearance.contrast === "system" ? (
+              "Following your device's contrast setting until you change it."
+            ) : (
+              <>
+                Saved on this device.{" "}
+                <button
+                  type="button"
+                  onClick={() => writeContrastPref("system")}
+                  className="text-accent underline-offset-2 hover:underline"
+                >
+                  Use device setting
+                </button>
+              </>
+            )}
+          </p>
+        </section>
+
+        <section className="mt-5 rounded-2xl border border-border bg-card p-5">
           <Label className="text-xs uppercase tracking-widest text-muted-foreground">Theme</Label>
           <p className="mt-1 text-xs text-muted-foreground">
-            Applies everywhere you use SameThing.
+            Your palette, on every device. It shows when it matches Mode above; otherwise Ember. or
+            Daylight. is used.
           </p>
           <div className="mt-3 space-y-2">
             {THEMES.map((item) => {
@@ -196,6 +287,9 @@ function AppearancePage() {
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-1.5">
                       <span className="brand-mark text-base text-foreground">{item.name}</span>
+                      <span className="rounded-full border border-border px-1.5 py-0.5 text-[9px] uppercase tracking-widest text-muted-foreground">
+                        {isLightTheme(item.key) ? "Light" : "Dark"}
+                      </span>
                       {item.premium && !isPremium && (
                         <span className="rounded-full bg-[color:var(--rare)]/15 px-1.5 py-0.5 text-[9px] uppercase tracking-widest text-[color:var(--rare)]">
                           ✦ Premium

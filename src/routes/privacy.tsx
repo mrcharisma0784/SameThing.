@@ -90,6 +90,13 @@ function PrivacyPage() {
               have already been surfaced on that device, plus local dismissed and pinned Inbox rows,
               to avoid repeating an alert. This local state is not an account activity record.
             </li>
+            <li>
+              <strong>Drop a Thing draft:</strong> while you write, the text, selected tags and
+              anonymity and comment choices are saved in your browser’s local storage on that
+              device. A draft is not uploaded to SameThing., is not visible to others and does not
+              sync between devices. It is removed when you post, when you delete it in the Draft
+              card, after 30 days or when you clear the site’s data in your browser.
+            </li>
           </ul>
         </Section>
 
@@ -297,10 +304,10 @@ function PrivacyPage() {
         <Section title="12. Cookies and local storage">
           <p className="text-muted-foreground">
             SameThing. uses essential session storage and local browser storage for sign-in state,
-            installable web-app behavior, and limited Inbox presentation state such as dismissed or
-            pinned rows. We do not use third-party advertising trackers for the core service. If
-            optional analytics or non-essential cookies are enabled later, the applicable choice and
-            notice will be provided.
+            installable web-app behavior, Drop a Thing drafts, and limited Inbox presentation state
+            such as dismissed or pinned rows. We do not use third-party advertising trackers for the
+            core service. If optional analytics or non-essential cookies are enabled later, the
+            applicable choice and notice will be provided.
           </p>
         </Section>
 

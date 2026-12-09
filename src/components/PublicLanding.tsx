@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 
 function LandingBrand({ size = "sm" }: { size?: "sm" | "md" }) {
   const markClassName =
-    size === "md" ? "h-[3rem] w-[3rem] rounded-xl" : "h-[2.7rem] w-[2.7rem] rounded-xl";
+    size === "md" ? "h-[4rem] w-[4rem] rounded-2xl" : "h-[3.5rem] w-[3.5rem] rounded-2xl";
   return (
     <span className="inline-flex items-center gap-2.5">
       <span
@@ -235,13 +235,13 @@ export function PublicLanding() {
         <div className="landing-search-shell mx-auto flex w-full max-w-[22rem] items-center gap-2 rounded-full border border-border bg-card/70 px-4 py-3 shadow-sm transition-colors focus-within:border-accent/50 focus-within:bg-card">
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.7} />
           <input
-            aria-label="Quick search"
+            aria-label="Search in the documentation."
             value={quickSearch}
             onChange={(event) => setQuickSearch(event.target.value.slice(0, 80))}
             onKeyDown={(event) => {
               if (event.key === "Enter") openQuickSearch();
             }}
-            placeholder="Quick search"
+            placeholder="Search in the documentation."
             className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
           />
           <button

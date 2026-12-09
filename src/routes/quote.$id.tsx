@@ -19,6 +19,7 @@ import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { ProfileGlyph } from "@/components/ProfileGlyph";
 import { MyQuoteShareModal } from "@/components/MyQuoteShareModal";
+import { authSearchFor } from "@/lib/auth-redirect";
 import { useAuth } from "@/hooks/use-auth";
 import {
   addQuoteComment,
@@ -657,6 +658,7 @@ function QuoteDetailPage() {
           ) : (
             <Link
               to="/auth"
+              search={authSearchFor(`/quote/${id}`)}
               className="mt-3 block rounded-2xl border border-border bg-card p-4 text-center text-sm text-muted-foreground hover:text-foreground"
             >
               Sign in to add your thoughts.

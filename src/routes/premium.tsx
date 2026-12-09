@@ -13,7 +13,7 @@ export const Route = createFileRoute("/premium")({
       {
         name: "description",
         content:
-          "PremiumThing. unlocks app themes, exclusive profile icons, monthly Credits, Streak Freeze protection and deeper controls on SameThing.",
+          "PremiumThing. unlocks app themes, exclusive profile icons, monthly Same Credits and deeper controls on SameThing.",
       },
       { property: "og:title", content: "PremiumThing. · SameThing." },
       {
@@ -34,14 +34,14 @@ const PLANS = [
     name: "Monthly",
     price: "$3.99",
     per: "/ month",
-    note: "Cancel anytime.",
+    note: "Billed monthly. Cancel anytime once payments launch.",
   },
   {
     key: "yearly",
     name: "Yearly",
     price: "$29.99",
     per: "/ year",
-    note: "Two months free — best value.",
+    note: "About 37% less than paying monthly — best value.",
     highlight: true,
   },
 ];
@@ -50,12 +50,11 @@ const PERKS = [
   "PremiumThing. badge on your profile and things",
   "15 custom tags instead of 5",
   "AI tag suggestions while you write",
-  "All app themes — Midnight., Paper., Moss. and Plum.",
+  "All 11 premium app themes — Midnight., Paper., Moss., Plum., Noir., Ocean., Sunset., Crimson., Mocha., Rose. and Glacier.",
   "Exclusive profile icons",
   "Golden ring around your icon, everywhere",
   "Full feed filter control",
-  "Three included Streak Freezes",
-  "Monthly Same Credits and zero-cost premium paths",
+  "25 Same Credits every active month and zero-cost premium paths",
   "Priority on feedback replies",
 ];
 

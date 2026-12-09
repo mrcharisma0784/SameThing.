@@ -240,11 +240,11 @@ function TermsPage() {
             cancellation, taxes, refund rules and payment processor before confirmation.
           </p>
           <p>
-            PremiumThing. currently includes the Premium icon and share-card catalogue, AI tag
-            suggestions, larger custom-tag room, Credit-free supported Boost and Time Capsule paths,
-            free saved share-card theme changes and a monthly Same Credit allowance. The Research
-            API is under development and temporarily unavailable. The exact active features and
-            price shown in the product control the applicable plan at the time.
+            PremiumThing. currently includes the Premium app themes, icon and share-card catalogue,
+            AI tag suggestions, larger custom-tag room, Credit-free supported Boost and Time Capsule
+            paths, free saved share-card theme changes and a monthly Same Credit allowance. The
+            Research API is under development and temporarily unavailable. The exact active features
+            and price shown in the product control the applicable plan at the time.
           </p>
           <p>
             Same Credits are an internal, non-cash feature balance. Free accounts may spend them on

@@ -42,6 +42,8 @@ type Prefs = {
   system: boolean;
   silent: boolean;
   silent_off_at?: string | null;
+  /** Category choices saved when Silent mode was switched on, restored when it is switched off. */
+  silent_restore?: Partial<Record<PrefKey, boolean>> | null;
 };
 
 const DEFAULTS: Prefs = {
@@ -99,6 +101,17 @@ const ITEMS: Array<{ key: PrefKey; label: string; hint: string }> = [
     label: "System messages",
     hint: "Warnings, replies from support, announcements. Always on.",
   },
+];
+
+const CATEGORY_KEYS: PrefKey[] = [
+  "same",
+  "nah",
+  "comment",
+  "like",
+  "quote_activity",
+  "mention",
+  "only_one",
+  "follow",
 ];
 
 const RETENTION_OPTIONS = [
@@ -166,8 +179,25 @@ function NotifPrefsPage() {
 
   const toggle = async (key: PrefKey) => {
     if (key === "system") return;
-    const next = { ...prefs, [key]: !prefs[key] };
-    if (key === "silent" && prefs.silent) next.silent_off_at = new Date().toISOString();
+    if (key !== "silent" && prefs.silent) return; // categories are locked while Silent mode is on
+    const next: Prefs = { ...prefs, [key]: !prefs[key] };
+    if (key === "silent") {
+      if (!prefs.silent) {
+        // Turning Silent mode ON: remember choices, switch every category off (system stays on).
+        const restore: Partial<Record<PrefKey, boolean>> = {};
+        for (const k of CATEGORY_KEYS) {
+          restore[k] = prefs[k];
+          next[k] = false;
+        }
+        next.silent_restore = restore;
+      } else {
+        // Turning Silent mode OFF: bring the previous choices back.
+        next.silent_off_at = new Date().toISOString();
+        const restore = prefs.silent_restore;
+        for (const k of CATEGORY_KEYS) next[k] = restore ? (restore[k] ?? true) : true;
+        next.silent_restore = null;
+      }
+    }
     setPrefs(next);
     const ok = await save(next, retentionHours);
     if (!ok) setPrefs(prefs);
@@ -254,11 +284,11 @@ function NotifPrefsPage() {
 
         <section className="mt-5 space-y-3">
           {ITEMS.map((item) => {
-            const checked = item.key === "system" ? true : prefs[item.key];
+            const checked = item.key === "system" ? true : prefs.silent ? false : prefs[item.key];
             return (
               <div
                 key={item.key}
-                className="flex items-center justify-between gap-4 rounded-3xl border border-border/80 bg-card p-5"
+                className={`flex items-center justify-between gap-4 rounded-3xl border border-border/80 bg-card p-5 transition-opacity ${prefs.silent && item.key !== "system" ? "opacity-60" : ""}`}
               >
                 <div className="min-w-0">
                   <p className="text-sm text-foreground">{item.label}</p>
@@ -268,7 +298,7 @@ function NotifPrefsPage() {
                   checked={checked}
                   onCheckedChange={() => void toggle(item.key)}
                   aria-label={item.label}
-                  disabled={saving || item.key === "system"}
+                  disabled={saving || item.key === "system" || prefs.silent}
                   className="h-5 w-9 border-transparent data-[state=checked]:bg-accent data-[state=unchecked]:bg-background [&[data-state=unchecked]>span]:bg-accent"
                 />
               </div>

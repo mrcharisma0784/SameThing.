@@ -18,7 +18,9 @@ export function ProfileGlyph({
       <img
         src={photoUrl}
         alt=""
-        className={cn("shrink-0 rounded-full object-cover", photoClassName ?? className)}
+        loading="lazy"
+        decoding="async"
+        className={cn("shrink-0 rounded-full bg-muted object-cover", photoClassName ?? className)}
       />
     );
   }

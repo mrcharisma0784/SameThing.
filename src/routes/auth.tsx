@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { z } from "zod";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,10 +10,11 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { Phone } from "lucide-react";
 import { pulseHaptic } from "@/lib/haptics";
+import { rememberPostAuthPath, safeNextPath } from "@/lib/auth-redirect";
 export const Route = createFileRoute("/auth")({
   validateSearch: z.object({
     mode: z.enum(["signin", "signup"]).optional(),
-    next: z.enum(["/", "/search", "/api-dashboard"]).optional(),
+    next: z.string().max(200).optional().catch(undefined),
     recovery: z.enum(["1"]).optional(),
   }),
   head: () => ({
@@ -29,10 +30,10 @@ export const Route = createFileRoute("/auth")({
 });
 
 function AuthPage() {
-  const navigate = useNavigate();
+  const router = useRouter();
   const { user, profile } = useAuth();
   const { mode: requestedMode, next, recovery } = Route.useSearch();
-  const nextPath = next === "/api-dashboard" || next === "/search" ? next : "/";
+  const nextPath = safeNextPath(next) ?? "/";
   const [mode, setMode] = useState<"signin" | "signup">(
     requestedMode === "signup" ? "signup" : "signin",
   );
@@ -63,6 +64,11 @@ function AuthPage() {
   }, []);
 
   useEffect(() => {
+    // Sign-in by email link or Google leaves the app; remember where to come back to.
+    rememberPostAuthPath(nextPath === "/" ? undefined : nextPath);
+  }, [nextPath]);
+
+  useEffect(() => {
     if (recovery === "1") setResetPasswordMode(true);
   }, [recovery]);
 
@@ -81,9 +87,9 @@ function AuthPage() {
 
   useEffect(() => {
     if (user && profile && !profile.banned_at && !resetPasswordMode) {
-      navigate({ to: nextPath, replace: true });
+      router.history.replace(nextPath);
     }
-  }, [user, profile, navigate, nextPath, resetPasswordMode]);
+  }, [user, profile, router, nextPath, resetPasswordMode]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -98,7 +104,7 @@ function AuthPage() {
         setResetPasswordMode(false);
         setPassword("");
         setConfirmPassword("");
-        navigate({ to: nextPath, replace: true });
+        router.history.replace(nextPath);
         return;
       }
 
@@ -145,7 +151,7 @@ function AuthPage() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       }
-      navigate({ to: nextPath, replace: true });
+      router.history.replace(nextPath);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't authenticate.");
     } finally {
@@ -184,11 +190,7 @@ function AuthPage() {
     <div className="min-h-dvh bg-background px-4 py-10 md:flex md:items-center md:px-8 md:py-12">
       <div className="mx-auto flex max-w-sm flex-col md:grid md:max-w-5xl md:grid-cols-[minmax(0,1fr)_minmax(360px,430px)] md:items-center md:gap-16">
         <div className="text-center md:text-left">
-          <Brand
-            size="xl"
-            wordmarkClassName="text-[2.8rem]"
-            markClassName="h-[4.5rem] w-[4.5rem]"
-          />
+          <Brand size="xl" wordmarkClassName="text-[2.8rem]" markClassName="h-24 w-24" />
           <p className="mt-4 font-serif text-2xl italic text-foreground">
             {mode === "signup" ? "Start sharing." : "Welcome back."}
           </p>
