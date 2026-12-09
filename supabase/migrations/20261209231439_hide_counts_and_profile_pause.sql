@@ -19,8 +19,10 @@ REVOKE INSERT, UPDATE, DELETE ON TABLE public.things, public.quotes, public.comm
 -- Counts are conditionally private, so clients must receive them only through redacting
 -- server functions. Revoke both table and legacy column grants before re-granting safe fields.
 REVOKE SELECT ON TABLE public.things FROM PUBLIC, anon, authenticated;
-REVOKE SELECT (same_count, nah_count, total_votes, like_count) ON TABLE public.things
-  FROM PUBLIC, anon, authenticated;
+REVOKE SELECT (
+  hidden, raw_text, report_count, safety_flag, rare_locked_at, similarity_score,
+  same_count, nah_count, total_votes, like_count
+) ON TABLE public.things FROM PUBLIC, anon, authenticated;
 GRANT SELECT (
   id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat,
   comments_closed, comment_count, is_rare_thing, created_at,
@@ -32,6 +34,7 @@ REVOKE SELECT ON TABLE public.profiles FROM PUBLIC, anon, authenticated;
 REVOKE SELECT (paused_at) ON TABLE public.profiles FROM PUBLIC, anon, authenticated;
 GRANT SELECT (id, username, emoji, bio, language, rare_thing_count)
   ON TABLE public.profiles TO anon, authenticated;
+REVOKE INSERT, DELETE ON TABLE public.profiles FROM PUBLIC, anon, authenticated;
 REVOKE UPDATE ON TABLE public.profiles FROM PUBLIC, anon, authenticated;
 REVOKE UPDATE (paused_at) ON TABLE public.profiles FROM PUBLIC, anon, authenticated;
 GRANT UPDATE (allow_mentions, language, notification_prefs, notification_retention_hours)
