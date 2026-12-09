@@ -190,7 +190,11 @@ function AuthPage() {
     <div className="min-h-dvh bg-background px-4 py-10 md:flex md:items-center md:px-8 md:py-12">
       <div className="mx-auto flex max-w-sm flex-col md:grid md:max-w-5xl md:grid-cols-[minmax(0,1fr)_minmax(360px,430px)] md:items-center md:gap-16">
         <div className="text-center md:text-left">
-          <Brand size="xl" wordmarkClassName="text-[2.8rem]" markClassName="h-24 w-24" />
+          <Brand
+            size="xl"
+            wordmarkClassName="text-[2.8rem]"
+            markClassName="h-[5.25rem] w-[5.25rem]"
+          />
           <p className="mt-4 font-serif text-2xl italic text-foreground">
             {mode === "signup" ? "Start sharing." : "Welcome back."}
           </p>

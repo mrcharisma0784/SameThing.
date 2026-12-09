@@ -55,8 +55,6 @@ function AchievementsPage() {
     staleTime: 20_000,
   });
 
-  // Returns true when the reward was granted. Refetching is deferred to `settleClaims`
-  // so the row stays mounted while its ash animation plays.
   const claimTask = async (key: string): Promise<boolean> => {
     try {
       const result = await claim({ data: { key } });
@@ -65,6 +63,7 @@ function AchievementsPage() {
         return false;
       }
       toast.success(`+${result.reward} Same Credits`);
+      void refreshProfile();
       return true;
     } catch {
       toast.error("Couldn’t claim that reward. Please try again.");
@@ -72,12 +71,8 @@ function AchievementsPage() {
     }
   };
 
-  const settleClaims = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["achievements"] }),
-      refreshProfile(),
-    ]);
-  };
+  // Called after the ash animation, so the card isn't swapped out mid-animation.
+  const refreshAchievements = () => queryClient.invalidateQueries({ queryKey: ["achievements"] });
 
   const items = (data?.items ?? []) as AchievementItem[];
   const oneTime = items.filter((item) => item.cadence === "one_time" && !item.claimed);
@@ -114,19 +109,19 @@ function AchievementsPage() {
               title="First times"
               items={oneTime}
               onClaim={claimTask}
-              onSettled={settleClaims}
+              onClaimed={refreshAchievements}
             />
             <AchievementSection
               title="Every day"
               items={daily}
               onClaim={claimTask}
-              onSettled={settleClaims}
+              onClaimed={refreshAchievements}
             />
             <AchievementSection
               title="This week"
               items={weekly}
               onClaim={claimTask}
-              onSettled={settleClaims}
+              onClaimed={refreshAchievements}
             />
           </>
         )}
@@ -203,72 +198,54 @@ function AchievementIcon({ iconKey }: { iconKey: string }) {
   return <Icon className="h-5 w-5" strokeWidth={1.7} />;
 }
 
-const ASH_MS = 1500;
+const ASH_MS = 1150;
 
 type AshParticle = {
-  id: number;
-  x: number;
-  y: number;
+  left: number;
+  top: number;
   size: number;
-  round: boolean;
-  color: string;
   dx: number;
   dy: number;
-  rot: number;
   delay: number;
-  dur: number;
+  duration: number;
+  accent: boolean;
 };
 
-const ASH_COLORS = [
-  "var(--muted-foreground)",
-  "color-mix(in oklab, var(--foreground) 70%, var(--muted-foreground))",
-  "color-mix(in oklab, var(--accent) 65%, var(--muted-foreground))",
-  "color-mix(in oklab, var(--accent) 90%, transparent)",
-  "color-mix(in oklab, var(--muted-foreground) 60%, var(--background))",
-];
-
-// Wind blows left → right: particles on the right edge break loose first and every
-// particle drifts to the right, with a slight lift and a little turbulence.
-function makeAshParticles(count = 52): AshParticle[] {
-  return Array.from({ length: count }, (_, id) => {
-    const x = Math.random() * 100;
-    const y = 8 + Math.random() * 84;
-    return {
-      id,
-      x,
-      y,
-      size: 2 + Math.random() * 4.5,
-      round: Math.random() > 0.45,
-      color: ASH_COLORS[Math.floor(Math.random() * ASH_COLORS.length)],
-      dx: 150 + Math.random() * 300 + (100 - x) * 1.6,
-      dy: -70 + Math.random() * 100,
-      rot: (Math.random() - 0.3) * 420,
-      delay: Math.round((1 - x / 100) * 520 + Math.random() * 160),
-      dur: Math.round(850 + Math.random() * 650),
-    };
-  });
-}
-
-function AshBurst({ particles }: { particles: AshParticle[] }) {
+function AshParticles() {
+  // Small embers/ash flakes that detach from the card's left edge as it erodes and drift
+  // away to the right with the "wind". Generated once when the animation starts.
+  const [particles] = useState<AshParticle[]>(() =>
+    Array.from({ length: 22 }, () => {
+      const left = Math.random() * 78;
+      return {
+        left,
+        top: 8 + Math.random() * 84,
+        size: 2 + Math.random() * 3.5,
+        dx: 90 + Math.random() * 200,
+        dy: -50 + Math.random() * 70,
+        // flakes release roughly where the erosion front is
+        delay: (left / 100) * ASH_MS * 0.7 + Math.random() * 120,
+        duration: 650 + Math.random() * 500,
+        accent: Math.random() > 0.55,
+      };
+    }),
+  );
   return (
-    <div className="pointer-events-none absolute inset-0 z-10" aria-hidden="true">
-      {particles.map((p) => (
+    <div className="ash-particles pointer-events-none absolute inset-0" aria-hidden="true">
+      {particles.map((particle, index) => (
         <span
-          key={p.id}
-          className="ash-particle"
+          key={index}
+          className={`ash-particle absolute rounded-full ${particle.accent ? "bg-accent/80" : "bg-muted-foreground/70"}`}
           style={
             {
-              left: `${p.x}%`,
-              top: `${p.y}%`,
-              width: p.size,
-              height: p.round ? p.size : p.size * 0.55,
-              borderRadius: p.round ? "9999px" : "1px",
-              background: p.color,
-              "--ash-dx": `${p.dx}px`,
-              "--ash-dy": `${p.dy}px`,
-              "--ash-rot": `${p.rot}deg`,
-              "--ash-delay": `${p.delay}ms`,
-              "--ash-dur": `${p.dur}ms`,
+              left: `${particle.left}%`,
+              top: `${particle.top}%`,
+              width: `${particle.size}px`,
+              height: `${particle.size}px`,
+              "--ash-dx": `${particle.dx}px`,
+              "--ash-dy": `${particle.dy}px`,
+              animationDelay: `${particle.delay}ms`,
+              animationDuration: `${particle.duration}ms`,
             } as React.CSSProperties
           }
         />
@@ -277,131 +254,60 @@ function AshBurst({ particles }: { particles: AshParticle[] }) {
   );
 }
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 function AchievementSection({
   title,
   items,
   onClaim,
-  onSettled,
+  onClaimed,
 }: {
   title: string;
   items: AchievementItem[];
   onClaim: (key: string) => Promise<boolean>;
-  onSettled: () => Promise<void>;
+  onClaimed: () => void | Promise<unknown>;
 }) {
-  const [rowDx, setRowDx] = useState<Record<string, number>>({});
-  const [ashing, setAshing] = useState<Record<string, AshParticle[]>>({});
-  const [returning, setReturning] = useState<Record<string, boolean>>({});
-  const busy = useRef<Set<string>>(new Set());
+  const [ashing, setAshing] = useState<Set<string>>(() => new Set());
+  const [gone, setGone] = useState<Set<string>>(() => new Set());
+  const inFlight = useRef<Set<string>>(new Set());
 
-  const startClaim = async (item: AchievementItem) => {
-    if (busy.current.has(item.key)) return;
-    busy.current.add(item.key);
-    const startedAt = Date.now();
-    setAshing((current) => ({ ...current, [item.key]: makeAshParticles() }));
-    const ok = await onClaim(item.key);
-    if (!ok) {
-      setAshing((current) => {
-        const { [item.key]: _removed, ...rest } = current;
-        return rest;
-      });
-      setRowDx((current) => ({ ...current, [item.key]: 0 }));
-      busy.current.delete(item.key);
-      return;
+  const handleClaim = async (key: string) => {
+    if (inFlight.current.has(key) || ashing.has(key)) return;
+    inFlight.current.add(key);
+    try {
+      const ok = await onClaim(key);
+      if (!ok) return;
+      setAshing((current) => new Set(current).add(key));
+      window.setTimeout(() => {
+        setGone((current) => new Set(current).add(key));
+        void onClaimed();
+      }, ASH_MS + 150);
+    } finally {
+      inFlight.current.delete(key);
     }
-    await sleep(Math.max(0, ASH_MS - (Date.now() - startedAt)));
-    await onSettled();
-    setRowDx((current) => ({ ...current, [item.key]: 0 }));
-    setReturning((current) => ({ ...current, [item.key]: true }));
-    setAshing((current) => {
-      const { [item.key]: _removed, ...rest } = current;
-      return rest;
-    });
-    busy.current.delete(item.key);
-    setTimeout(
-      () =>
-        setReturning((current) => {
-          const { [item.key]: _removed, ...rest } = current;
-          return rest;
-        }),
-      400,
-    );
   };
 
-  const startX = useRef<number | null>(null);
-  const activeKey = useRef<string | null>(null);
-  const dragging = useRef(false);
-
-  const onPointerDown = (item: AchievementItem) => (event: React.PointerEvent<HTMLElement>) => {
-    if (!item.claimable || ashing[item.key]) return;
-    startX.current = event.clientX;
-    activeKey.current = item.key;
-    dragging.current = true;
-    event.currentTarget.setPointerCapture(event.pointerId);
-  };
-  const onPointerMove = (item: AchievementItem) => (event: React.PointerEvent<HTMLElement>) => {
-    if (!dragging.current || activeKey.current !== item.key || startX.current === null) return;
-    if (ashing[item.key]) return;
-    setRowDx((current) => ({
-      ...current,
-      [item.key]: Math.max(0, event.clientX - startX.current!),
-    }));
-  };
-  const onPointerUp = (item: AchievementItem) => async (event: React.PointerEvent<HTMLElement>) => {
-    if (!dragging.current || activeKey.current !== item.key) return;
-    dragging.current = false;
-    startX.current = null;
-    activeKey.current = null;
-    event.currentTarget.releasePointerCapture?.(event.pointerId);
-    const dx = rowDx[item.key] ?? 0;
-    if (item.claimable && dx > 96) {
-      void startClaim(item); // the card stays where it was dropped and turns to ash
-      return;
-    }
-    setRowDx((current) => ({ ...current, [item.key]: 0 }));
-  };
+  const visibleItems = items.filter((item) => !gone.has(item.key));
 
   return (
     <section className="mt-5" style={{ overflowX: "clip" }}>
       <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">{title}</p>
       <div className="mt-2 space-y-2">
-        {!items.length && (
+        {!visibleItems.length && (
           <p className="rounded-2xl border border-dashed border-border bg-card/40 px-4 py-5 text-center text-sm text-muted-foreground">
             {title === "First times"
               ? "All first-time achievements are complete."
               : "No active tasks right now."}
           </p>
         )}
-        {items.map((item) => {
-          const dx = rowDx[item.key] ?? 0;
-          const burst = ashing[item.key];
+        {visibleItems.map((item) => {
+          const isAshing = ashing.has(item.key);
           return (
             <div
               key={item.key}
-              className={`relative ${returning[item.key] ? "ash-row-return" : ""}`}
+              className={`relative rounded-2xl ${isAshing ? "ash-collapse" : ""}`}
             >
-              {burst && <AshBurst particles={burst} />}
-              <div
-                className={`relative overflow-hidden rounded-2xl ${burst ? "ash-card-out" : ""}`}
-              >
-                {item.claimable && (
-                  <div className="absolute inset-0 bg-accent/10" aria-hidden="true" />
-                )}
+              <div className="min-h-0">
                 <article
-                  className={`relative flex items-center gap-3 rounded-2xl border p-3 transition-colors ${item.claimable ? "border-accent/50 bg-accent/5" : "border-border bg-card"}`}
-                  style={{
-                    transform: `translateX(${dx}px)`,
-                    transition:
-                      dx === 0 || dx > 96
-                        ? "transform 180ms cubic-bezier(0.23, 1, 0.32, 1)"
-                        : "none",
-                    touchAction: item.claimable ? "pan-y" : undefined,
-                  }}
-                  onPointerDown={onPointerDown(item)}
-                  onPointerMove={onPointerMove(item)}
-                  onPointerUp={(event) => void onPointerUp(item)(event)}
-                  onPointerCancel={(event) => void onPointerUp(item)(event)}
+                  className={`relative flex items-center gap-3 rounded-2xl border p-3 transition-colors ${item.claimable || isAshing ? "border-accent/50 bg-accent/5" : "border-border bg-card"} ${isAshing ? "ash-away pointer-events-none" : ""}`}
                 >
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-background font-serif text-lg text-accent">
                     <AchievementIcon iconKey={item.iconKey} />
@@ -424,10 +330,8 @@ function AchievementSection({
                   ) : item.claimable ? (
                     <button
                       type="button"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        void startClaim(item);
-                      }}
+                      disabled={isAshing}
+                      onClick={() => void handleClaim(item.key)}
                       className="shrink-0 rounded-full bg-accent px-3 py-1.5 text-xs font-medium text-accent-foreground transition-transform active:scale-[0.97]"
                     >
                       +{item.reward}
@@ -441,6 +345,7 @@ function AchievementSection({
                   )}
                 </article>
               </div>
+              {isAshing && <AshParticles />}
             </div>
           );
         })}
