@@ -265,11 +265,8 @@ function NotifPrefsPage() {
             <div className="min-w-0">
               <p className="text-sm text-foreground">Silent mode</p>
               <p className="text-xs text-muted-foreground">
-                Pause Inbox badges and browser alerts. Ordinary items are kept and return when
-                Silent mode is off.
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Account-security and legal notices stay in your Inbox without alerts.
+                Pauses Inbox badges and browser alerts. Security and legal notices still arrive,
+                without alerts.
               </p>
             </div>
             <Switch
@@ -328,15 +325,14 @@ function NotifPrefsPage() {
             ))}
           </div>
           <p className="mt-4 text-sm text-muted-foreground">
-            Older items leave your Inbox at the selected cutoff. Stored records are removed in the
-            next daily cleanup, which can take up to about one extra day. Default is 30 days.
+            Older items leave your Inbox at the cutoff and are deleted in the next daily cleanup.
+            Default is 30 days.
           </p>
         </section>
 
         <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
-          Turning something off hides those items from your Inbox and stops web-app alerts for that
-          category. You&apos;ll still see aggregate counts on your things. Browser permission can
-          also be revoked at any time from the site settings in your browser.
+          Turning a category off hides it from your Inbox and stops its alerts. You can also revoke
+          browser permission anytime in your browser&apos;s site settings.
         </p>
       </AppShell>
     </OnboardingGate>

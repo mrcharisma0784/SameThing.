@@ -8,6 +8,7 @@ import { OnboardingGate } from "@/components/OnboardingGate";
 import { ThingCard, type ThingCardData } from "@/components/ThingCard";
 import { FeedSkeleton, ThingCardSkeleton } from "@/components/ThingCardSkeleton";
 import { QuoteOfTheDay } from "@/components/QuoteOfTheDay";
+import { useInterests } from "@/hooks/use-interests";
 import { useAuth } from "@/hooks/use-auth";
 import { TAGS } from "@/lib/thing-helpers";
 import { Brand } from "@/components/Brand";
@@ -16,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { getSiteUrl } from "@/lib/site-url";
 import { LANGUAGES } from "@/lib/languages";
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -68,11 +69,10 @@ function LandingLoading() {
 function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth>["profile"] }) {
   const qc = useQueryClient();
   const feed = useServerFn(getFeed);
+  const { isThingHidden } = useInterests();
   const [filter, setFilter] = useState<FilterKey>(readStoredFilter);
   const [tag, setTag] = useState<string | null>(null);
   const [tagsExpanded, setTagsExpanded] = useState(false);
-  const tagSwipeStart = useRef<{ x: number; y: number } | null>(null);
-  const tagSwipeHandled = useRef(false);
   const languageSwipeStart = useRef<{ x: number; y: number } | null>(null);
   const languageSwipeHandled = useRef(false);
   const [langScope, setLangScope] = useState<string>(() => {
@@ -162,11 +162,13 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
       for (const item of page.things as ThingCardData[]) {
         if (seen.has(item.id)) continue;
         seen.add(item.id);
+        // Watching is explicit: only a hidden post is removed there, not its account or topics.
+        if (isThingHidden(item, { postOnly: filter === "watching" })) continue;
         list.push(item);
       }
     }
     return list;
-  }, [data]);
+  }, [data, isThingHidden, filter]);
   const featured = things[0];
   const rest = things.slice(1);
 
@@ -298,107 +300,72 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
           </section>
 
           {/* Filter pills */}
-          <div className="no-scrollbar mb-4 flex min-w-0 max-w-full items-center gap-2 overflow-x-auto overflow-y-hidden">
-            {FILTERS.map((f) => (
-              <button
-                key={f}
-                onClick={() => {
-                  setFilter(f);
-                }}
-                className={cn(
-                  "shrink-0 rounded-full border px-3 py-1.5 text-xs uppercase tracking-widest transition-colors",
-                  filter === f
-                    ? "border-accent bg-accent text-accent-foreground"
-                    : "border-border bg-card text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {f}
-              </button>
-            ))}
-            <span className="mx-1 self-center text-muted-foreground/40">·</span>
-            <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
+          <div className="mb-4">
+            <div className="no-scrollbar flex min-w-0 max-w-full items-center gap-2 overflow-x-auto overflow-y-hidden">
+              {FILTERS.map((f) => (
+                <button
+                  key={f}
+                  onClick={() => {
+                    setFilter(f);
+                  }}
+                  className={cn(
+                    "shrink-0 rounded-full border px-3 py-1.5 text-xs uppercase tracking-widest transition-colors",
+                    filter === f
+                      ? "border-accent bg-accent text-accent-foreground"
+                      : "border-border bg-card text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {f}
+                </button>
+              ))}
+              <span className="mx-1 self-center text-muted-foreground/40">·</span>
               <button
                 type="button"
-                onPointerDown={(event) => {
-                  event.currentTarget.setPointerCapture(event.pointerId);
-                  tagSwipeStart.current = { x: event.clientX, y: event.clientY };
-                  tagSwipeHandled.current = false;
-                }}
-                onPointerUp={(event) => {
-                  const start = tagSwipeStart.current;
-                  tagSwipeStart.current = null;
-                  if (
-                    start &&
-                    event.clientX - start.x > 36 &&
-                    Math.abs(event.clientY - start.y) < 28
-                  ) {
-                    tagSwipeHandled.current = true;
-                    setTagsExpanded(true);
-                  }
-                }}
-                onPointerCancel={() => {
-                  tagSwipeStart.current = null;
-                }}
-                onClick={() => {
-                  if (tagSwipeHandled.current) {
-                    tagSwipeHandled.current = false;
-                    return;
-                  }
-                  setTagsExpanded((expanded) => !expanded);
-                }}
+                onClick={() => setTagsExpanded((expanded) => !expanded)}
                 aria-expanded={tagsExpanded}
-                aria-label={`Feed tag: ${tag ?? "all"}. ${tagsExpanded ? "Collapse tags" : "Show tags"}`}
+                aria-controls="feed-tag-list"
+                aria-label={`Feed tag: ${tag ?? "all"}. ${tagsExpanded ? "Hide tags" : "Show tags"}`}
                 className={cn(
-                  "inline-flex shrink-0 touch-pan-y items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs lowercase tracking-wide transition-colors",
-                  tag === null
-                    ? "border-foreground/30 text-foreground"
-                    : "border-accent text-accent",
-                  tagsExpanded && "bg-accent text-accent-foreground",
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs lowercase tracking-wide transition-colors",
+                  tagsExpanded
+                    ? "border-accent bg-accent text-accent-foreground"
+                    : tag === null
+                      ? "border-foreground/30 text-foreground"
+                      : "border-accent text-accent",
                 )}
               >
                 {tag ?? "all"}
-                <ChevronRight className="h-3 w-3" />
+                <ChevronDown
+                  className={cn("h-3 w-3 transition-transform", tagsExpanded && "rotate-180")}
+                />
               </button>
+            </div>
+            {tagsExpanded && (
               <div
-                aria-hidden={!tagsExpanded}
-                className={cn(
-                  "no-scrollbar flex shrink-0 items-center gap-1.5 overflow-x-auto overflow-y-hidden transition-[max-width,opacity,transform] duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
-                  tagsExpanded
-                    ? "max-w-[calc(100vw-12rem)] translate-x-0 opacity-100 md:max-w-[34rem]"
-                    : "pointer-events-none max-w-0 -translate-x-3 opacity-0",
-                )}
+                id="feed-tag-list"
+                className="mt-2 flex flex-wrap gap-1.5 rounded-2xl border border-border bg-card p-3"
               >
-                {tag !== null && (
+                {[null, ...feedTags].map((t) => (
                   <button
+                    key={t ?? "__all"}
                     type="button"
-                    tabIndex={tagsExpanded ? 0 : -1}
                     onClick={() => {
-                      setTag(null);
+                      setTag(t);
                       setTagsExpanded(false);
                     }}
-                    className="shrink-0 rounded-full border border-border bg-card px-3 py-1.5 text-xs lowercase text-muted-foreground transition-colors hover:text-foreground"
+                    aria-pressed={t === tag}
+                    className={cn(
+                      "rounded-full border px-3 py-1.5 text-xs lowercase transition-colors",
+                      t === tag
+                        ? "border-accent bg-accent/15 text-accent"
+                        : "border-border bg-background text-muted-foreground hover:text-foreground",
+                    )}
                   >
-                    all
+                    {t ?? "all"}
                   </button>
-                )}
-                {feedTags
-                  .filter((t) => t !== tag)
-                  .map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      tabIndex={tagsExpanded ? 0 : -1}
-                      onClick={() => {
-                        setTag(t);
-                        setTagsExpanded(false);
-                      }}
-                      className="shrink-0 rounded-full border border-border bg-card px-3 py-1.5 text-xs lowercase text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                      {t}
-                    </button>
-                  ))}
+                ))}
               </div>
-            </div>
+            )}
           </div>
 
           {isLoading && <FeedSkeleton count={4} />}
@@ -444,11 +411,11 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
           <div className="grid gap-4 md:grid-cols-2">
             {featured && (
               <div className="md:col-span-2">
-                <ThingCard thing={featured} featured />
+                <ThingCard thing={featured} featured showInterestControls />
               </div>
             )}
             {rest.map((t) => (
-              <ThingCard key={t.id} thing={t} />
+              <ThingCard key={t.id} thing={t} showInterestControls />
             ))}
             {isFetchingNextPage && (
               <>

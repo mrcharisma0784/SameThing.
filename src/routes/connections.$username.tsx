@@ -48,7 +48,7 @@ function ConnectionsPage() {
       {from === "me" ? (
         <Link
           to="/me"
-          className="inline-flex items-center gap-1 text-xs uppercase tracking-widest text-muted-foreground hover:text-foreground"
+          className="inline-flex items-center gap-2 rounded-full border border-border bg-background/60 px-3 py-2 text-xs uppercase tracking-widest text-foreground transition-colors hover:border-accent/50 hover:text-accent"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> My profile
         </Link>
@@ -56,12 +56,12 @@ function ConnectionsPage() {
         <Link
           to="/u/$username"
           params={{ username }}
-          className="inline-flex items-center gap-1 text-xs uppercase tracking-widest text-muted-foreground hover:text-foreground"
+          className="inline-flex items-center gap-2 rounded-full border border-border bg-background/60 px-3 py-2 text-xs uppercase tracking-widest text-foreground transition-colors hover:border-accent/50 hover:text-accent"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> @{username}
         </Link>
       )}
-      <div className="mt-5 flex items-end justify-between gap-3">
+      <div className="mt-3 flex items-end justify-between gap-3">
         <div>
           <h1 className="brand-mark text-3xl text-foreground">
             {label}

@@ -68,7 +68,7 @@ export function ShareChoiceModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-background/80 p-2 backdrop-blur-sm sm:items-center sm:p-6"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-background/80 px-4 pb-[max(2.5rem,calc(env(safe-area-inset-bottom)+1.5rem))] pt-4 backdrop-blur-sm sm:items-center sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={`Share this ${noun}`}
@@ -76,7 +76,7 @@ export function ShareChoiceModal({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-t-3xl border border-border bg-card p-5 shadow-2xl sm:rounded-3xl">
+      <div className="w-full max-w-md rounded-3xl border border-border bg-card p-5 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
             {view === "link" && (

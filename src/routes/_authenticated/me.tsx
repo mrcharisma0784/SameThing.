@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
 import { getMyThings, updateMyProfile } from "@/lib/api/me.functions";
 import { OnboardingGate } from "@/components/OnboardingGate";
-import { Bookmark, Eye, Settings as SettingsIcon } from "lucide-react";
+import { Eye, Settings as SettingsIcon } from "lucide-react";
 import { toast } from "sonner";
 import { getSiteUrl } from "@/lib/site-url";
 import { ProfileGlyph } from "@/components/ProfileGlyph";
@@ -289,7 +289,11 @@ function MePage() {
           </section>
 
           <section>
-            <div role="tablist" aria-label="Your lists" className="flex items-end gap-5">
+            <div
+              role="tablist"
+              aria-label="Your lists"
+              className="flex items-end justify-between gap-4"
+            >
               <button
                 type="button"
                 role="tab"
@@ -304,11 +308,11 @@ function MePage() {
                 role="tab"
                 aria-selected={tab === "saved"}
                 onClick={() => setTab("saved")}
-                className={`flex items-center gap-1.5 pb-0.5 font-serif text-xl italic transition-opacity ${tab === "saved" ? "text-foreground" : "text-muted-foreground opacity-60 hover:opacity-100"}`}
+                className={`brand-mark text-3xl transition-opacity ${tab === "saved" ? "text-foreground" : "text-muted-foreground opacity-60 hover:opacity-100"}`}
               >
-                <Bookmark className="h-4 w-4" /> Saved
+                MyFavorites<span className="dot">.</span>
                 {savedThings.length > 0 && (
-                  <span className="text-xs not-italic text-muted-foreground">
+                  <span className="ml-1.5 align-top font-sans text-xs text-muted-foreground">
                     {savedThings.length}
                   </span>
                 )}
@@ -335,14 +339,15 @@ function MePage() {
             ) : (
               <div className="mt-4 flex flex-col gap-4">
                 <p className="text-xs text-muted-foreground">
-                  Only you can see this list. Tap the bookmark on any Thing to add it.
+                  Only you can see MyFavorites. Tap the bookmark on any Thing to keep it as a
+                  FavoriteCard.
                 </p>
                 {savedLoading && (
                   <div className="h-44 animate-pulse rounded-2xl border border-border bg-card" />
                 )}
                 {!savedLoading && savedThings.length === 0 && (
                   <p className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-                    Nothing saved yet. Tap the bookmark on a Thing to keep it here.
+                    No FavoriteCards yet. Tap the bookmark on a Thing to keep it here.
                   </p>
                 )}
                 {savedThings.map((t) => (

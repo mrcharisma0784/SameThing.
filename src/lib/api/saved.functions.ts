@@ -46,7 +46,7 @@ export const saveThing = createServerFn({ method: "POST" })
       .eq("user_id", context.userId);
     if ((count ?? 0) >= MAX_SAVED_THINGS) {
       return {
-        error: `Your Saved list is full (${MAX_SAVED_THINGS}). Remove one to save another.`,
+        error: `MyFavorites is full (${MAX_SAVED_THINGS}). Remove one to add another.`,
       };
     }
     const { error } = await db

@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { OnboardingGate } from "@/components/OnboardingGate";
 import { SessionSecurity } from "@/components/SessionSecurity";
+import { InterestsSection } from "@/components/InterestsSection";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -410,6 +411,9 @@ function AccountPage() {
             </p>
           )}
         </section>
+
+        {/* Interested / Not interested preferences */}
+        <InterestsSection />
 
         {/* Email + password only for email/password accounts */}
         {isEmailAuth ? (

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { effectivePlan } from "@/lib/premium";
 import { getVisibilityContext, isVisibleTarget } from "@/lib/content-visibility.server";
+import { getInterestContext, isHiddenByInterest } from "@/lib/content-interests.server";
 import { scanBannedWords, sendBannedWordWarning } from "@/lib/moderation.server";
 import {
   checkInteractionCooldown,
@@ -126,8 +127,16 @@ export const getQuotesToday = createServerFn({ method: "GET" }).handler(async ()
     viewerId,
     rows.map((quote) => ({ type: "quote" as const, id: quote.id, authorId: quote.user_id })),
   );
-  const visibleRows = rows.filter((quote) =>
-    isVisibleTarget(visibility, { type: "quote", id: quote.id, authorId: quote.user_id }),
+  const interests = await getInterestContext(viewerId);
+  const visibleRows = rows.filter(
+    (quote) =>
+      isVisibleTarget(visibility, { type: "quote", id: quote.id, authorId: quote.user_id }) &&
+      !isHiddenByInterest(interests, {
+        type: "quote",
+        id: quote.id,
+        authorId: quote.user_id,
+        isAnonymous: quote.is_anonymous,
+      }),
   );
   const quotes = await enrichQuotes(visibleRows, viewerId);
   const quoteIds = quotes.map((quote) => quote.id);

@@ -12,6 +12,8 @@ import {
   Quote,
   Send,
   Share2,
+  ThumbsDown,
+  ThumbsUp,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -35,6 +37,8 @@ import {
   restoreQuote,
 } from "@/lib/api/quotes.functions";
 import { reportTarget } from "@/lib/api/things.functions";
+import { InterestPicker } from "@/components/InterestPicker";
+import { useInterests, type InterestKind } from "@/hooks/use-interests";
 
 export type QuoteCommentItem = {
   id: string;
@@ -95,6 +99,8 @@ export function QuoteOfTheDay() {
   const [localCounts, setLocalCounts] = useState<Record<string, number>>({});
   const [shareQuote, setShareQuote] = useState<QuoteItem | null>(null);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+  const [interestMode, setInterestMode] = useState<InterestKind | null>(null);
+  const { isQuoteHidden } = useInterests();
   const [menuAnchor, setMenuAnchor] = useState<{
     id: string;
     top: number;
@@ -132,7 +138,10 @@ export function QuoteOfTheDay() {
     staleTime: 30_000,
   });
 
-  const quotes = useMemo(() => (data?.quotes ?? []) as QuoteItem[], [data]);
+  const quotes = useMemo(
+    () => ((data?.quotes ?? []) as QuoteItem[]).filter((item) => !isQuoteHidden(item)),
+    [data, isQuoteHidden],
+  );
   const mine = (mineData?.quote ?? null) as QuoteItem | null;
   const displayQuotes = useMemo(() => {
     const rest = mine ? quotes.filter((item) => item.id !== mine.id) : quotes;
@@ -245,6 +254,7 @@ export function QuoteOfTheDay() {
   };
 
   const closeQuoteMenu = () => {
+    setInterestMode(null);
     setMenuOpenId(null);
     setMenuAnchor(null);
   };
@@ -599,67 +609,102 @@ export function QuoteOfTheDay() {
             style={{ top: menuAnchor.top, right: menuAnchor.right }}
             onClick={(event) => event.stopPropagation()}
           >
-            <button
-              type="button"
-              onClick={() => {
-                setShareQuote(menuItem);
-                closeQuoteMenu();
-              }}
-              className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-secondary"
-            >
-              <Share2 className="h-4 w-4" /> Share
-            </button>
-            {menuItemIsOwner ? (
+            {interestMode && user && !menuItemIsOwner ? (
+              <InterestPicker
+                kind={interestMode}
+                post={{
+                  type: "quote",
+                  id: menuItem.id,
+                  userId: menuItem.user_id,
+                  isAnonymous: menuItem.is_anonymous,
+                  username: menuItem.profile?.username,
+                }}
+                onBack={() => setInterestMode(null)}
+                onDone={closeQuoteMenu}
+              />
+            ) : (
               <>
                 <button
                   type="button"
-                  onClick={() => editItem(menuItem)}
+                  onClick={() => {
+                    setShareQuote(menuItem);
+                    closeQuoteMenu();
+                  }}
                   className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-secondary"
                 >
-                  <Pencil className="h-4 w-4" /> Edit
+                  <Share2 className="h-4 w-4" /> Share
                 </button>
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => void toggleAnonymous(menuItem)}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-secondary disabled:opacity-50"
-                >
-                  <EyeOff className="h-4 w-4" />
-                  {menuItem.is_anonymous ? "Make public" : "Make anonymous"}
-                </button>
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => void remove(menuItem)}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-destructive hover:bg-destructive/10 disabled:opacity-50"
-                >
-                  <Trash2 className="h-4 w-4" /> Delete quote
-                </button>
+                {menuItemIsOwner ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => editItem(menuItem)}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-secondary"
+                    >
+                      <Pencil className="h-4 w-4" /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void toggleAnonymous(menuItem)}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-secondary disabled:opacity-50"
+                    >
+                      <EyeOff className="h-4 w-4" />
+                      {menuItem.is_anonymous ? "Make public" : "Make anonymous"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void remove(menuItem)}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-destructive hover:bg-destructive/10 disabled:opacity-50"
+                    >
+                      <Trash2 className="h-4 w-4" /> Delete quote
+                    </button>
+                  </>
+                ) : user ? (
+                  <>
+                    <div className="mt-1 border-t border-border pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setInterestMode("interested")}
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-secondary"
+                      >
+                        <ThumbsUp className="h-4 w-4" /> Interested
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setInterestMode("not_interested")}
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-secondary"
+                      >
+                        <ThumbsDown className="h-4 w-4" /> Not interested
+                      </button>
+                    </div>
+                    <div className="mt-1 border-t border-border pt-1">
+                      <p className="px-3 py-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
+                        Report
+                      </p>
+                      {[
+                        { k: "harmful", l: "Harmful / violence" },
+                        { k: "spam", l: "Spam" },
+                        { k: "hate", l: "Hate speech" },
+                        { k: "sexual", l: "Sexual content" },
+                        { k: "self-harm risk", l: "Self-harm risk" },
+                        { k: "other", l: "Other" },
+                      ].map((reason) => (
+                        <button
+                          key={reason.k}
+                          type="button"
+                          onClick={() => void reportItem(menuItem, reason.k)}
+                          className="block w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-secondary"
+                        >
+                          {reason.l}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : null}
               </>
-            ) : user ? (
-              <div className="mt-1 border-t border-border pt-1">
-                <p className="px-3 py-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
-                  Report
-                </p>
-                {[
-                  { k: "harmful", l: "Harmful / violence" },
-                  { k: "spam", l: "Spam" },
-                  { k: "hate", l: "Hate speech" },
-                  { k: "sexual", l: "Sexual content" },
-                  { k: "self-harm risk", l: "Self-harm risk" },
-                  { k: "other", l: "Other" },
-                ].map((reason) => (
-                  <button
-                    key={reason.k}
-                    type="button"
-                    onClick={() => void reportItem(menuItem, reason.k)}
-                    className="block w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-secondary"
-                  >
-                    {reason.l}
-                  </button>
-                ))}
-              </div>
-            ) : null}
+            )}
           </div>,
           document.body,
         )}

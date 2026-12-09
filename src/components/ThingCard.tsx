@@ -14,6 +14,8 @@ import {
   Rocket,
   Share2,
   Sparkles,
+  ThumbsDown,
+  ThumbsUp,
   Trash2,
 } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -41,6 +43,8 @@ import { renderWithMentions } from "@/components/MentionTextarea";
 import { ProfileGlyph } from "@/components/ProfileGlyph";
 import { useValidMentions } from "@/hooks/use-valid-mentions";
 import { MyThingShareModal } from "@/components/MyThingShareModal";
+import { InterestPicker } from "@/components/InterestPicker";
+import type { InterestKind } from "@/hooks/use-interests";
 import { authSearchFor } from "@/lib/auth-redirect";
 import { BOOST_CREDIT_COSTS } from "@/lib/api/credits.functions";
 
@@ -83,10 +87,13 @@ export type ThingCardData = {
 export function ThingCard({
   thing,
   featured = false,
+  showInterestControls = false,
   onUpdate,
 }: {
   thing: ThingCardData;
   featured?: boolean;
+  /** Adds "Interested" / "Not interested" to the menu (feed only). */
+  showInterestControls?: boolean;
   onUpdate?: (next: Partial<ThingCardData>) => void;
 }) {
   const { user, profile, refreshProfile } = useAuth();
@@ -113,6 +120,7 @@ export function ThingCard({
   const voteLock = useRef(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [interestMode, setInterestMode] = useState<InterestKind | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [ownerActionBusy, setOwnerActionBusy] = useState(false);
   const [interactionFx, setInteractionFx] = useState<"same" | "nah" | "like" | null>(null);
@@ -164,6 +172,13 @@ export function ThingCard({
       cancelled = true;
     };
   }, [user, thing.id, thing.my_vote, isOwn]);
+
+  // Back to the main menu once it has faded out.
+  useEffect(() => {
+    if (menuOpen) return;
+    const t = setTimeout(() => setInterestMode(null), 250);
+    return () => clearTimeout(t);
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -502,7 +517,21 @@ export function ThingCard({
             inert={!menuOpen}
             className={`absolute right-0 top-7 z-20 w-60 overflow-hidden rounded-2xl border border-border bg-popover p-1 shadow-2xl transition-[opacity,transform,visibility] duration-200 ease-out motion-reduce:transition-none ${menuOpen ? "visible translate-y-0 scale-100 opacity-100 delay-0" : "invisible -translate-y-1 scale-[0.98] opacity-0 delay-200"}`}
           >
-            {!editOpen ? (
+            {interestMode ? (
+              <InterestPicker
+                kind={interestMode}
+                post={{
+                  type: "thing",
+                  id: local.id,
+                  userId: local.user_id,
+                  isAnonymous: Boolean(local.is_anonymous),
+                  username: local.author?.username,
+                  tags: local.tags,
+                }}
+                onBack={() => setInterestMode(null)}
+                onDone={() => setMenuOpen(false)}
+              />
+            ) : !editOpen ? (
               <>
                 <button
                   type="button"
@@ -520,28 +549,48 @@ export function ThingCard({
                     <Pencil className="h-4 w-4" /> Edit
                   </button>
                 ) : (
-                  <div className="mt-1 border-t border-border pt-1">
-                    <p className="px-3 py-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
-                      Report
-                    </p>
-                    {[
-                      { k: "harmful", l: "Harmful / violence" },
-                      { k: "spam", l: "Spam" },
-                      { k: "hate", l: "Hate speech" },
-                      { k: "sexual", l: "Sexual content" },
-                      { k: "self-harm risk", l: "Self-harm risk" },
-                      { k: "other", l: "Other" },
-                    ].map((r) => (
-                      <button
-                        key={r.k}
-                        type="button"
-                        className="block w-full rounded-xl px-3 py-2 text-left text-sm text-foreground hover:bg-secondary"
-                        onClick={() => void handleReport(r.k)}
-                      >
-                        {r.l}
-                      </button>
-                    ))}
-                  </div>
+                  <>
+                    {showInterestControls && (
+                      <div className="mt-1 border-t border-border pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setInterestMode("interested")}
+                          className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-foreground hover:bg-secondary"
+                        >
+                          <ThumbsUp className="h-4 w-4" /> Interested
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setInterestMode("not_interested")}
+                          className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-foreground hover:bg-secondary"
+                        >
+                          <ThumbsDown className="h-4 w-4" /> Not interested
+                        </button>
+                      </div>
+                    )}
+                    <div className="mt-1 border-t border-border pt-1">
+                      <p className="px-3 py-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
+                        Report
+                      </p>
+                      {[
+                        { k: "harmful", l: "Harmful / violence" },
+                        { k: "spam", l: "Spam" },
+                        { k: "hate", l: "Hate speech" },
+                        { k: "sexual", l: "Sexual content" },
+                        { k: "self-harm risk", l: "Self-harm risk" },
+                        { k: "other", l: "Other" },
+                      ].map((r) => (
+                        <button
+                          key={r.k}
+                          type="button"
+                          className="block w-full rounded-xl px-3 py-2 text-left text-sm text-foreground hover:bg-secondary"
+                          onClick={() => void handleReport(r.k)}
+                        >
+                          {r.l}
+                        </button>
+                      ))}
+                    </div>
+                  </>
                 )}
               </>
             ) : (
@@ -675,9 +724,9 @@ export function ThingCard({
             }}
             disabled={savedState.busy}
             className="pressable flex items-center hover:text-foreground disabled:opacity-50"
-            aria-label={savedState.saved ? "Remove from Saved" : "Save Thing"}
+            aria-label={savedState.saved ? "Remove FavoriteCard" : "Save as FavoriteCard"}
             aria-pressed={savedState.saved}
-            title={savedState.saved ? "Saved" : "Save"}
+            title={savedState.saved ? "FavoriteCard" : "Save as FavoriteCard"}
           >
             <Bookmark
               className={`h-3.5 w-3.5 ${savedState.saved ? "fill-current text-accent" : ""}`}

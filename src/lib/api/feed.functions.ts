@@ -3,6 +3,11 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { effectivePlan } from "@/lib/premium";
 import { getVisibilityContext, isVisibleTarget } from "@/lib/content-visibility.server";
+import {
+  getInterestContext,
+  interestBoost,
+  isHiddenByInterest,
+} from "@/lib/content-interests.server";
 
 const FeedInput = z.object({
   filter: z.enum(["all", "trending", "new", "rare", "watching"]).default("new"),
@@ -326,8 +331,21 @@ export const getFeed = createServerFn({ method: "GET" })
       viewerId,
       pool.map((row) => ({ type: "thing" as const, id: row.id, authorId: row.user_id })),
     );
+    // "Not interested" choices (post, public author, topic). In Watching only the post counts:
+    // following someone is an explicit choice that wins over an account or topic preference.
+    const interests = await getInterestContext(viewerId);
+    const interestTarget = (row: ThingRow) => ({
+      type: "thing" as const,
+      id: row.id,
+      authorId: row.user_id,
+      isAnonymous: row.is_anonymous,
+      tags: row.tags,
+    });
     const isVisible = (row: ThingRow) =>
-      isVisibleTarget(visibility, { type: "thing", id: row.id, authorId: row.user_id });
+      isVisibleTarget(visibility, { type: "thing", id: row.id, authorId: row.user_id }) &&
+      !isHiddenByInterest(interests, interestTarget(row), {
+        postOnly: data.filter === "watching",
+      });
     const visiblePage = pageRows.filter(isVisible);
 
     let ordered: ThingRow[] = visiblePage;
@@ -342,7 +360,10 @@ export const getFeed = createServerFn({ method: "GET" })
         const shares = Number(row.share_count ?? 0);
         const ageHours = Math.max(0, (now - new Date(row.created_at ?? now).getTime()) / 3600000);
         const interest = votes * 2 + same + likes * 3 + comments * 4 + shares * 5;
-        return Math.log1p(interest) / Math.pow(ageHours + 2, 0.25);
+        return (
+          (Math.log1p(interest) / Math.pow(ageHours + 2, 0.25)) *
+          interestBoost(interests, interestTarget(row))
+        );
       };
       const sorted = [...withShares].sort((a, b) => {
         const delta = score(b) - score(a);

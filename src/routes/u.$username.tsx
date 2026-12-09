@@ -11,7 +11,7 @@ import { blockUser, followUser, unblockUser, unfollowUser } from "@/lib/api/soci
 import { reportTarget } from "@/lib/api/things.functions";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
-import { ProfileGlyph } from "@/components/ProfileGlyph";
+import { AvatarZoom } from "@/components/AvatarZoom";
 import { profileDisplayTags } from "@/lib/test-user";
 import { displayBio } from "@/lib/profile-display";
 import {
@@ -172,16 +172,12 @@ function PublicProfilePage() {
         <>
           <section className="relative mb-8 rounded-2xl border border-border bg-card p-5">
             <div className="flex items-start gap-4">
-              <div
-                className={`grid h-16 w-16 shrink-0 place-items-center rounded-full border border-accent/50 bg-background text-3xl ${profile.plan === "premium" ? "premium-ring" : ""}`}
-              >
-                <ProfileGlyph
-                  value={profile.emoji}
-                  photoUrl={profile.avatar_url}
-                  photoClassName="h-full w-full"
-                  className="h-8 w-8"
-                />
-              </div>
+              <AvatarZoom
+                emoji={profile.emoji}
+                photoUrl={profile.avatar_url}
+                username={profile.username}
+                premium={profile.plan === "premium"}
+              />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="truncate font-serif text-xl text-foreground">@{profile.username}</p>

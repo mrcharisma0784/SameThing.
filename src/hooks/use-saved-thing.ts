@@ -43,11 +43,11 @@ export function useSavedThing(thingId: string) {
         toast.error(result.error);
         return;
       }
-      toast.success(next ? "Saved to your list." : "Removed from Saved.");
+      toast.success(next ? "Added to MyFavorites." : "Removed from MyFavorites.");
       void queryClient.invalidateQueries({ queryKey: ["saved-things"] });
     } catch {
       queryClient.setQueryData(key, previous);
-      toast.error("Could not update your Saved list.");
+      toast.error("Could not update MyFavorites.");
     } finally {
       setBusy(false);
     }
