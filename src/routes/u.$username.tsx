@@ -76,6 +76,13 @@ function PublicProfilePage() {
   const things = (data?.things ?? []) as unknown as ThingCardData[];
   const isSelf = Boolean(user && profile && user.id === profile.id);
   const isWatching = watchingOverride ?? Boolean(profile?.watching);
+  const [watchHint, setWatchHint] = useState(false);
+
+  useEffect(() => {
+    if (!watchHint) return;
+    const t = window.setTimeout(() => setWatchHint(false), 4000);
+    return () => window.clearTimeout(t);
+  }, [watchHint]);
 
   useEffect(() => {
     setWatchingOverride(null);
@@ -99,6 +106,7 @@ function PublicProfilePage() {
       toast.error(result.error);
       return;
     }
+    setWatchHint(nextWatching);
     queryClient.setQueryData(["public-profile", username], (current: typeof data) => {
       if (!current?.profile) return current;
       return {
@@ -189,8 +197,8 @@ function PublicProfilePage() {
                         key={tag}
                         className={
                           isLabTag || isPremiumTag
-                            ? "rounded-full bg-accent/20 px-2 py-0.5 text-[10px] uppercase tracking-widest text-accent"
-                            : "rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground"
+                            ? "rounded-full bg-accent/20 px-2 py-0.5 text-[11px] uppercase tracking-widest text-accent"
+                            : "rounded-full border border-border px-2 py-0.5 text-[11px] uppercase tracking-widest text-muted-foreground"
                         }
                       >
                         {tag}
@@ -232,7 +240,7 @@ function PublicProfilePage() {
                         </DropdownMenuItem>
                       </>
                     )}
-                    <p className="px-3 pb-2 text-[10px] leading-relaxed text-muted-foreground">
+                    <p className="px-3 pb-2 text-[11px] leading-relaxed text-muted-foreground">
                       Blocking hides their Things and removes the watch relationship.
                     </p>
                   </DropdownMenuContent>
@@ -287,9 +295,14 @@ function PublicProfilePage() {
                   <span className={cn(isWatching ? "hidden" : "inline")}>Keep an eye on</span>
                   <span className={cn(isWatching ? "inline" : "hidden")}>Watching</span>
                 </button>
-                <p className="mt-3 text-center text-[10px] uppercase tracking-widest text-muted-foreground">
-                  you&apos;ll hear when they drop something new
-                </p>
+                {watchHint && (
+                  <p
+                    role="status"
+                    className="mt-3 text-center text-[11px] uppercase tracking-widest text-muted-foreground"
+                  >
+                    you&apos;ll hear when they drop something new
+                  </p>
+                )}
               </>
             )}
             {profile.blocked && !isSelf && (
@@ -415,7 +428,7 @@ function ProfileStat({
   const content = (
     <>
       <p className="font-serif text-2xl text-foreground">{value}</p>
-      <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</p>
+      <p className="text-[11px] uppercase tracking-widest text-muted-foreground">{label}</p>
     </>
   );
   if (!to || !username) {

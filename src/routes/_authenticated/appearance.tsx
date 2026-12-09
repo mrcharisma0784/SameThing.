@@ -183,7 +183,7 @@ function AppearancePage() {
               aria-label="Haptic feedback"
             />
           </div>
-          <p className="mt-2 text-[10px] text-muted-foreground">
+          <p className="mt-2 text-[11px] text-muted-foreground">
             Saved in this browser. Vibration depends on browser and device support.
           </p>
         </section>
@@ -215,7 +215,7 @@ function AppearancePage() {
             ))}
           </div>
           {shownMode === "system" && (
-            <p className="mt-2 text-[10px] text-muted-foreground">
+            <p className="mt-2 text-[11px] text-muted-foreground">
               Your device is currently in {appearance.systemDark ? "dark" : "light"} mode.
             </p>
           )}
@@ -241,7 +241,7 @@ function AppearancePage() {
               aria-label="High contrast"
             />
           </div>
-          <p className="mt-2 text-[10px] text-muted-foreground">
+          <p className="mt-2 text-[11px] text-muted-foreground">
             {appearance.contrast === "system" ? (
               "Following your device's contrast setting until you change it."
             ) : (
@@ -287,11 +287,11 @@ function AppearancePage() {
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-1.5">
                       <span className="brand-mark text-base text-foreground">{item.name}</span>
-                      <span className="rounded-full border border-border px-1.5 py-0.5 text-[9px] uppercase tracking-widest text-muted-foreground">
+                      <span className="rounded-full border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">
                         {isLightTheme(item.key) ? "Light" : "Dark"}
                       </span>
                       {item.premium && !isPremium && (
-                        <span className="rounded-full bg-[color:var(--rare)]/15 px-1.5 py-0.5 text-[9px] uppercase tracking-widest text-[color:var(--rare)]">
+                        <span className="rounded-full bg-[color:var(--rare)]/15 px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-[color:var(--rare)]">
                           ✦ Premium
                         </span>
                       )}
@@ -319,7 +319,7 @@ function AppearancePage() {
           </Label>
           <p className="mt-1 text-xs text-muted-foreground">What shows next to New & Trending.</p>
           {tagsDirty && (
-            <p className="mt-2 text-[10px] uppercase tracking-widest text-accent">
+            <p className="mt-2 text-[11px] uppercase tracking-widest text-accent">
               {isPremium ? "Premium · free" : `Save filters · −${tagEditCost} Credits`}
             </p>
           )}

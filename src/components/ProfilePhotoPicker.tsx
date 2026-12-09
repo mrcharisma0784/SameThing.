@@ -103,12 +103,12 @@ export function ProfilePhotoPicker({
           <span className="block text-sm font-medium text-foreground">
             {preparing ? "Preparing photo…" : busy ? "Saving photo…" : "Choose from gallery"}
           </span>
-          <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground">
+          <span className="mt-0.5 block text-[12px] font-normal text-muted-foreground">
             Select an existing image from your device
           </span>
         </span>
       </Button>
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
+      <p className="text-[12px] leading-relaxed text-muted-foreground">
         Still photos: up to 5 MiB. Premium GIFs: up to 2 MiB, 5 seconds and 12 fps. Camera capture
         is not enabled in the app.
       </p>

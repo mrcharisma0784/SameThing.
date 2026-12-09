@@ -233,7 +233,7 @@ function CreditsPage() {
             <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">
               <History className="h-3.5 w-3.5" /> activity
             </div>
-            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+            <span className="text-[11px] uppercase tracking-widest text-muted-foreground">
               {isLoading
                 ? "latest 10"
                 : `latest ${showAllEntries ? entries.length : Math.min(entries.length, 10)}`}
@@ -269,7 +269,7 @@ function CreditsPage() {
                         <p className="truncate text-sm text-foreground">
                           {reasonLabel(entry.reason)}
                         </p>
-                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        <p className="mt-0.5 text-[12px] text-muted-foreground">
                           {formatDate(entry.created_at)}
                         </p>
                       </div>
@@ -287,7 +287,7 @@ function CreditsPage() {
             <button
               type="button"
               onClick={() => setShowAllEntries((showing) => !showing)}
-              className="mx-auto mt-4 flex min-w-32 items-center justify-center rounded-full border border-border px-4 py-2 text-[10px] uppercase tracking-widest text-accent transition-colors hover:border-accent/50 hover:text-foreground"
+              className="mx-auto mt-4 flex min-w-32 items-center justify-center rounded-full border border-border px-4 py-2 text-[11px] uppercase tracking-widest text-accent transition-colors hover:border-accent/50 hover:text-foreground"
             >
               {showAllEntries ? "Show less" : "Show more"}
             </button>
@@ -316,7 +316,7 @@ function SummaryCard({
         {label}
       </div>
       <p className="mt-2 font-serif text-3xl italic text-foreground">{value}</p>
-      <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Same Credits</p>
+      <p className="text-[11px] uppercase tracking-widest text-muted-foreground">Same Credits</p>
     </div>
   );
 }
@@ -363,7 +363,7 @@ function PurchasePackCard({
 }) {
   return (
     <div className="rounded-2xl border border-border bg-background/40 p-4">
-      <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</p>
+      <p className="text-[11px] uppercase tracking-widest text-muted-foreground">{label}</p>
       <p className="mt-2 font-serif text-2xl italic text-foreground">{credits}</p>
       <p className="text-xs text-muted-foreground">Same Credits</p>
       <p className="mt-3 text-sm text-foreground">{price}</p>
@@ -372,7 +372,7 @@ function PurchasePackCard({
         type="button"
         onClick={onPurchase}
         disabled={busy}
-        className="mt-3 w-full rounded-full border border-accent/40 px-3 py-2 text-[10px] uppercase tracking-widest text-accent hover:bg-accent/10 disabled:opacity-50"
+        className="mt-3 w-full rounded-full border border-accent/40 px-3 py-2 text-[11px] uppercase tracking-widest text-accent hover:bg-accent/10 disabled:opacity-50"
       >
         {busy ? "Preparing…" : "Continue to checkout"}
       </button>

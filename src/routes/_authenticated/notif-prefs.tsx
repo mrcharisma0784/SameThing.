@@ -233,7 +233,7 @@ function NotifPrefsPage() {
                   Show new Inbox items as browser or installed-app notifications. Your category
                   choices above still apply.
                 </p>
-                <p className="mt-2 text-[10px] uppercase tracking-[0.16em] text-accent">
+                <p className="mt-2 text-[11px] uppercase tracking-[0.16em] text-accent">
                   {webPermission === "denied"
                     ? "blocked in browser settings"
                     : webPermission === "unsupported"
@@ -303,18 +303,18 @@ function NotifPrefsPage() {
           })}
         </section>
 
-        <section className="mt-5 rounded-3xl border border-border/80 bg-card p-6">
-          <p className="text-xs uppercase tracking-widest text-muted-foreground">
+        <section className="mt-5 rounded-3xl border border-border/80 bg-card p-4">
+          <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
             Show Inbox notifications from
           </p>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
             {RETENTION_OPTIONS.map((option) => (
               <button
                 key={option.hours}
                 type="button"
                 onClick={() => void selectRetention(option.hours)}
                 disabled={saving}
-                className={`rounded-full border px-4 py-2 text-sm transition-colors ${
+                className={`rounded-full border px-3 py-1 text-xs transition-colors ${
                   retentionHours === option.hours
                     ? "border-accent bg-accent text-accent-foreground"
                     : "border-border bg-background text-muted-foreground hover:text-foreground"
@@ -324,16 +324,7 @@ function NotifPrefsPage() {
               </button>
             ))}
           </div>
-          <p className="mt-4 text-sm text-muted-foreground">
-            Older items leave your Inbox at the cutoff and are deleted in the next daily cleanup.
-            Default is 30 days.
-          </p>
         </section>
-
-        <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
-          Turning a category off hides it from your Inbox and stops its alerts. You can also revoke
-          browser permission anytime in your browser&apos;s site settings.
-        </p>
       </AppShell>
     </OnboardingGate>
   );

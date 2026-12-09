@@ -1,6 +1,6 @@
 import { LegalLinks } from "@/components/LegalLinks";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, Compass, Heart, Orbit, ShieldCheck, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Compass, ShieldCheck, Users } from "lucide-react";
 import { Brand } from "@/components/Brand";
 import { getSiteUrl } from "@/lib/site-url";
 
@@ -63,12 +63,12 @@ function AboutSameThingPage() {
       <main className="relative z-10 mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12 lg:px-8 lg:pb-24 lg:pt-16">
         <section className="grid gap-10 lg:grid-cols-[1.08fr_0.92fr] lg:items-end lg:gap-16">
           <div className="max-w-3xl">
-            <p className="text-[10px] uppercase tracking-[0.3em] text-accent">About the room</p>
-            <h1 className="mt-4 max-w-3xl font-serif text-[clamp(3rem,8vw,7rem)] leading-[0.87] tracking-[-0.055em] text-foreground">
+            <p className="text-[11px] uppercase tracking-[0.22em] text-accent">About the room</p>
+            <h1 className="mt-4 max-w-3xl font-serif text-[clamp(2.75rem,7vw,5.5rem)] leading-[0.92] tracking-[-0.04em] text-foreground">
               A place for the
               <span className="block italic text-accent">unfinished thought.</span>
             </h1>
-            <p className="mt-6 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
+            <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground">
               SameThing. is a social space for short observations, feelings and ideas. Browse public
               Things and Quotes without an account; sign in when you want to publish, vote or join a
               conversation.
@@ -76,37 +76,35 @@ function AboutSameThingPage() {
           </div>
         </section>
 
-        <section className="mt-16 grid gap-4 lg:mt-24 lg:grid-cols-[0.85fr_1.15fr] lg:items-stretch">
-          <div className="rounded-[1.7rem] border border-accent/25 bg-accent/10 p-6 sm:p-8">
-            <p className="text-[10px] uppercase tracking-[0.3em] text-accent">Why it exists</p>
-            <h2 className="mt-4 max-w-md font-serif text-3xl leading-tight tracking-[-0.035em] sm:text-4xl">
+        <section className="mt-14 grid gap-4 lg:mt-20 lg:grid-cols-[0.85fr_1.15fr] lg:items-stretch">
+          <div className="rounded-3xl border border-accent/25 bg-accent/10 p-6 sm:p-8">
+            <p className="text-[11px] uppercase tracking-[0.22em] text-accent">Why it exists</p>
+            <h2 className="mt-4 max-w-md font-serif text-2xl leading-tight tracking-[-0.03em] sm:text-3xl">
               Not every thought needs an audience. Some need a place.
             </h2>
-            <p className="mt-5 max-w-md text-sm leading-7 text-muted-foreground">
+            <p className="mt-4 max-w-md text-[15px] leading-7 text-muted-foreground">
               Social spaces often reward certainty, speed and polish. SameThing. makes room for the
               opposite: a half-formed idea, a passing feeling and the small relief of being met
               there.
             </p>
             <Link
               to="/documentation"
-              className="mt-7 inline-flex items-center gap-2 rounded-full border border-accent/40 bg-background/60 px-4 py-2.5 text-xs text-foreground transition-colors hover:bg-background"
+              className="mt-7 inline-flex items-center gap-2 rounded-full border border-accent/40 bg-background/60 px-4 py-2.5 text-sm text-foreground transition-colors hover:bg-background"
             >
               Read how it works <ArrowRight className="h-4 w-4 text-accent" />
             </Link>
           </div>
 
-          <div className="rounded-[1.7rem] border border-border bg-card/45 p-6 sm:p-8">
+          <div className="rounded-3xl border border-border bg-card/45 p-6 sm:p-8">
             <div className="flex items-end justify-between gap-4">
               <div>
-                <p className="text-[10px] uppercase tracking-[0.3em] text-accent">
+                <p className="text-[11px] uppercase tracking-[0.22em] text-accent">
                   What we keep close
                 </p>
-                <h2 className="mt-3 font-serif text-3xl tracking-[-0.035em]">A few principles.</h2>
+                <h2 className="mt-3 font-serif text-2xl tracking-[-0.03em] sm:text-3xl">
+                  A few principles.
+                </h2>
               </div>
-              <Orbit
-                className="hidden h-8 w-8 text-muted-foreground/70 sm:block"
-                strokeWidth={1.2}
-              />
             </div>
             <div className="mt-7 divide-y divide-border/70">
               {values.map((value) => {
@@ -127,27 +125,27 @@ function AboutSameThingPage() {
           </div>
         </section>
 
-        <section className="mt-16 border-y border-border/70 py-10 sm:mt-24 sm:py-12">
-          <p className="text-[10px] uppercase tracking-[0.3em] text-accent">Product status</p>
-          <h2 className="mt-2 font-serif text-3xl tracking-[-0.03em] sm:text-4xl">
+        <section className="mt-14 border-y border-border/70 py-9 sm:mt-20 sm:py-10">
+          <p className="text-[11px] uppercase tracking-[0.22em] text-accent">Product status</p>
+          <h2 className="mt-2 font-serif text-2xl tracking-[-0.03em] sm:text-3xl">
             What is available today.
           </h2>
           <div className="mt-6 grid gap-3 md:grid-cols-3">
             <div className="rounded-2xl border border-border bg-card/50 p-4">
-              <h3 className="text-base font-medium sm:text-lg">Core space</h3>
+              <h3 className="text-base font-medium">Core space</h3>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
                 Public browsing, Things, Same/Nah responses and comments are live.
               </p>
             </div>
             <div className="rounded-2xl border border-border bg-card/50 p-4">
-              <h3 className="text-base font-medium sm:text-lg">Research API</h3>
+              <h3 className="text-base font-medium">Research API</h3>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
                 Under development. The page, workspace, related information and endpoints are
                 temporarily unavailable.
               </p>
             </div>
             <div className="rounded-2xl border border-border bg-card/50 p-4">
-              <h3 className="text-base font-medium sm:text-lg">Paid plans</h3>
+              <h3 className="text-base font-medium">Paid plans</h3>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
                 Payment collection and subscription activation are not enabled in this release.
               </p>
@@ -155,23 +153,23 @@ function AboutSameThingPage() {
           </div>
         </section>
 
-        <section className="mt-16 border-b border-border/70 py-12 text-center sm:mt-24 sm:py-16">
-          <p className="text-[10px] uppercase tracking-[0.3em] text-accent">A room to return to</p>
-          <h2 className="mx-auto mt-3 max-w-2xl font-serif text-4xl leading-[0.95] tracking-[-0.045em] sm:text-5xl">
+        <section className="mt-14 border-b border-border/70 py-12 text-center sm:mt-20 sm:py-14">
+          <p className="text-[11px] uppercase tracking-[0.22em] text-accent">A room to return to</p>
+          <h2 className="mx-auto mt-3 max-w-2xl font-serif text-3xl leading-[1.05] tracking-[-0.03em] sm:text-4xl">
             Leave something honest. See what comes back.
           </h2>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5">
             <Link
               to="/auth"
               search={{ mode: "signup" }}
-              className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3 text-xs font-medium text-accent-foreground transition-transform active:scale-[0.98]"
+              className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground transition-transform active:scale-[0.98]"
             >
               Step inside <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               to="/faq"
               search={{ minimal: "true" }}
-              className="inline-flex items-center gap-2 rounded-full border border-border px-5 py-3 text-xs text-foreground transition-colors hover:border-accent/50"
+              className="inline-flex items-center gap-2 rounded-full border border-border px-5 py-2.5 text-sm text-foreground transition-colors hover:border-accent/50"
             >
               Read the FAQ
             </Link>

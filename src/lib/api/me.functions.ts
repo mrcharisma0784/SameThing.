@@ -2,9 +2,15 @@ import { createServerFn } from "@tanstack/react-start";
 /* eslint-disable @typescript-eslint/no-explicit-any -- Service-role reads migrated tables before generated Supabase types refresh. */
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import {
+  requireSupabaseAuth,
+  requireSupabaseAuthAllowPausedProfile,
+} from "@/integrations/supabase/auth-middleware";
 import { effectivePlan } from "@/lib/premium";
+import { isMissingPostgresColumn } from "@/lib/db-errors";
 import { getVisibilityContext, isVisibleTarget } from "@/lib/content-visibility.server";
+import { maskHiddenThingCounts } from "@/lib/thing-count-privacy";
+import { USERNAME_REGEX } from "@/lib/username";
 
 const PROFILE_COLS =
   "id, username, emoji, avatar_url, bio, language, is_anon_default, rare_thing_count, onboarded_at, last_post_at, last_comment_at, custom_tags, warnings_count, banned_at, muted_until, plan, premium_until, referral_code, same_credits, tour_completed_at, messages_open, username_changed_at, inbox_seen_at, allow_mentions, gender, age_range, demographics_completed_at, theme, feed_tags, notification_prefs, notification_retention_hours, is_test_user, test_user_until, test_user_label, same_credits_unlimited, deletion_scheduled_for, deletion_cancelled_until";
@@ -57,7 +63,7 @@ async function attachOwnAuthor<
 }
 
 export const getMyProfile = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuthAllowPausedProfile])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const firstRead = (await supabaseAdmin
@@ -98,7 +104,22 @@ export const getMyProfile = createServerFn({ method: "GET" })
       data = fallback.data;
     }
     if (!data) return { profile: null };
-    const profile = { ...data, plan: effectivePlan(data) };
+    // Paused profiles come back when the owner signs in again.
+    let pausedAt: string | null = null;
+    const pausedRead = (await (supabaseAdmin as any)
+      .from("profiles")
+      .select("paused_at")
+      .eq("id", context.userId)
+      .maybeSingle()) as { data: { paused_at: string | null } | null; error: unknown };
+    if (pausedRead.error && !isMissingPostgresColumn(pausedRead.error, "paused_at")) {
+      throw new Error("Could not verify profile pause status.");
+    }
+    if (!pausedRead.error && pausedRead.data?.paused_at) {
+      pausedAt = pausedRead.data.paused_at;
+      const { resumeIfSignedInAgain } = await import("@/lib/account-lifecycle.server");
+      if (await resumeIfSignedInAgain(context.userId, pausedAt)) pausedAt = null;
+    }
+    const profile = { ...data, plan: effectivePlan(data), paused_at: pausedAt };
     return { profile };
   });
 
@@ -248,6 +269,13 @@ export const cancelAccountDeletion = createServerFn({ method: "POST" })
     return cancelDeletion(context.userId);
   });
 
+export const pauseMyProfile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { pauseProfile } = await import("@/lib/account-lifecycle.server");
+    return pauseProfile(context.userId);
+  });
+
 export const getMyThings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -260,7 +288,7 @@ export const getMyThings = createServerFn({ method: "GET" })
     const { data, error } = await supabaseAdmin
       .from("things")
       .select(
-        "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, is_rare_thing, share_palette, share_font, created_at, user_id",
+        "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, share_palette, share_font, created_at, user_id",
       )
       .eq("user_id", context.userId)
       .is("deleted_at", null)
@@ -432,11 +460,20 @@ export const addCustomTag = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const tag = data.tag.trim().toLowerCase();
-    const { data: prof } = await supabaseAdmin
+    const profileResult = (await supabaseAdmin
       .from("profiles")
       .select("custom_tags, plan, premium_until, is_test_user")
       .eq("id", context.userId)
-      .maybeSingle();
+      .maybeSingle()) as unknown as {
+      data: {
+        custom_tags?: string[] | null;
+        plan?: string | null;
+        premium_until?: string | null;
+        is_test_user?: boolean | null;
+      } | null;
+      error: unknown;
+    };
+    const { data: prof } = profileResult;
     const current: string[] = (prof?.custom_tags as string[] | null) ?? [];
     const premium = effectivePlan(prof) === "premium";
     const limit = premium ? 15 : 5;
@@ -460,12 +497,7 @@ export const addCustomTag = createServerFn({ method: "POST" })
 
 // ---- Edit profile -------------------------------------------------
 const EditInput = z.object({
-  username: z
-    .string()
-    .min(2)
-    .max(24)
-    .regex(/^[a-z0-9_]+$/)
-    .optional(),
+  username: z.string().min(2).max(24).regex(USERNAME_REGEX).optional(),
   bio: z.string().max(160).optional().nullable(),
   language: z.string().min(2).max(5).optional(),
   messages_open: z.boolean().optional(),
@@ -625,13 +657,15 @@ export const getPublicProfile = createServerFn({ method: "GET" })
       } | null;
     };
     if (!prof) return { profile: null, things: [] };
+    const { getPausedUserIds } = await import("@/lib/account-lifecycle.server");
+    if ((await getPausedUserIds([prof.id])).has(prof.id)) return { profile: null, things: [] };
 
     const [{ data: things }, { count: followerCount }, { count: followingCount }] =
       await Promise.all([
         supabaseAdmin
           .from("things")
           .select(
-            "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, is_rare_thing, boosted_until, share_palette, share_font, created_at, user_id",
+            "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, boosted_until, share_palette, share_font, created_at, user_id",
           )
           .eq("user_id", prof.id)
           .eq("is_anonymous", false)
@@ -678,7 +712,17 @@ export const getPublicProfile = createServerFn({ method: "GET" })
     }
 
     const effective = effectivePlan(prof);
-    type PublicThingRow = Record<string, unknown> & { id: string };
+    type PublicThingRow = Record<string, unknown> & {
+      id: string;
+      user_id?: string | null;
+      hide_likes?: boolean | null;
+      hide_votes?: boolean | null;
+      like_count?: number | null;
+      same_count?: number | null;
+      nah_count?: number | null;
+      total_votes?: number | null;
+      similarity_score?: number | null;
+    };
     const publicThings = (things ?? []) as unknown as Array<
       PublicThingRow & { user_id?: string | null }
     >;
@@ -696,18 +740,20 @@ export const getPublicProfile = createServerFn({ method: "GET" })
           .filter((thing) =>
             isVisibleTarget(visibility, { type: "thing", id: thing.id, authorId: thing.user_id }),
           )
-          .map((t) => ({
-            ...t,
-            author: {
-              username: prof.username,
-              emoji: prof.emoji,
-              plan: effective,
-              is_test_user: prof.is_test_user,
-              test_user_until: prof.test_user_until,
-              test_user_label: prof.test_user_label,
-            },
-            is_mine: Boolean(viewerId && viewerId === prof.id),
-          }));
+          .map((t) =>
+            maskHiddenThingCounts({
+              ...t,
+              author: {
+                username: prof.username,
+                emoji: prof.emoji,
+                plan: effective,
+                is_test_user: prof.is_test_user,
+                test_user_until: prof.test_user_until,
+                test_user_label: prof.test_user_label,
+              },
+              is_mine: Boolean(viewerId && viewerId === prof.id),
+            }),
+          );
     return {
       profile: {
         ...prof,

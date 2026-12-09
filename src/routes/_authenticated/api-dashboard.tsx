@@ -251,7 +251,7 @@ function ApiDashboardPage() {
           <span className="mx-auto grid h-12 w-12 place-items-center rounded-full border border-accent/35 bg-accent/10 text-accent">
             <FileCode2 className="h-5 w-5" />
           </span>
-          <p className="mt-6 text-[10px] uppercase tracking-[0.25em] text-accent">
+          <p className="mt-6 text-[11px] uppercase tracking-[0.25em] text-accent">
             Under development
           </p>
           <h1 className="mt-3 font-serif text-3xl text-foreground">API Dashboard</h1>
@@ -276,7 +276,7 @@ function ApiDashboardPage() {
 
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="flex items-center gap-2 text-[10px] uppercase tracking-[0.25em] text-accent">
+            <p className="flex items-center gap-2 text-[11px] uppercase tracking-[0.25em] text-accent">
               <FileCode2 className="h-3.5 w-3.5" /> API workspace
             </p>
             <h1 className="mt-2 brand-mark text-3xl text-foreground">
@@ -297,7 +297,7 @@ function ApiDashboardPage() {
               <p className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">
                 <Wallet className="h-3.5 w-3.5 text-accent" /> API Credits
               </p>
-              <span className="text-[10px] uppercase tracking-widest text-accent">
+              <span className="text-[11px] uppercase tracking-widest text-accent">
                 1 request = 1
               </span>
             </div>
@@ -319,7 +319,7 @@ function ApiDashboardPage() {
             </p>
             <Link
               to="/documentation"
-              className="mt-3 inline-flex items-center gap-1 text-[10px] uppercase tracking-widest text-accent hover:text-foreground"
+              className="mt-3 inline-flex items-center gap-1 text-[11px] uppercase tracking-widest text-accent hover:text-foreground"
             >
               Read the API docs <ArrowRight className="h-3 w-3" />
             </Link>
@@ -343,7 +343,7 @@ function ApiDashboardPage() {
           <section className="mt-5 rounded-2xl border border-border bg-card p-5">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+                <p className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
                   Application
                 </p>
                 <h2 className="mt-2 font-serif text-2xl italic text-foreground">{status?.label}</h2>
@@ -383,7 +383,7 @@ function ApiDashboardPage() {
                 <LockKeyhole className="h-4 w-4" />
               </span>
               <div>
-                <p className="text-[10px] uppercase tracking-[0.22em] text-accent">
+                <p className="text-[11px] uppercase tracking-[0.22em] text-accent">
                   Start a workspace
                 </p>
                 <h2 className="mt-2 font-serif text-2xl italic text-foreground">
@@ -405,7 +405,7 @@ function ApiDashboardPage() {
           </section>
         ) : activeRequest?.retry_after ? (
           <section className="mt-5 rounded-2xl border border-border bg-card p-5">
-            <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+            <p className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
               Application pause
             </p>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -420,7 +420,7 @@ function ApiDashboardPage() {
           <section className="mt-5 rounded-2xl border border-accent/30 bg-card p-5">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-[10px] uppercase tracking-[0.22em] text-accent">New request</p>
+                <p className="text-[11px] uppercase tracking-[0.22em] text-accent">New request</p>
                 <h2 className="mt-2 font-serif text-2xl italic text-foreground">
                   Keep it specific.
                 </h2>
@@ -467,7 +467,7 @@ function ApiDashboardPage() {
                   placeholder="Describe the research question, public-interest project or population-level pattern."
                   className="mt-1.5 w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-sm leading-6 text-foreground outline-none focus:border-accent/60"
                 />
-                <span className="mt-1 block text-right text-[10px] text-muted-foreground/70">
+                <span className="mt-1 block text-right text-[11px] text-muted-foreground/70">
                   {useCase.length}/3000
                 </span>
               </label>
@@ -492,7 +492,7 @@ function ApiDashboardPage() {
                           </span>
                           {detail.label}
                         </span>
-                        <span className="mt-1 block pl-6 text-[11px] leading-5 text-muted-foreground">
+                        <span className="mt-1 block pl-6 text-[12px] leading-5 text-muted-foreground">
                           {detail.detail}
                         </span>
                       </button>
@@ -528,14 +528,14 @@ function ApiDashboardPage() {
           <section className="mt-5 rounded-2xl border border-accent/35 bg-card p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-accent">
+                <p className="flex items-center gap-2 text-[11px] uppercase tracking-[0.22em] text-accent">
                   <KeyRound className="h-3.5 w-3.5" /> Live key
                 </p>
                 <h2 className="mt-2 font-serif text-2xl italic text-foreground">
                   {activeKey.name}
                 </h2>
               </div>
-              <span className="rounded-full bg-accent/10 px-2.5 py-1 text-[10px] uppercase tracking-widest text-accent">
+              <span className="rounded-full bg-accent/10 px-2.5 py-1 text-[11px] uppercase tracking-widest text-accent">
                 {API_RATE_PLANS[activeKey.rate_plan]?.label ?? activeKey.rate_plan}
               </span>
             </div>
@@ -553,7 +553,7 @@ function ApiDashboardPage() {
               >
                 <Clipboard className="h-3.5 w-3.5" /> {copying ? "Copying…" : "Copy API key"}
               </button>
-              <span className="text-[10px] leading-4 text-muted-foreground">
+              <span className="text-[11px] leading-4 text-muted-foreground">
                 Keep this secret. It authenticates read-only requests for this workspace.
               </span>
             </div>
@@ -583,12 +583,12 @@ function ApiDashboardPage() {
                 connected.
               </p>
             </div>
-            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">USD</span>
+            <span className="text-[11px] uppercase tracking-widest text-muted-foreground">USD</span>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             {API_CREDIT_PACKS.map((pack) => (
               <div key={pack.key} className="rounded-2xl border border-border bg-background/40 p-4">
-                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
                   {pack.label}
                 </p>
                 <p className="mt-2 font-serif text-2xl italic text-foreground">
@@ -602,7 +602,7 @@ function ApiDashboardPage() {
                 <button
                   type="button"
                   onClick={() => void requestPurchase(pack.key)}
-                  className="mt-3 w-full rounded-full border border-accent/40 px-3 py-2 text-[10px] uppercase tracking-widest text-accent hover:bg-accent/10"
+                  className="mt-3 w-full rounded-full border border-accent/40 px-3 py-2 text-[11px] uppercase tracking-widest text-accent hover:bg-accent/10"
                 >
                   Continue to checkout
                 </button>
@@ -616,7 +616,7 @@ function ApiDashboardPage() {
             <p className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">
               <Clock3 className="h-3.5 w-3.5 text-accent" /> API Credit activity
             </p>
-            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+            <span className="text-[11px] uppercase tracking-widest text-muted-foreground">
               latest 40
             </span>
           </div>
@@ -630,7 +630,7 @@ function ApiDashboardPage() {
                     <p className="text-sm text-foreground">
                       {entry.reason === "api_request" ? "API request" : "API Credit adjustment"}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    <p className="mt-0.5 text-[12px] text-muted-foreground">
                       {dateLabel(entry.created_at)}
                     </p>
                   </div>
@@ -646,7 +646,7 @@ function ApiDashboardPage() {
           </div>
         </section>
 
-        <p className="mt-6 text-center text-[10px] uppercase tracking-widest text-muted-foreground">
+        <p className="mt-6 text-center text-[11px] uppercase tracking-widest text-muted-foreground">
           <Link to="/terms" className="hover:text-foreground">
             Terms
           </Link>{" "}
@@ -665,7 +665,7 @@ type ScopeDraft = Set<ApiScope>;
 function Meta({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-border/70 bg-background/30 px-3 py-2">
-      <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</p>
+      <p className="text-[11px] uppercase tracking-widest text-muted-foreground">{label}</p>
       <p className="mt-1 truncate text-xs text-foreground">{value}</p>
     </div>
   );

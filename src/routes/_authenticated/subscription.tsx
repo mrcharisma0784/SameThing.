@@ -98,7 +98,7 @@ function SubscriptionPage() {
               </p>
             </div>
             {premium && (
-              <span className="flex shrink-0 items-center gap-1 rounded-full bg-[color:var(--rare)]/15 px-2.5 py-1 text-[10px] uppercase tracking-widest text-[color:var(--rare)]">
+              <span className="flex shrink-0 items-center gap-1 rounded-full bg-[color:var(--rare)]/15 px-2.5 py-1 text-[11px] uppercase tracking-widest text-[color:var(--rare)]">
                 <Gift className="h-3 w-3" /> active
               </span>
             )}
@@ -127,7 +127,7 @@ function SubscriptionPage() {
                     </p>
                   </div>
                   {method.is_default && (
-                    <span className="text-[10px] uppercase tracking-widest text-accent">
+                    <span className="text-[11px] uppercase tracking-widest text-accent">
                       default
                     </span>
                   )}
@@ -210,13 +210,13 @@ function SubscriptionPage() {
                   onClick={() => setSelected(item.key)}
                   className={`rounded-2xl border p-3 text-left transition-colors ${selected === item.key ? "border-accent bg-accent/10" : "border-border hover:bg-secondary/40"}`}
                 >
-                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                  <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
                     {item.name}
                   </p>
                   <p className="mt-1 font-serif text-xl text-foreground">
                     ${item.price.toFixed(2)}
                   </p>
-                  <p className="text-[10px] text-muted-foreground">{item.suffix}</p>
+                  <p className="text-[11px] text-muted-foreground">{item.suffix}</p>
                 </button>
               ))}
             </div>
@@ -259,7 +259,7 @@ function SubscriptionPage() {
             >
               Payments unavailable
             </Button>
-            <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-[11px] text-muted-foreground">
+            <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-[12px] text-muted-foreground">
               <ShieldCheck className="h-3 w-3" /> No card is charged in this release.
             </p>
           </section>
@@ -271,7 +271,7 @@ function SubscriptionPage() {
           </p>
           <p className="mt-3 text-sm text-muted-foreground">No payments yet.</p>
         </section>
-        <p className="mt-6 text-center text-[10px] uppercase tracking-widest text-muted-foreground">
+        <p className="mt-6 text-center text-[11px] uppercase tracking-widest text-muted-foreground">
           <Link to="/terms" className="hover:text-foreground">
             Terms
           </Link>{" "}

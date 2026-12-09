@@ -18,7 +18,7 @@ function Group({
   const positive = kind === "interested";
   return (
     <div className="mt-4 border-t border-border pt-3">
-      <p className="flex items-center gap-2 text-[10px] uppercase tracking-widest text-muted-foreground">
+      <p className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-muted-foreground">
         {positive ? <ThumbsUp className="h-3.5 w-3.5" /> : <ThumbsDown className="h-3.5 w-3.5" />}
         {positive ? "Interested" : "Not interested"} · {items.length}
       </p>
@@ -45,7 +45,7 @@ function Group({
                         ? `“${item.label || "Post no longer available"}”`
                         : item.label || "Unavailable"}
                     </p>
-                    <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                    <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
                       {TYPE_LABEL[item.target_type]}
                     </p>
                   </div>

@@ -102,7 +102,7 @@ function SettingsPage() {
     );
   const maintenanceAdornment = (path: string) =>
     isMaintenancePaused(path) ? (
-      <span className="rounded-full bg-muted px-2 py-0.5 text-[9px] uppercase tracking-widest text-muted-foreground">
+      <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">
         Maintenance
       </span>
     ) : null;
@@ -373,7 +373,7 @@ function SettingsPage() {
             <div className="rounded-2xl border border-border bg-card p-5">
               <div className="flex items-center gap-3">
                 <span
-                  className={`rounded-full px-3 py-1.5 text-[10px] font-medium uppercase tracking-widest ${record.className}`}
+                  className={`rounded-full px-3 py-1.5 text-[11px] font-medium uppercase tracking-widest ${record.className}`}
                 >
                   {record.label}
                 </span>
@@ -425,7 +425,7 @@ function SettingsPage() {
           <LogOut className="h-4 w-4" /> Sign out
         </button>
 
-        <p className="mt-6 text-center text-[10px] uppercase tracking-widest text-muted-foreground">
+        <p className="mt-6 text-center text-[11px] uppercase tracking-widest text-muted-foreground">
           <Link to="/terms" className="hover:text-foreground">
             Terms
           </Link>{" "}

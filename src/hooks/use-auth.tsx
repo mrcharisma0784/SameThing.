@@ -38,6 +38,7 @@ type Profile = {
   same_credits_unlimited?: boolean;
   deletion_scheduled_for?: string | null;
   deletion_cancelled_until?: string | null;
+  paused_at?: string | null;
 };
 
 type AuthContextValue = {
@@ -72,8 +73,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         return;
       }
+      if (nextProfile?.paused_at) {
+        // Another device still holds a session for a paused profile.
+        setProfile(null);
+        await supabase.auth.signOut();
+        if (typeof window !== "undefined") window.location.assign("/auth");
+        return;
+      }
       setProfile(nextProfile);
     } catch (e) {
+      const message = e instanceof Error ? e.message : "";
+      const suspended = message.match(/ACCOUNT_SUSPENDED:([0-9T:.\-+Z]+)/);
+      if (suspended) {
+        if (typeof window !== "undefined") {
+          window.localStorage.setItem("samething:suspend-notice", suspended[1]);
+        }
+        setProfile(null);
+        await supabase.auth.signOut();
+        if (typeof window !== "undefined") window.location.assign("/auth?suspended=1");
+        return;
+      }
       console.error("loadProfile", e);
       setProfile(null);
     }

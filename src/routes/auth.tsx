@@ -44,6 +44,7 @@ function AuthPage() {
   const [termsWarningCount, setTermsWarningCount] = useState(0);
   const [referralCode, setReferralCode] = useState("");
   const [banNotice, setBanNotice] = useState(false);
+  const [suspendedUntil, setSuspendedUntil] = useState<string | null>(null);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [resetPasswordMode, setResetPasswordMode] = useState(recovery === "1");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -54,6 +55,10 @@ function AuthPage() {
       params.get("banned") === "1" || Boolean(localStorage.getItem("samething:ban-notice")),
     );
     if (params.get("banned") === "1") localStorage.removeItem("samething:ban-notice");
+    if (params.get("suspended") === "1") {
+      setSuspendedUntil(localStorage.getItem("samething:suspend-notice") ?? "");
+      localStorage.removeItem("samething:suspend-notice");
+    }
     const queryCode = params.get("ref")?.trim() ?? "";
     const savedCode = localStorage.getItem("samething:pending-referral") ?? "";
     const code = queryCode || savedCode;
@@ -204,7 +209,7 @@ function AuthPage() {
             className="mt-1 min-h-[1.25rem] text-sm text-muted-foreground"
           />
           <div className="mt-8 hidden max-w-md border-l border-accent/30 pl-5 text-left md:block">
-            <p className="text-[10px] uppercase tracking-[0.24em] text-accent">
+            <p className="text-[11px] uppercase tracking-[0.24em] text-accent">
               SameThing. in brief
             </p>
             <p className="mt-3 font-serif text-3xl italic leading-tight text-foreground">
@@ -221,6 +226,16 @@ function AuthPage() {
           {banNotice && (
             <div className="mt-5 rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm leading-relaxed text-destructive">
               This account has been banned from SameThing. You can’t continue with this account.
+            </div>
+          )}
+
+          {suspendedUntil !== null && (
+            <div className="mt-5 rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm leading-relaxed text-destructive">
+              This account is suspended
+              {suspendedUntil && !Number.isNaN(new Date(suspendedUntil).getTime())
+                ? ` until ${new Date(suspendedUntil).toLocaleDateString()}`
+                : ""}
+              . You can sign in again after that.
             </div>
           )}
 
@@ -267,7 +282,7 @@ function AuthPage() {
                   </button>
                 </div>
 
-                <div className="my-5 flex items-center gap-3 text-[10px] uppercase tracking-widest text-muted-foreground">
+                <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-widest text-muted-foreground">
                   <span className="h-px flex-1 bg-border" /> or email{" "}
                   <span className="h-px flex-1 bg-border" />
                 </div>

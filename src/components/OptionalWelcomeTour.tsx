@@ -113,7 +113,7 @@ export function OptionalWelcomeTour() {
           <h2 className="mt-3 max-w-[34rem] font-serif text-[1.45rem] italic leading-tight text-foreground sm:text-[1.6rem]">
             {current.title}
           </h2>
-          <p className="mt-2 max-w-[36rem] text-[13px] leading-5 text-muted-foreground sm:text-sm">
+          <p className="mt-2 max-w-[36rem] text-sm leading-5 text-muted-foreground sm:text-sm">
             {current.body}
           </p>
 
@@ -131,7 +131,7 @@ export function OptionalWelcomeTour() {
               type="button"
               onClick={() => setStep((value) => Math.max(0, value - 1))}
               disabled={step === 0 || saving}
-              className="pressable inline-flex h-9 items-center gap-1 rounded-full border border-border bg-background px-3 text-[10px] uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:border-accent/40 hover:text-foreground disabled:opacity-35"
+              className="pressable inline-flex h-9 items-center gap-1 rounded-full border border-border bg-background px-3 text-[11px] uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:border-accent/40 hover:text-foreground disabled:opacity-35"
             >
               <ChevronLeft className="h-3.5 w-3.5" /> Back
             </button>
@@ -139,7 +139,7 @@ export function OptionalWelcomeTour() {
               type="button"
               onClick={() => void finish()}
               disabled={saving}
-              className="pressable -ml-1 inline-flex h-9 items-center rounded-full border border-border bg-background px-3 text-[10px] uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:border-accent/40 hover:text-foreground disabled:opacity-50"
+              className="pressable -ml-1 inline-flex h-9 items-center rounded-full border border-border bg-background px-3 text-[11px] uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:border-accent/40 hover:text-foreground disabled:opacity-50"
             >
               Skip
             </button>

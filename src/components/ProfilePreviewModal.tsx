@@ -12,8 +12,8 @@ import { relativeTime } from "@/lib/thing-helpers";
 type PreviewThing = {
   id: string;
   simplified_text: string;
-  total_votes: number;
-  similarity_score: number;
+  total_votes: number | null;
+  hide_votes?: boolean | null;
   created_at: string;
 };
 
@@ -91,7 +91,7 @@ export function ProfilePreviewModal({
       </header>
 
       <main className="mx-auto w-full max-w-md px-4 pb-16 pt-4 md:max-w-6xl md:px-8 md:pt-8">
-        <p className="mb-4 flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+        <p className="mb-4 flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
           <Eye className="h-3.5 w-3.5" /> How others see your profile
         </p>
 
@@ -113,8 +113,8 @@ export function ProfilePreviewModal({
                       key={tag}
                       className={
                         highlighted
-                          ? "rounded-full bg-accent/20 px-2 py-0.5 text-[10px] uppercase tracking-widest text-accent"
-                          : "rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground"
+                          ? "rounded-full bg-accent/20 px-2 py-0.5 text-[11px] uppercase tracking-widest text-accent"
+                          : "rounded-full border border-border px-2 py-0.5 text-[11px] uppercase tracking-widest text-muted-foreground"
                       }
                     >
                       {tag}
@@ -136,9 +136,6 @@ export function ProfilePreviewModal({
           >
             <Eye className="h-4 w-4" /> Keep an eye on
           </div>
-          <p className="mt-3 text-center text-[10px] uppercase tracking-widest text-muted-foreground">
-            you&apos;ll hear when they drop something new
-          </p>
         </section>
 
         <h2 className="brand-mark text-3xl text-foreground">
@@ -159,16 +156,18 @@ export function ProfilePreviewModal({
                 {thing.simplified_text}
               </h3>
               <p className="mt-4 text-xs text-muted-foreground">
-                {thing.total_votes > 0
-                  ? `${thing.total_votes} ${thing.total_votes === 1 ? "vote" : "votes"}`
-                  : "no votes yet"}
+                {thing.hide_votes
+                  ? "votes hidden"
+                  : thing.total_votes !== null && thing.total_votes > 0
+                    ? `${thing.total_votes} ${thing.total_votes === 1 ? "vote" : "votes"}`
+                    : "no votes yet"}
                 {" · "}
                 {relativeTime(thing.created_at)}
               </p>
             </article>
           ))}
         </div>
-        <p className="mt-8 text-center text-[10px] uppercase tracking-widest text-muted-foreground">
+        <p className="mt-8 text-center text-[11px] uppercase tracking-widest text-muted-foreground">
           Preview only · buttons here don&apos;t do anything
         </p>
       </main>
@@ -180,7 +179,7 @@ function PreviewStat({ value, label }: { value: number; label: string }) {
   return (
     <div className="rounded-xl border border-border bg-background p-3">
       <p className="font-serif text-2xl text-foreground">{value}</p>
-      <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</p>
+      <p className="text-[11px] uppercase tracking-widest text-muted-foreground">{label}</p>
     </div>
   );
 }

@@ -104,7 +104,7 @@ function FeedPrefsPage() {
 
           {remaining.length > 0 && (
             <div className="mt-4">
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+              <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
                 Add back
               </p>
               <div className="mt-2 flex flex-wrap gap-2">

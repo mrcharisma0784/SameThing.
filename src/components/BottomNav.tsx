@@ -42,7 +42,7 @@ export function DesktopNav() {
               <Link
                 to={it.to}
                 className={cn(
-                  "pressable relative inline-flex items-center gap-2 rounded-full px-3 py-2 text-[10px] uppercase tracking-[0.14em] transition-colors",
+                  "pressable relative inline-flex items-center gap-2 rounded-full px-3 py-2 text-[11px] uppercase tracking-[0.14em] transition-colors",
                   it.primary && !active && "bg-background text-foreground",
                   active
                     ? "bg-accent text-accent-foreground"
@@ -87,7 +87,7 @@ export function BottomNav() {
               <Link
                 to={it.to}
                 className={cn(
-                  "pressable flex flex-col items-center justify-start gap-1 rounded-lg px-1 py-1 text-[10px] uppercase tracking-wider transition-colors",
+                  "pressable flex flex-col items-center justify-start gap-1 rounded-lg px-1 py-1 text-[11px] uppercase tracking-wider transition-colors",
                   active ? "text-accent" : "text-muted-foreground hover:text-foreground",
                 )}
               >

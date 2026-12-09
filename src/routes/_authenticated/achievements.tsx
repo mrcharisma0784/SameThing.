@@ -125,7 +125,7 @@ function AchievementsPage() {
             />
           </>
         )}
-        <p className="mt-5 text-center text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-5 text-center text-[12px] leading-relaxed text-muted-foreground">
           Same Credits are kept server-side and can’t be claimed twice in the same task cycle.
         </p>
       </AppShell>
@@ -316,7 +316,7 @@ function AchievementSection({
                     <div className="flex min-w-0 items-center gap-2">
                       <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
                       {item.difficulty && (
-                        <span className="shrink-0 rounded-full border border-border px-1.5 py-0.5 text-[9px] uppercase tracking-widest text-muted-foreground">
+                        <span className="shrink-0 rounded-full border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">
                           {item.difficulty}
                         </span>
                       )}

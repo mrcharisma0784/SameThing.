@@ -119,7 +119,7 @@ function ResearchApiPage() {
         <span className="mx-auto mt-8 grid h-12 w-12 place-items-center rounded-full border border-accent/35 bg-accent/10 text-accent">
           <FileCode2 className="h-5 w-5" />
         </span>
-        <p className="mt-6 text-[10px] uppercase tracking-[0.25em] text-accent">
+        <p className="mt-6 text-[11px] uppercase tracking-[0.25em] text-accent">
           Under development
         </p>
         <h1 className="mt-3 font-serif text-3xl leading-tight text-foreground sm:text-4xl">
@@ -188,7 +188,7 @@ function ResearchApiDetailsPage() {
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-16">
         <section className="grid gap-10 lg:grid-cols-[0.78fr_1.22fr] lg:gap-16">
           <div className="min-w-0 max-w-xl">
-            <p className="flex items-center gap-2 text-[10px] uppercase tracking-[0.25em] text-accent">
+            <p className="flex items-center gap-2 text-[11px] uppercase tracking-[0.25em] text-accent">
               <FileCode2 className="h-3.5 w-3.5" /> Research API
             </p>
             <h1 className="mt-4 max-w-lg font-serif text-5xl leading-[0.92] text-foreground sm:text-6xl">
@@ -235,7 +235,7 @@ function ResearchApiDetailsPage() {
             <span className="grid h-12 w-12 place-items-center rounded-full border border-accent/40 bg-accent/10 text-accent">
               <LockKeyhole className="h-5 w-5" />
             </span>
-            <p className="mt-6 text-[10px] uppercase tracking-[0.25em] text-accent">
+            <p className="mt-6 text-[11px] uppercase tracking-[0.25em] text-accent">
               Signed-in workspace
             </p>
             <h2 className="mt-3 font-serif text-3xl italic text-foreground">
@@ -269,7 +269,7 @@ function ResearchApiDetailsPage() {
         <section className="mt-20 border-t border-border/70 pt-10">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.25em] text-accent">Public contract</p>
+              <p className="text-[11px] uppercase tracking-[0.25em] text-accent">Public contract</p>
               <h2 className="mt-2 font-serif text-3xl text-foreground">Endpoints and parameters</h2>
             </div>
             <p className="max-w-sm text-xs leading-5 text-muted-foreground">
@@ -282,7 +282,7 @@ function ResearchApiDetailsPage() {
             </p>
           </div>
           <div className="mt-6 overflow-hidden rounded-2xl border border-border/70 bg-card/40">
-            <div className="hidden grid-cols-[auto_1.1fr_0.8fr_1.8fr_1fr] gap-4 border-b border-border/70 px-4 py-3 text-[10px] uppercase tracking-[0.18em] text-muted-foreground md:grid">
+            <div className="hidden grid-cols-[auto_1.1fr_0.8fr_1.8fr_1fr] gap-4 border-b border-border/70 px-4 py-3 text-[11px] uppercase tracking-[0.18em] text-muted-foreground md:grid">
               <span>Method</span>
               <span>Path</span>
               <span>Scope</span>
@@ -294,13 +294,13 @@ function ResearchApiDetailsPage() {
                 key={endpoint.path}
                 className="grid gap-2 border-b border-border/60 px-4 py-4 last:border-b-0 md:grid-cols-[auto_1.1fr_0.8fr_1.8fr_1fr] md:items-start md:gap-4"
               >
-                <span className="w-fit rounded-full border border-accent/30 bg-accent/5 px-2 py-1 font-mono text-[10px] text-accent">
+                <span className="w-fit rounded-full border border-accent/30 bg-accent/5 px-2 py-1 font-mono text-[11px] text-accent">
                   {endpoint.method}
                 </span>
                 <code className="break-all text-xs text-foreground">{endpoint.path}</code>
                 <span className="text-xs text-muted-foreground">{endpoint.scope}</span>
                 <p className="text-xs leading-5 text-muted-foreground">{endpoint.description}</p>
-                <code className="text-[11px] text-foreground/80">{endpoint.params}</code>
+                <code className="text-[12px] text-foreground/80">{endpoint.params}</code>
               </div>
             ))}
           </div>
@@ -319,7 +319,7 @@ function ResearchApiDetailsPage() {
                 approved plan.
               </span>
             </p>
-            <pre className="mt-5 max-w-full overflow-hidden whitespace-pre-wrap break-words rounded-xl border border-border/70 bg-background/80 p-4 text-[11px] leading-5 text-foreground">
+            <pre className="mt-5 max-w-full overflow-hidden whitespace-pre-wrap break-words rounded-xl border border-border/70 bg-background/80 p-4 text-[12px] leading-5 text-foreground">
               <code>{`curl \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   "https://samething-production.vercel.app/api/v1/things?limit=25&language=en&tag=quiet"`}</code>
@@ -370,7 +370,7 @@ function ResearchApiDetailsPage() {
         <section className="mt-16">
           <div className="flex items-end justify-between gap-4">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.25em] text-accent">Response guide</p>
+              <p className="text-[11px] uppercase tracking-[0.25em] text-accent">Response guide</p>
               <h2 className="mt-2 font-serif text-3xl text-foreground">Errors are explicit</h2>
             </div>
             <Link
@@ -393,7 +393,7 @@ function ResearchApiDetailsPage() {
 
         <section className="mt-16 grid gap-6 rounded-[2rem] border border-accent/20 bg-accent/5 p-6 sm:p-8 lg:grid-cols-[0.9fr_1.1fr]">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.25em] text-accent">A firm boundary</p>
+            <p className="text-[11px] uppercase tracking-[0.25em] text-accent">A firm boundary</p>
             <h2 className="mt-3 max-w-md font-serif text-3xl text-foreground">
               Public patterns, not private lives.
             </h2>

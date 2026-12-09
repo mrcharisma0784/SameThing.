@@ -23,6 +23,7 @@ import { profileDisplayTags } from "@/lib/test-user";
 import { displayBio } from "@/lib/profile-display";
 import { getMySavedThings } from "@/lib/api/saved.functions";
 import { ProfilePreviewModal } from "@/components/ProfilePreviewModal";
+import { sanitizeUsernameInput } from "@/lib/username";
 
 export const Route = createFileRoute("/_authenticated/me")({
   head: () => ({
@@ -123,8 +124,8 @@ function MePage() {
                         key={tag}
                         className={
                           highlighted
-                            ? "rounded-full bg-accent/20 px-2 py-0.5 text-[10px] uppercase tracking-widest text-accent"
-                            : "rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground"
+                            ? "rounded-full bg-accent/20 px-2 py-0.5 text-[11px] uppercase tracking-widest text-accent"
+                            : "rounded-full border border-border px-2 py-0.5 text-[11px] uppercase tracking-widest text-muted-foreground"
                         }
                       >
                         {tag}
@@ -185,17 +186,18 @@ function MePage() {
             ) : (
               <div className="mt-4 space-y-3 rounded-xl border border-border bg-background p-3">
                 <div>
-                  <Label className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                  <Label className="text-[11px] uppercase tracking-widest text-muted-foreground">
                     Username
                   </Label>
                   <Input
                     value={username}
-                    onChange={(e) => setUsername(e.target.value.toLowerCase())}
+                    onChange={(e) => setUsername(sanitizeUsernameInput(e.target.value))}
+                    maxLength={24}
                     className="mt-1 h-9 bg-card"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                  <Label className="text-[11px] uppercase tracking-widest text-muted-foreground">
                     Profile photo
                   </Label>
                   <ProfilePhotoPicker
@@ -249,7 +251,7 @@ function MePage() {
                   )}
                 </div>
                 <div>
-                  <Label className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                  <Label className="text-[11px] uppercase tracking-widest text-muted-foreground">
                     Bio
                   </Label>
                   <Textarea
@@ -258,7 +260,7 @@ function MePage() {
                     placeholder="A line about you…"
                     className="mt-1 min-h-[60px] resize-none bg-card text-sm"
                   />
-                  <p className="mt-0.5 text-[10px] text-muted-foreground">{bio.length}/160</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">{bio.length}/160</p>
                 </div>
                 <Button
                   type="button"
@@ -311,11 +313,6 @@ function MePage() {
                 className={`brand-mark text-3xl transition-opacity ${tab === "saved" ? "text-foreground" : "text-muted-foreground opacity-60 hover:opacity-100"}`}
               >
                 MyFavorites<span className="dot">.</span>
-                {savedThings.length > 0 && (
-                  <span className="ml-1.5 align-top font-sans text-xs text-muted-foreground">
-                    {savedThings.length}
-                  </span>
-                )}
               </button>
             </div>
 
@@ -338,10 +335,6 @@ function MePage() {
               </div>
             ) : (
               <div className="mt-4 flex flex-col gap-4">
-                <p className="text-xs text-muted-foreground">
-                  Only you can see MyFavorites. Tap the bookmark on any Thing to keep it as a
-                  FavoriteCard.
-                </p>
                 {savedLoading && (
                   <div className="h-44 animate-pulse rounded-2xl border border-border bg-card" />
                 )}
@@ -393,7 +386,7 @@ function ConnectionStat({
       className="rounded-xl border border-border bg-background p-3 transition-colors hover:border-accent/50 hover:bg-secondary/30"
     >
       <p className="font-serif text-2xl text-foreground">{value}</p>
-      <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</p>
+      <p className="text-[11px] uppercase tracking-widest text-muted-foreground">{label}</p>
     </Link>
   );
 }
@@ -406,7 +399,7 @@ function Stat({ label, value, accent }: { label: string; value: number; accent?:
       >
         {value}
       </p>
-      <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</p>
+      <p className="text-[11px] uppercase tracking-widest text-muted-foreground">{label}</p>
     </div>
   );
 }

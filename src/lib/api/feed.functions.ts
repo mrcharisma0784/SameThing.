@@ -3,6 +3,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { effectivePlan } from "@/lib/premium";
 import { getVisibilityContext, isVisibleTarget } from "@/lib/content-visibility.server";
+import { maskHiddenThingCounts } from "@/lib/thing-count-privacy";
 import {
   getInterestContext,
   interestBoost,
@@ -49,6 +50,8 @@ type ThingRow = {
   tags?: string[] | null;
   is_open_to_chat?: boolean | null;
   comments_closed?: boolean | null;
+  hide_likes?: boolean | null;
+  hide_votes?: boolean | null;
   same_count?: number | null;
   nah_count?: number | null;
   total_votes?: number | null;
@@ -226,7 +229,7 @@ async function attachMyVotes<T extends ThingRow>(rows: T[], viewerId: string | n
 }
 
 const FEED_COLUMNS =
-  "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, is_rare_thing, boosted_at, boosted_until, boost_duration_hours, share_palette, share_font, created_at, user_id";
+  "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, boosted_at, boosted_until, boost_duration_hours, share_palette, share_font, created_at, user_id";
 
 export const getFeed = createServerFn({ method: "GET" })
   .inputValidator((i) => FeedInput.parse(i))
@@ -353,9 +356,9 @@ export const getFeed = createServerFn({ method: "GET" })
       const withShares = await attachThingShares(visiblePage);
       const now = Date.now();
       const score = (row: ThingRow) => {
-        const votes = Number(row.total_votes ?? 0);
-        const same = Number(row.same_count ?? 0);
-        const likes = Number(row.like_count ?? 0);
+        const votes = row.hide_votes ? 0 : Number(row.total_votes ?? 0);
+        const same = row.hide_votes ? 0 : Number(row.same_count ?? 0);
+        const likes = row.hide_likes ? 0 : Number(row.like_count ?? 0);
         const comments = Number(row.comment_count ?? 0);
         const shares = Number(row.share_count ?? 0);
         const ageHours = Math.max(0, (now - new Date(row.created_at ?? now).getTime()) / 3600000);
@@ -397,7 +400,7 @@ export const getFeed = createServerFn({ method: "GET" })
     const myVoteById = new Map(votes.map((row) => [row.id, row.my_vote]));
     const merged = withLikes.map((row) => ({ ...row, my_vote: myVoteById.get(row.id) }));
     const withAuthors = await attachAuthors(merged);
-    return { things: withAuthors, nextCursor };
+    return { things: withAuthors.map((row) => maskHiddenThingCounts(row)), nextCursor };
   });
 
 export const getThing = createServerFn({ method: "GET" })
@@ -408,7 +411,7 @@ export const getThing = createServerFn({ method: "GET" })
     const { data: rawThing } = await supabaseAdmin
       .from("things")
       .select(
-        "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, is_rare_thing, boosted_at, boosted_until, boost_duration_hours, share_palette, share_font, created_at, user_id, hidden, safety_flag",
+        "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, boosted_at, boosted_until, boost_duration_hours, share_palette, share_font, created_at, user_id, hidden, safety_flag",
       )
       .eq("id", data.id)
       .eq("hidden", false)
@@ -457,7 +460,7 @@ export const getThing = createServerFn({ method: "GET" })
         .map((c) => maskUser(c, viewerId)),
     );
     return {
-      thing: maskedThing,
+      thing: maskHiddenThingCounts(maskedThing),
       comments: maskedComments,
     };
   });

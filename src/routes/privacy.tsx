@@ -103,7 +103,7 @@ function PrivacyPage() {
         <Section title="3. Why we use data and our legal bases">
           <div className="overflow-x-auto rounded-2xl border border-border bg-card p-3">
             <table className="w-full min-w-[520px] text-left text-xs">
-              <thead className="border-b border-border text-[10px] uppercase tracking-widest text-muted-foreground">
+              <thead className="border-b border-border text-[11px] uppercase tracking-widest text-muted-foreground">
                 <tr>
                   <th className="p-2">Purpose</th>
                   <th className="p-2">Examples</th>
@@ -425,7 +425,7 @@ function PrivacyPage() {
       </article>
 
       {!minimal && (
-        <p className="mt-10 text-center text-[10px] uppercase tracking-widest text-muted-foreground">
+        <p className="mt-10 text-center text-[11px] uppercase tracking-widest text-muted-foreground">
           <Link to="/terms" className="hover:text-foreground">
             Terms
           </Link>

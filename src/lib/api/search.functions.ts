@@ -3,6 +3,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { effectivePlan } from "@/lib/premium";
 import { getVisibilityContext, isVisibleTarget } from "@/lib/content-visibility.server";
+import { maskHiddenThingCounts } from "@/lib/thing-count-privacy";
 
 const SearchInput = z.object({
   q: z.string().min(1).max(80),
@@ -17,12 +18,14 @@ type SearchThingRow = {
   tags: string[] | null;
   is_anonymous: boolean | null;
   is_open_to_chat: boolean | null;
-  same_count: number;
-  nah_count: number;
-  total_votes: number;
-  similarity_score: number;
+  same_count: number | null;
+  nah_count: number | null;
+  total_votes: number | null;
+  similarity_score: number | null;
   comment_count: number;
-  like_count: number;
+  like_count: number | null;
+  hide_likes?: boolean | null;
+  hide_votes?: boolean | null;
   is_rare_thing: boolean;
   share_palette: string | null;
   share_font: string | null;
@@ -81,7 +84,7 @@ export const searchThings = createServerFn({ method: "GET" })
     const baseQuery = supabaseAdmin
       .from("things")
       .select(
-        "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, is_rare_thing, share_palette, share_font, created_at, user_id",
+        "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, share_palette, share_font, created_at, user_id",
       )
       .eq("hidden", false)
       .eq("safety_flag", false)
@@ -138,12 +141,27 @@ export const searchThings = createServerFn({ method: "GET" })
       >
     >();
     if (authorIds.length > 0) {
-      const { data: profiles, error: profileError } = await supabaseAdmin
+      const profileResult = (await supabaseAdmin
         .from("profiles")
         .select(
           "id, username, emoji, avatar_url, plan, is_test_user, test_user_until, test_user_label",
         )
-        .in("id", authorIds);
+        .in("id", authorIds)) as unknown as {
+        data: Array<
+          Pick<
+            SearchUserRow,
+            | "username"
+            | "emoji"
+            | "avatar_url"
+            | "plan"
+            | "is_test_user"
+            | "test_user_until"
+            | "test_user_label"
+          > & { id: string }
+        > | null;
+        error: unknown;
+      };
+      const { data: profiles, error: profileError } = profileResult;
       if (profileError) {
         console.error("search author profile error", profileError);
       } else {
@@ -162,10 +180,14 @@ export const searchThings = createServerFn({ method: "GET" })
     }
     return {
       things: visibleRows.map((row) =>
-        maskUser({
-          ...row,
-          author: !row.is_anonymous && row.user_id ? (profilesById.get(row.user_id) ?? null) : null,
-        }),
+        maskHiddenThingCounts(
+          maskUser({
+            ...row,
+            is_mine: Boolean(viewerId && row.user_id === viewerId),
+            author:
+              !row.is_anonymous && row.user_id ? (profilesById.get(row.user_id) ?? null) : null,
+          }),
+        ),
       ),
     };
   });
@@ -184,19 +206,25 @@ export const searchUsers = createServerFn({ method: "GET" })
     if (!term) return { users: [] as SearchUserRow[] };
     const safe = term.replace(/[\\%_]/g, (c) => `\\${c}`);
     const viewerId = await getOptionalUserId();
-    const { data: rows, error } = await supabaseAdmin
+    const userSearchResult = (await supabaseAdmin
       .from("profiles")
       .select(
         "id, username, emoji, avatar_url, bio, plan, premium_until, is_test_user, test_user_until, test_user_label",
       )
       .ilike("username", `${safe}%`)
       .order("username", { ascending: true })
-      .limit(data.limit);
+      .limit(data.limit)) as unknown as {
+      data: SearchUserRow[] | null;
+      error: unknown;
+    };
+    const { data: rows, error } = userSearchResult;
     if (error) {
       console.error("user search error", error);
       return { users: [] as SearchUserRow[] };
     }
-    const candidates = (rows ?? []) as unknown as SearchUserRow[];
+    const { getPausedUserIds } = await import("@/lib/account-lifecycle.server");
+    const pausedIds = await getPausedUserIds((rows ?? []).map((row) => row.id));
+    const candidates = (rows ?? []).filter((row) => !pausedIds.has(row.id));
     const visibility = await getVisibilityContext(
       viewerId,
       candidates.map((row) => ({ type: "user" as const, id: row.id, authorId: row.id })),

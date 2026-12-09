@@ -286,14 +286,14 @@ function ThingDetail() {
     const mine = Boolean(c.is_mine);
     const isCreator = !c.is_anonymous && !!c.user_id && !!creatorId && c.user_id === creatorId;
     const creatorBadge = isCreator ? (
-      <span className="rounded-full bg-accent/20 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-widest text-accent">
+      <span className="rounded-full bg-accent/20 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-widest text-accent">
         creator
       </span>
     ) : null;
     const authorNode =
       c.is_anonymous || !c.author ? (
         <div className="flex items-center gap-2">
-          <div className="grid h-6 w-6 place-items-center rounded-full border border-border bg-background/60 text-[10px] text-muted-foreground">
+          <div className="grid h-6 w-6 place-items-center rounded-full border border-border bg-background/60 text-[11px] text-muted-foreground">
             ?
           </div>
           <span className="text-xs text-muted-foreground">anonymous</span>
@@ -304,7 +304,7 @@ function ThingDetail() {
           params={mine ? undefined : { username: c.author.username }}
           className="flex items-center gap-2 hover:opacity-80"
         >
-          <div className="grid h-6 w-6 place-items-center rounded-full border border-border bg-background/60 text-[13px]">
+          <div className="grid h-6 w-6 place-items-center rounded-full border border-border bg-background/60 text-sm">
             <ProfileGlyph
               value={c.author.emoji}
               photoUrl={c.author.avatar_url}
@@ -412,7 +412,7 @@ function ThingDetail() {
           )}
 
           {/* Footer: timestamp plus edited state */}
-          <p className="mt-2 text-[10px] text-muted-foreground">
+          <p className="mt-2 text-[11px] text-muted-foreground">
             {relativeTime(c.created_at)}
             {c.edited_at ? " · Edited" : ""}
           </p>

@@ -14,12 +14,19 @@ export const suggestMentions = createServerFn({ method: "GET" })
     const safe = term.replace(/[\\%_]/g, (c) => `\\${c}`);
     const { data: rows } = await supabaseAdmin
       .from("profiles")
-      .select("username, emoji, avatar_url, allow_mentions")
+      .select("id, username, emoji, avatar_url, allow_mentions")
       .ilike("username", `${safe}%`)
       .order("username", { ascending: true })
       .limit(20);
+    const { getPausedUserIds } = await import("@/lib/account-lifecycle.server");
+    const pausedIds = await getPausedUserIds(
+      ((rows ?? []) as Array<{ id: string }>).map((u) => u.id),
+    );
     const filtered = (rows ?? [])
-      .filter((u: { allow_mentions?: boolean }) => u.allow_mentions !== false)
+      .filter(
+        (u: { id: string; allow_mentions?: boolean }) =>
+          u.allow_mentions !== false && !pausedIds.has(u.id),
+      )
       .slice(0, 8)
       .map((u: { username: string; emoji: string; avatar_url: string | null }) => ({
         username: u.username,
@@ -38,7 +45,10 @@ export const validateUsernames = createServerFn({ method: "GET" })
     const names = Array.from(new Set(data.names.map((n) => n.toLowerCase())));
     const { data: rows } = await supabaseAdmin
       .from("profiles")
-      .select("username")
+      .select("id, username")
       .in("username", names);
-    return { valid: ((rows ?? []) as Array<{ username: string }>).map((r) => r.username) };
+    const { getPausedUserIds } = await import("@/lib/account-lifecycle.server");
+    const list = (rows ?? []) as Array<{ id: string; username: string }>;
+    const pausedIds = await getPausedUserIds(list.map((r) => r.id));
+    return { valid: list.filter((r) => !pausedIds.has(r.id)).map((r) => r.username) };
   });

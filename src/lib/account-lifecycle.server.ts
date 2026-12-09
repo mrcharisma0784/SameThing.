@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- lifecycle tables are added by the account migration and may precede generated types. */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { isMissingPostgresColumn } from "@/lib/db-errors";
 
 export const ACCOUNT_DELETION_DAYS = 30;
 export const EXPORT_COOLDOWN_DAYS = 30;
@@ -245,4 +246,99 @@ export async function processDueDeletions(limit = 10) {
     deleted += 1;
   }
   return deleted;
+}
+
+// ---- Temporary profile pause --------------------------------------
+// Nothing is deleted. Content is hidden through the existing `hidden` flag and
+// tracked with `paused_hidden`, so moderation-hidden rows are never restored by mistake.
+const PAUSE_TABLES = ["things", "quotes", "comments"] as const;
+
+export async function pauseProfile(userId: string) {
+  const db = supabaseAdmin as any;
+  const { data: profile, error: readError } = await db
+    .from("profiles")
+    .select("paused_at, deletion_scheduled_for")
+    .eq("id", userId)
+    .maybeSingle();
+  if (readError) return { ok: false as const, error: readError.message };
+  if (profile?.deletion_scheduled_for) {
+    return {
+      ok: false as const,
+      error: "Cancel the scheduled deletion before pausing your profile.",
+    };
+  }
+  if (profile?.paused_at) return { ok: true as const, pausedAt: profile.paused_at as string };
+  const pausedAt = new Date().toISOString();
+  const { error } = await db.from("profiles").update({ paused_at: pausedAt }).eq("id", userId);
+  if (error) return { ok: false as const, error: error.message };
+  for (const table of PAUSE_TABLES) {
+    const { error: hideError } = await db
+      .from(table)
+      .update({ hidden: true, paused_hidden: true })
+      .eq("user_id", userId)
+      .eq("hidden", false);
+    if (hideError) {
+      return { ok: false as const, error: "Could not pause your profile. Please try again." };
+    }
+  }
+  return { ok: true as const, pausedAt };
+}
+
+export async function resumeProfile(userId: string) {
+  const db = supabaseAdmin as any;
+  let restoreError: unknown = null;
+  for (const table of PAUSE_TABLES) {
+    const { error } = await db
+      .from(table)
+      .update({ hidden: false, paused_hidden: false })
+      .eq("user_id", userId)
+      .eq("paused_hidden", true);
+    if (error) {
+      console.warn(`resume ${table} failed: ${error.message}`);
+      restoreError ??= error;
+    }
+  }
+  if (restoreError) return { ok: false as const };
+  const { error: profileError } = await db
+    .from("profiles")
+    .update({ paused_at: null })
+    .eq("id", userId);
+  if (profileError) {
+    console.warn(`resume profile failed: ${profileError.message}`);
+    return { ok: false as const };
+  }
+  return { ok: true as const };
+}
+
+/** A paused profile comes back when its owner signs in again after the pause. */
+export async function resumeIfSignedInAgain(userId: string, pausedAt: string) {
+  const db = supabaseAdmin as any;
+  const { data, error } = await db.auth.admin.getUserById(userId);
+  if (error) throw new Error("Could not verify account sign-in state.");
+  const lastLogin = data?.user?.last_sign_in_at ? new Date(data.user.last_sign_in_at).getTime() : 0;
+  if (lastLogin > new Date(pausedAt).getTime()) {
+    const result = await resumeProfile(userId);
+    return result.ok;
+  }
+  return false;
+}
+
+export async function getPausedUserIds(ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const db = supabaseAdmin as any;
+  const uniqueIds = Array.from(new Set(ids));
+  const pausedIds = new Set<string>();
+  for (let offset = 0; offset < uniqueIds.length; offset += 300) {
+    const { data, error } = await db
+      .from("profiles")
+      .select("id")
+      .in("id", uniqueIds.slice(offset, offset + 300))
+      .not("paused_at", "is", null);
+    if (error) {
+      if (isMissingPostgresColumn(error, "paused_at")) return new Set();
+      throw new Error("Could not verify paused account visibility.");
+    }
+    for (const row of data ?? []) pausedIds.add(row.id);
+  }
+  return pausedIds;
 }

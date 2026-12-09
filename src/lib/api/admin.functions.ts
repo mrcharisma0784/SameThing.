@@ -137,8 +137,11 @@ export const adminOverview = createServerFn({ method: "GET" }).handler(async () 
     supabaseAdmin.from("quotes").select("id", { count: "exact", head: true }),
     supabaseAdmin.from("comments").select("id", { count: "exact", head: true }),
     supabaseAdmin.from("votes").select("id", { count: "exact", head: true }),
-    supabaseAdmin.from("follows").select("id", { count: "exact", head: true }),
-    supabaseAdmin.from("reports").select("id", { count: "exact", head: true }).eq("status", "open"),
+    supabaseAdmin.from("follows" as never).select("id", { count: "exact", head: true }),
+    supabaseAdmin
+      .from("reports")
+      .select("id", { count: "exact", head: true })
+      .eq("status" as never, "open"),
     supabaseAdmin.from("feedback").select("id", { count: "exact", head: true }),
     supabaseAdmin
       .from("profiles")
@@ -307,6 +310,50 @@ export const adminBanUser = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+export const adminSuspendUser = createServerFn({ method: "POST" })
+  .inputValidator((i: { id: string; days: number | null; reason?: string }) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        days: z.number().int().min(1).max(365).nullable(),
+        reason: z.string().max(500).default(""),
+      })
+      .parse(i),
+  )
+  .handler(async ({ data }) => {
+    await assertAdmin("users:write");
+    await recordAdminAction("adminSuspendUser", "users:write");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const now = new Date();
+    const until = data.days ? new Date(now.getTime() + data.days * 86_400_000).toISOString() : null;
+    const { error } = await db
+      .from("profiles")
+      .update({
+        suspended_until: until,
+        suspended_at: until ? now.toISOString() : null,
+        suspension_reason: until ? data.reason || null : null,
+      })
+      .eq("id", data.id);
+    if (error) return { ok: false as const, error: error.message };
+    if (until) {
+      await sendAdminSystemMessage(
+        db,
+        data.id,
+        "Your account has been suspended",
+        `${data.reason || "Your account has been paused by SameThing moderators."} You can sign in again after ${new Date(until).toLocaleDateString("en-GB")}.`,
+      );
+    } else {
+      await sendAdminSystemMessage(
+        db,
+        data.id,
+        "Your account suspension was lifted",
+        "You can use SameThing again. Please follow the community rules.",
+      );
+    }
+    return { ok: true as const, suspendedUntil: until };
+  });
+
 export const adminSetPlan = createServerFn({ method: "POST" })
   .inputValidator((i: { id: string; plan: "free" | "premium" }) =>
     z.object({ id: z.string().uuid(), plan: z.enum(["free", "premium"]) }).parse(i),
@@ -430,8 +477,29 @@ export const adminHideThing = createServerFn({ method: "POST" })
     await recordAdminAction("adminHideThing", "content:write");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
-    const ownerId = await findTargetOwnerId(db, "thing", data.id);
-    const { error } = await db.from("things").update({ hidden: data.hidden }).eq("id", data.id);
+    const { data: target, error: targetError } = await db
+      .from("things")
+      .select("user_id")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (targetError || !target) return { ok: false as const, error: "Thing not found." };
+    const ownerId = target.user_id as string | null;
+    let ownerPaused = false;
+    if (ownerId) {
+      const { data: profile, error: profileError } = await db
+        .from("profiles")
+        .select("paused_at")
+        .eq("id", ownerId)
+        .maybeSingle();
+      if (profileError) return { ok: false as const, error: "Could not verify owner status." };
+      ownerPaused = Boolean(profile?.paused_at);
+    }
+    const patch = data.hidden
+      ? { hidden: true, paused_hidden: false }
+      : ownerPaused
+        ? { hidden: true, paused_hidden: true }
+        : { hidden: false, paused_hidden: false };
+    const { error } = await db.from("things").update(patch).eq("id", data.id);
     if (error) return { ok: false as const, error: error.message };
     await sendAdminSystemMessage(
       db,
@@ -701,8 +769,13 @@ export const adminResolveReport = createServerFn({ method: "POST" })
         .eq("id", report.target_id)
         .maybeSingle();
       ownerId = item?.user_id ?? null;
-      if (data.action === "hide")
-        await db.from("things").update({ hidden: true }).eq("id", report.target_id);
+      if (data.action === "hide") {
+        const { error } = await db
+          .from("things")
+          .update({ hidden: true, paused_hidden: false })
+          .eq("id", report.target_id);
+        if (error) return { ok: false as const, error: error.message };
+      }
       if (data.action === "delete") await db.from("things").delete().eq("id", report.target_id);
     } else if (targetType === "comment") {
       const { data: item } = await db
@@ -711,8 +784,13 @@ export const adminResolveReport = createServerFn({ method: "POST" })
         .eq("id", report.target_id)
         .maybeSingle();
       ownerId = item?.user_id ?? null;
-      if (data.action === "hide")
-        await db.from("comments").update({ hidden: true }).eq("id", report.target_id);
+      if (data.action === "hide") {
+        const { error } = await db
+          .from("comments")
+          .update({ hidden: true, paused_hidden: false })
+          .eq("id", report.target_id);
+        if (error) return { ok: false as const, error: error.message };
+      }
       if (data.action === "delete") await db.from("comments").delete().eq("id", report.target_id);
     } else if (targetType === "quote") {
       const { data: item } = await db
@@ -721,8 +799,13 @@ export const adminResolveReport = createServerFn({ method: "POST" })
         .eq("id", report.target_id)
         .maybeSingle();
       ownerId = item?.user_id ?? null;
-      if (data.action === "hide")
-        await db.from("quotes").update({ hidden: true }).eq("id", report.target_id);
+      if (data.action === "hide") {
+        const { error } = await db
+          .from("quotes")
+          .update({ hidden: true, paused_hidden: false })
+          .eq("id", report.target_id);
+        if (error) return { ok: false as const, error: error.message };
+      }
       if (data.action === "delete") await db.from("quotes").delete().eq("id", report.target_id);
     }
     if (ownerId && data.action !== "none") {
@@ -1540,7 +1623,10 @@ export const adminSendSystemMessage = createServerFn({ method: "POST" })
         .object({
           recipient_username: z
             .string()
-            .regex(/^@[a-z0-9_]{2,24}$/i, "Use a username beginning with @.")
+            .regex(
+              /^@(?=[a-z0-9_.]{2,24}$)[a-z0-9_]+(?:\.[a-z0-9_]+)*$/i,
+              "Use a username beginning with @.",
+            )
             .optional(),
           broadcast: z.boolean().default(false),
           title: z.string().min(1).max(120),

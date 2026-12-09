@@ -4,18 +4,26 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { effectivePlan } from "@/lib/premium";
 import { getVisibilityContext, isVisibleTarget } from "@/lib/content-visibility.server";
+import { maskHiddenThingCounts } from "@/lib/thing-count-privacy";
 
 export const MAX_SAVED_THINGS = 500;
 
 const ThingIdInput = z.object({ thing_id: z.string().uuid() });
 
 const SAVED_THING_COLUMNS =
-  "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, is_rare_thing, boosted_at, boosted_until, boost_duration_hours, share_palette, share_font, created_at, user_id";
+  "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, boosted_at, boosted_until, boost_duration_hours, share_palette, share_font, created_at, user_id";
 
 type SavedThingRow = {
   id: string;
   user_id: string | null;
   is_anonymous?: boolean | null;
+  hide_likes?: boolean | null;
+  hide_votes?: boolean | null;
+  like_count?: number | null;
+  same_count?: number | null;
+  nah_count?: number | null;
+  total_votes?: number | null;
+  similarity_score?: number | null;
   [key: string]: unknown;
 };
 
@@ -161,16 +169,14 @@ export const getMySavedThings = createServerFn({ method: "GET" })
       visible.map((thing) => {
         const isMine = thing.user_id === context.userId;
         const masked = thing.is_anonymous ? { ...thing, user_id: null } : thing;
-        return [
-          thing.id,
-          {
-            ...masked,
-            is_mine: isMine,
-            author: thing.is_anonymous ? null : (authors.get(thing.user_id as string) ?? null),
-            liked_by_me: likedIds.has(thing.id),
-            like_count: Number(thing.like_count ?? 0),
-          },
-        ] as const;
+        const result = {
+          ...masked,
+          is_mine: isMine,
+          author: thing.is_anonymous ? null : (authors.get(thing.user_id as string) ?? null),
+          liked_by_me: likedIds.has(thing.id),
+          like_count: thing.like_count,
+        };
+        return [thing.id, maskHiddenThingCounts(result)] as const;
       }),
     );
     return {

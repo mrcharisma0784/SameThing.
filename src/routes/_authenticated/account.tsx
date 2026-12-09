@@ -14,9 +14,11 @@ import { SessionSecurity } from "@/components/SessionSecurity";
 import { InterestsSection } from "@/components/InterestsSection";
 import {
   AlertDialog,
+  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
+  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
@@ -29,6 +31,7 @@ import {
   Database,
   Clock3,
   EyeOff,
+  Pause,
   UserRoundX,
 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
@@ -37,6 +40,7 @@ import {
   getMyHiddenContent,
   requestAccountData,
   cancelAccountDeletion,
+  pauseMyProfile,
   withdrawReport,
 } from "@/lib/api/me.functions";
 import { listMyBlockedUsers, unblockUser } from "@/lib/api/social.functions";
@@ -52,6 +56,7 @@ function AccountPage() {
   const { user, profile, signOut, refreshProfile } = useAuth();
   const requestDataFn = useServerFn(requestAccountData);
   const cancelDeletionFn = useServerFn(cancelAccountDeletion);
+  const pauseFn = useServerFn(pauseMyProfile);
   const getRequestsFn = useServerFn(getMyDataRequests);
   const listBlockedFn = useServerFn(listMyBlockedUsers);
   const unblockFn = useServerFn(unblockUser);
@@ -65,6 +70,7 @@ function AccountPage() {
   const [newPass, setNewPass] = useState("");
   const [busy, setBusy] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [pauseOpen, setPauseOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
   const [includeExport, setIncludeExport] = useState(false);
   const [allowMentions, setAllowMentions] = useState<boolean>(
@@ -214,6 +220,25 @@ function AccountPage() {
     }
   };
 
+  const pauseProfile = async () => {
+    setBusy(true);
+    try {
+      const result = await pauseFn();
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success("Profile paused. Sign in again to bring it back.");
+      setPauseOpen(false);
+      await supabase.auth.signOut({ scope: "global" });
+      await navigate({ to: "/" });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not pause your profile.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const cancelScheduledDeletion = async () => {
     setBusy(true);
     const result = await cancelDeletionFn();
@@ -291,6 +316,59 @@ function AccountPage() {
             </button>
           </div>
         </section>
+
+        {/* Pause profile */}
+        {!profile?.deletion_scheduled_for && (
+          <section className="mt-4 rounded-2xl border border-border bg-card p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-background text-muted-foreground">
+                  <Pause className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="text-sm text-foreground">Pause profile</p>
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    Hide everything for now. Sign in again to bring it back.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPauseOpen(true)}
+                disabled={busy}
+                className="shrink-0 rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-accent hover:text-foreground disabled:opacity-50"
+              >
+                Pause
+              </button>
+            </div>
+          </section>
+        )}
+
+        <AlertDialog open={pauseOpen} onOpenChange={setPauseOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Pause your profile?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Your profile, Things, Quotes and comments are hidden from everyone. Nothing is
+                deleted. You will be signed out on all devices, and signing in again turns
+                everything back on.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel className="rounded-full">Not now</AlertDialogCancel>
+              <AlertDialogAction
+                disabled={busy}
+                onClick={(event) => {
+                  event.preventDefault();
+                  void pauseProfile();
+                }}
+                className="rounded-full"
+              >
+                {busy ? "Pausing…" : "Pause profile"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
         {/* Blocked profiles */}
         <section className="mt-4 rounded-2xl border border-border bg-card p-4">
@@ -371,7 +449,7 @@ function AccountPage() {
                   key={`${item.target_type}:${item.target_id}`}
                   className="rounded-xl bg-background p-3"
                 >
-                  <div className="flex items-center justify-between gap-3 text-[10px] uppercase tracking-widest text-muted-foreground">
+                  <div className="flex items-center justify-between gap-3 text-[11px] uppercase tracking-widest text-muted-foreground">
                     <span>{item.target_type === "thing" ? "Thing" : "Quote"}</span>
                     <span>{item.reason}</span>
                   </div>
@@ -544,7 +622,7 @@ function AccountPage() {
               <div className="space-y-2">
                 <Label
                   htmlFor="delete-account-password"
-                  className="text-[10px] uppercase tracking-widest text-muted-foreground"
+                  className="text-[11px] uppercase tracking-widest text-muted-foreground"
                 >
                   Account password
                 </Label>

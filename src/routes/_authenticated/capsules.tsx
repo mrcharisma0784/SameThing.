@@ -180,7 +180,7 @@ function CapsulesPage() {
               Opens {formatOpenDate(openAt)} · {text.length}/600
             </span>
           </div>
-          <p className="mt-2 text-[10px] uppercase tracking-widest text-muted-foreground">
+          <p className="mt-2 text-[11px] uppercase tracking-widest text-muted-foreground">
             {premium
               ? "PremiumThing. · every capsule is free"
               : firstCapsule
@@ -204,7 +204,7 @@ function CapsulesPage() {
                 ? `Save · ${selectedCost} credits`
                 : "Save as Time Capsule"}
           </Button>
-          <p className="mt-3 text-[10px] uppercase tracking-widest text-muted-foreground">
+          <p className="mt-3 text-[11px] uppercase tracking-widest text-muted-foreground">
             Private · only you ever read it
           </p>
         </section>

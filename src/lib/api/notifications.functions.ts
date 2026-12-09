@@ -117,7 +117,7 @@ export const getMyNotifications = createServerFn({ method: "GET" })
       ids.length
         ? supabaseAdmin
             .from("comments")
-            .select("id, thing_id, text, created_at")
+            .select("id, thing_id, text, created_at, user_id")
             .in("thing_id", ids)
             .eq("hidden", false)
             .neq("user_id", userId)
@@ -125,7 +125,13 @@ export const getMyNotifications = createServerFn({ method: "GET" })
             .order("created_at", { ascending: false })
             .limit(100)
         : Promise.resolve({
-            data: [] as Array<{ id: string; thing_id: string; text: string; created_at: string }>,
+            data: [] as Array<{
+              id: string;
+              thing_id: string;
+              text: string;
+              created_at: string;
+              user_id: string | null;
+            }>,
           }),
       ids.length
         ? supabaseAdmin
@@ -142,12 +148,13 @@ export const getMyNotifications = createServerFn({ method: "GET" })
               thing_id: string;
               vote_type: string;
               created_at: string;
+              user_id: string | null;
             }>,
           }),
       ids.length
         ? (supabaseAdmin as any)
             .from("thing_likes")
-            .select("id, thing_id, created_at")
+            .select("id, thing_id, created_at, user_id")
             .in("thing_id", ids)
             .neq("user_id", userId)
             .gte("created_at", cutoff)
@@ -157,7 +164,7 @@ export const getMyNotifications = createServerFn({ method: "GET" })
       quoteIds.length
         ? (supabaseAdmin as any)
             .from("comments")
-            .select("id, quote_id, text, created_at")
+            .select("id, quote_id, text, created_at, user_id")
             .in("quote_id", quoteIds)
             .eq("hidden", false)
             .neq("user_id", userId)
@@ -168,7 +175,7 @@ export const getMyNotifications = createServerFn({ method: "GET" })
       quoteIds.length
         ? (supabaseAdmin as any)
             .from("quote_likes")
-            .select("id, quote_id, created_at")
+            .select("id, quote_id, created_at, user_id")
             .in("quote_id", quoteIds)
             .neq("user_id", userId)
             .gte("created_at", cutoff)
@@ -191,9 +198,51 @@ export const getMyNotifications = createServerFn({ method: "GET" })
         .limit(100),
     ]);
 
+    const mentions =
+      (mentionsRes.data as unknown as Array<{
+        id: string;
+        comment_id: string;
+        thing_id: string;
+        created_at: string;
+      }>) ?? [];
+    const mentionCommentIds = Array.from(new Set(mentions.map((mention) => mention.comment_id)));
+    const mentionThingIds = Array.from(new Set(mentions.map((mention) => mention.thing_id)));
+    const [mentionCommentsRes, mentionThingsRes] = await Promise.all([
+      mentionCommentIds.length
+        ? supabaseAdmin.from("comments").select("id, text, user_id").in("id", mentionCommentIds)
+        : Promise.resolve({
+            data: [] as Array<{ id: string; text: string; user_id: string | null }>,
+          }),
+      mentionThingIds.length
+        ? supabaseAdmin
+            .from("things")
+            .select("id, title")
+            .in("id", mentionThingIds)
+            .is("deleted_at", null)
+        : Promise.resolve({ data: [] as Array<{ id: string; title: string }> }),
+    ]);
+    const mentionCommentById = new Map(
+      (mentionCommentsRes.data ?? []).map((comment) => [comment.id, comment]),
+    );
+    const mentionTitleById = new Map(
+      (mentionThingsRes.data ?? []).map((thing) => [thing.id, thing.title]),
+    );
+    const { getPausedUserIds } = await import("@/lib/account-lifecycle.server");
+    const activityRows = [
+      ...(commentsRes.data ?? []),
+      ...(votesRes.data ?? []),
+      ...(likesRes.data ?? []),
+      ...(quoteCommentsRes.data ?? []),
+      ...(quoteLikesRes.data ?? []),
+      ...(mentionCommentsRes.data ?? []),
+    ] as Array<{ user_id?: string | null }>;
+    const pausedAuthorIds = await getPausedUserIds(
+      activityRows.map((row) => row.user_id).filter((id): id is string => Boolean(id)),
+    );
+
     const items: NotificationItem[] = [];
     for (const c of commentsRes.data ?? []) {
-      if (!c.thing_id) continue;
+      if (!c.thing_id || (c.user_id && pausedAuthorIds.has(c.user_id))) continue;
       items.push({
         id: `c-${c.id}`,
         kind: "comment",
@@ -205,6 +254,7 @@ export const getMyNotifications = createServerFn({ method: "GET" })
       });
     }
     for (const v of votesRes.data ?? []) {
+      if (v.user_id && pausedAuthorIds.has(v.user_id)) continue;
       items.push({
         id: `v-${v.id}`,
         kind: v.vote_type === "same" ? "same" : "nah",
@@ -216,6 +266,7 @@ export const getMyNotifications = createServerFn({ method: "GET" })
     }
 
     for (const like of likesRes.data ?? []) {
+      if (like.user_id && pausedAuthorIds.has(like.user_id)) continue;
       items.push({
         id: `l-${like.id}`,
         kind: "like",
@@ -226,6 +277,7 @@ export const getMyNotifications = createServerFn({ method: "GET" })
       });
     }
     for (const comment of quoteCommentsRes.data ?? []) {
+      if (comment.user_id && pausedAuthorIds.has(comment.user_id)) continue;
       items.push({
         id: `qc-${comment.id}`,
         kind: "quote_comment",
@@ -238,6 +290,7 @@ export const getMyNotifications = createServerFn({ method: "GET" })
       });
     }
     for (const like of quoteLikesRes.data ?? []) {
+      if (like.user_id && pausedAuthorIds.has(like.user_id)) continue;
       items.push({
         id: `ql-${like.id}`,
         kind: "quote_like",
@@ -249,33 +302,18 @@ export const getMyNotifications = createServerFn({ method: "GET" })
       });
     }
 
-    const mentions =
-      (mentionsRes.data as unknown as Array<{
-        id: string;
-        comment_id: string;
-        thing_id: string;
-        created_at: string;
-      }>) ?? [];
-    if (mentions.length) {
-      const cids = mentions.map((m) => m.comment_id);
-      const tids = Array.from(new Set(mentions.map((m) => m.thing_id)));
-      const [ct, tt] = await Promise.all([
-        supabaseAdmin.from("comments").select("id, text").in("id", cids),
-        supabaseAdmin.from("things").select("id, title").in("id", tids).is("deleted_at", null),
-      ]);
-      const cmap = new Map((ct.data ?? []).map((c) => [c.id, c.text]));
-      const tmap = new Map((tt.data ?? []).map((t) => [t.id, t.title]));
-      for (const m of mentions) {
-        items.push({
-          id: `m-${m.id}`,
-          kind: "mention",
-          thing_id: m.thing_id,
-          thing_title: tmap.get(m.thing_id) ?? "a thing",
-          preview: (cmap.get(m.comment_id) ?? "").slice(0, 140),
-          created_at: m.created_at,
-          comment_id: m.comment_id,
-        });
-      }
+    for (const mention of mentions) {
+      const comment = mentionCommentById.get(mention.comment_id);
+      if (!comment || (comment.user_id && pausedAuthorIds.has(comment.user_id))) continue;
+      items.push({
+        id: `m-${mention.id}`,
+        kind: "mention",
+        thing_id: mention.thing_id,
+        thing_title: mentionTitleById.get(mention.thing_id) ?? "a thing",
+        preview: (comment.text ?? "").slice(0, 140),
+        created_at: mention.created_at,
+        comment_id: mention.comment_id,
+      });
     }
 
     const system =

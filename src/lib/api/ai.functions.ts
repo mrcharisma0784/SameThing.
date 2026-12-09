@@ -7,6 +7,7 @@ import {
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { TAGS } from "@/lib/thing-helpers";
 import { effectivePlan } from "@/lib/premium";
+import { extractUsernames } from "@/lib/username";
 
 const Input = z.object({
   text: z.string().min(4).max(1000),
@@ -20,11 +21,19 @@ export const suggestTags = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     // AI tag suggestions are a PremiumThing. feature
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: prof } = await supabaseAdmin
+    const profileResult = (await supabaseAdmin
       .from("profiles")
       .select("plan, premium_until, is_test_user")
       .eq("id", context.userId)
-      .maybeSingle();
+      .maybeSingle()) as unknown as {
+      data: {
+        plan?: string | null;
+        premium_until?: string | null;
+        is_test_user?: boolean | null;
+      } | null;
+      error: unknown;
+    };
+    const { data: prof } = profileResult;
     if (effectivePlan(prof) !== "premium") {
       return { tags: [] as string[], error: "premium" as string | null };
     }
@@ -83,8 +92,7 @@ export const scanContent = createServerFn({ method: "POST" })
     const text = data.text;
     const hits = await scanBannedWords(text);
 
-    const raw = text.match(/@([a-z0-9_]{2,24})/gi) ?? [];
-    const usernames = Array.from(new Set(raw.map((m) => m.slice(1).toLowerCase())));
+    const usernames = extractUsernames(text);
     const blockedMentions: string[] = [];
     if (usernames.length) {
       const { data: users } = await supabaseAdmin

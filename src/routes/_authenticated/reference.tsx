@@ -103,7 +103,7 @@ function ReferencePage() {
               <Users className="h-3.5 w-3.5" /> references
             </div>
             <p className="mt-2 font-serif text-3xl italic text-foreground">{data?.count ?? 0}</p>
-            <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+            <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
               invited thinkers
             </p>
           </div>
@@ -114,7 +114,7 @@ function ReferencePage() {
             <p className="mt-2 font-serif text-3xl italic text-foreground">
               {data?.credits ?? profile?.same_credits ?? 0}
             </p>
-            <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+            <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
               balance to spend
             </p>
           </div>
@@ -146,7 +146,7 @@ function ReferencePage() {
           </div>
         </section>
 
-        <p className="mt-4 text-center text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-4 text-center text-[12px] leading-relaxed text-muted-foreground">
           Same Credits can be spent on Time Capsule and Boost MyThing. Free accounts use 10–60
           credits by duration, including 60 credits for five years; PremiumThing. accounts are
           exempt.

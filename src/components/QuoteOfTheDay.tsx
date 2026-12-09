@@ -440,7 +440,7 @@ export function QuoteOfTheDay() {
       tabIndex={0}
     >
       <div className="flex items-center justify-between gap-3 pr-8">
-        <p className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.2em] text-accent">
+        <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.2em] text-accent">
           <Quote className="h-3 w-3" /> Quote of the Day.
         </p>
       </div>
@@ -567,7 +567,7 @@ export function QuoteOfTheDay() {
                   “{renderSpecialTerms(item.text)}”
                 </p>
                 <div className="mt-3 flex items-center gap-3 text-xs text-muted-foreground">
-                  <span className="mr-auto text-[10px] uppercase tracking-widest text-muted-foreground/75">
+                  <span className="mr-auto text-[11px] uppercase tracking-widest text-muted-foreground/75">
                     {item.created_at ? relativeTime(item.created_at) : "today"}
                   </span>
                   <button
@@ -680,7 +680,7 @@ export function QuoteOfTheDay() {
                       </button>
                     </div>
                     <div className="mt-1 border-t border-border pt-1">
-                      <p className="px-3 py-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
+                      <p className="px-3 py-1.5 text-[11px] uppercase tracking-widest text-muted-foreground">
                         Report
                       </p>
                       {[
@@ -723,10 +723,10 @@ export function QuoteOfTheDay() {
             autoFocus
           />
           <div className="mt-2 flex items-center justify-between gap-3">
-            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+            <span className="text-[11px] uppercase tracking-widest text-muted-foreground">
               {text.length}/220 · one per day
             </span>
-            <span className="text-[10px] text-muted-foreground/70">
+            <span className="text-[11px] text-muted-foreground/70">
               {anonymous ? "anonymous" : "your name"}
             </span>
           </div>
@@ -752,7 +752,7 @@ export function QuoteOfTheDay() {
             <button
               onClick={() => void remove()}
               disabled={saving}
-              className="mt-2 flex items-center gap-1 text-[10px] uppercase tracking-widest text-destructive"
+              className="mt-2 flex items-center gap-1 text-[11px] uppercase tracking-widest text-destructive"
             >
               <Trash2 className="h-3 w-3" /> delete my quote
             </button>

@@ -110,7 +110,7 @@ function LandingMenu({ onClose }: { onClose: () => void }) {
       <div className="landing-menu-panel mx-auto max-h-[calc(100dvh-1.5rem)] max-w-6xl overflow-y-auto overscroll-contain rounded-[2rem] border border-accent/25 bg-card shadow-[0_30px_100px_rgba(0,0,0,0.42)]">
         <div className="flex items-center justify-between border-b border-border/70 px-5 py-4 sm:px-7">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.26em] text-accent">Explore</p>
+            <p className="text-[11px] uppercase tracking-[0.26em] text-accent">Explore</p>
             <p className="mt-1 font-serif text-2xl italic text-foreground">The public side.</p>
           </div>
           <button
@@ -259,24 +259,24 @@ export function PublicLanding() {
       <main className="relative z-10">
         <section className="mx-auto max-w-6xl px-4 pb-8 pt-8 sm:px-6 sm:pb-10 sm:pt-12 lg:px-8 lg:pb-12 lg:pt-16">
           <div className="max-w-4xl">
-            <h1 className="landing-reveal landing-reveal-delay-1 mt-5 max-w-3xl font-serif text-[clamp(3rem,8vw,6.6rem)] leading-[0.86] tracking-[-0.045em] text-foreground">
+            <h1 className="landing-reveal landing-reveal-delay-1 mt-5 max-w-3xl font-serif text-[clamp(2.75rem,7.5vw,5.25rem)] leading-[0.92] tracking-[-0.04em] text-foreground">
               You&apos;re not the
               <span className="block italic text-accent">only one.</span>
             </h1>
-            <p className="landing-reveal landing-reveal-delay-2 mt-5 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base sm:leading-7">
+            <p className="landing-reveal landing-reveal-delay-2 mt-5 max-w-xl text-base leading-7 text-muted-foreground">
               A small place for the thoughts that usually stay in your head. Drop what you notice,
               find what resonates, and leave a little less alone than you arrived.
             </p>
             <div className="landing-reveal landing-reveal-delay-3 mt-6 flex flex-wrap items-center gap-2.5">
               <Link
                 to="/auth"
-                className="pressable inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-xs font-medium text-accent-foreground"
+                className="pressable inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground"
               >
                 Step inside <ArrowRight className="h-4 w-4" />
               </Link>
               <a
                 href="#how-it-works"
-                className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2.5 text-xs text-foreground transition-colors hover:border-accent/50"
+                className="inline-flex items-center gap-2 rounded-full border border-border px-5 py-2.5 text-sm text-foreground transition-colors hover:border-accent/50"
               >
                 See how it works <ArrowDownRight className="h-4 w-4 text-accent" />
               </a>
@@ -284,76 +284,14 @@ export function PublicLanding() {
           </div>
         </section>
 
-        <section className="border-y border-border/60 bg-card/20">
-          <div className="mx-auto grid max-w-6xl gap-7 px-4 py-12 sm:px-6 lg:grid-cols-[0.82fr_1.18fr] lg:items-center lg:px-8 lg:py-16">
-            <div>
-              <p className="flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-accent">
-                <FileCode2 className="h-3.5 w-3.5" /> API & research
-              </p>
-              <h2 className="mt-3 max-w-md font-serif text-3xl leading-tight text-foreground sm:text-4xl">
-                Research API is under development.
-              </h2>
-            </div>
-            <div className="max-w-xl">
-              <p className="text-[13px] leading-6 text-muted-foreground">
-                Access to the Research API page, workspace and related information is temporarily
-                unavailable while development continues.
-              </p>
-              <Link
-                to="/research-api"
-                onClick={(event) => event.preventDefault()}
-                aria-disabled="true"
-                tabIndex={-1}
-                className="mt-5 inline-flex cursor-not-allowed items-center gap-2 rounded-full border border-accent/35 px-4 py-2.5 text-xs text-muted-foreground opacity-60"
-              >
-                Under development <ArrowRight className="h-3.5 w-3.5 text-accent" />
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {[
-          {
-            label: "Credit",
-            title: "A little balance for the things worth keeping.",
-            description:
-              "Same Credits reward selected ways of taking part and open a few quieter paths inside the room.",
-          },
-          {
-            label: "Test User",
-            title: "Help shape what comes next.",
-            description:
-              "Test User access is currently being prepared for small, thoughtful product trials and feedback.",
-          },
-        ].map((item) => (
-          <section key={item.label} className="border-y border-border/60 bg-card/20">
-            <div className="mx-auto grid max-w-6xl gap-7 px-4 py-12 sm:px-6 lg:grid-cols-[0.82fr_1.18fr] lg:items-center lg:px-8 lg:py-16">
-              <div>
-                <p className="flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-accent">
-                  <FileCode2 className="h-3.5 w-3.5" /> {item.label}
-                </p>
-                <h2 className="mt-3 max-w-md font-serif text-3xl leading-tight text-foreground sm:text-4xl">
-                  {item.title}
-                </h2>
-              </div>
-              <div className="max-w-xl">
-                <p className="text-[13px] leading-6 text-muted-foreground">{item.description}</p>
-                <span className="mt-5 inline-flex cursor-not-allowed items-center gap-2 rounded-full border border-accent/35 px-4 py-2.5 text-xs text-muted-foreground opacity-60">
-                  Under development <ArrowRight className="h-3.5 w-3.5 text-accent" />
-                </span>
-              </div>
-            </div>
-          </section>
-        ))}
-
         <section id="how-it-works" className="border-y border-border/60 bg-card/20">
           <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:px-8 lg:py-20">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.22em] text-accent">The quiet loop</p>
-              <h2 className="mt-3 max-w-md font-serif text-3xl leading-tight text-foreground sm:text-4xl">
+              <p className="text-[11px] uppercase tracking-[0.2em] text-accent">The quiet loop</p>
+              <h2 className="mt-3 max-w-md font-serif text-2xl leading-tight text-foreground sm:text-3xl">
                 Notice. Drop. Recognise.
               </h2>
-              <p className="mt-4 max-w-sm text-[13px] leading-5 text-muted-foreground">
+              <p className="mt-4 max-w-sm text-sm leading-5 text-muted-foreground">
                 Write a short Thing, see Same or Nah responses, and join the conversation when you
                 choose.
               </p>
@@ -375,9 +313,7 @@ export function PublicLanding() {
                   <span className="font-serif text-xl italic text-accent/75">{number}</span>
                   <div className="min-w-0">
                     <h3 className="text-base text-foreground sm:text-[17px]">{title}</h3>
-                    <p className="mt-1 text-[13px] leading-5 text-muted-foreground">
-                      {description}
-                    </p>
+                    <p className="mt-1 text-sm leading-5 text-muted-foreground">{description}</p>
                   </div>
                 </div>
               ))}
@@ -388,8 +324,8 @@ export function PublicLanding() {
         <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
           <div className="grid gap-4 lg:grid-cols-[0.72fr_1.28fr] lg:items-end">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.22em] text-accent">Thoughts</p>
-              <h2 className="mt-3 font-serif text-3xl leading-tight text-foreground sm:text-4xl">
+              <p className="text-[11px] uppercase tracking-[0.2em] text-accent">Thoughts</p>
+              <h2 className="mt-3 font-serif text-2xl leading-tight text-foreground sm:text-3xl">
                 Some thoughts arrive quietly.
               </h2>
             </div>
@@ -416,27 +352,44 @@ export function PublicLanding() {
           </div>
         </section>
 
+        <section className="mx-auto max-w-6xl px-4 pb-14 sm:px-6 lg:px-8 lg:pb-20">
+          <p className="text-[11px] uppercase tracking-[0.2em] text-accent">On the way</p>
+          <div className="mt-4 divide-y divide-border/60 border-y border-border/60">
+            {[
+              ["Research API", "Page, workspace and endpoints are temporarily unavailable."],
+              ["Same Credits", "A little balance for the ways of taking part worth keeping."],
+              ["Test User", "Small, thoughtful product trials and feedback."],
+            ].map(([title, description]) => (
+              <div key={title} className="flex items-start justify-between gap-4 py-4">
+                <div className="min-w-0">
+                  <h3 className="text-base text-foreground">{title}</h3>
+                  <p className="mt-0.5 text-sm leading-6 text-muted-foreground">{description}</p>
+                </div>
+                <span className="mt-1 shrink-0 rounded-full border border-border px-2.5 py-1 text-[11px] uppercase tracking-widest text-muted-foreground">
+                  In development
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+
         <section className="mx-auto max-w-6xl px-4 pb-18 sm:px-6 lg:px-8 lg:pb-24">
-          <div className="landing-cta relative overflow-hidden rounded-[2rem] border border-accent/30 bg-accent/8 px-5 py-8 sm:px-8 lg:px-12 lg:py-10">
-            <div
-              className="landing-cta-glow absolute -right-16 -top-20 h-72 w-72 rounded-full border border-accent/15"
-              aria-hidden="true"
-            />
+          <div className="landing-cta relative overflow-hidden rounded-3xl border border-accent/30 bg-accent/8 px-5 py-8 sm:px-8 lg:px-12 lg:py-10">
             <div className="relative max-w-2xl">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-accent">
+              <p className="text-[11px] uppercase tracking-[0.2em] text-accent">
                 There is room for one more.
               </p>
-              <h2 className="mt-3 font-serif text-3xl leading-tight text-foreground sm:text-5xl">
+              <h2 className="mt-3 font-serif text-3xl leading-tight text-foreground sm:text-4xl">
                 Bring one small truth.
               </h2>
-              <p className="mt-3 max-w-lg text-[13px] leading-5 text-muted-foreground sm:text-sm">
+              <p className="mt-3 max-w-lg text-sm leading-5 text-muted-foreground sm:text-sm">
                 Join the space, write at your own pace and find out who else has been carrying the
                 same thought.
               </p>
               <Link
                 to="/auth"
                 search={{ mode: "signup" }}
-                className="pressable mt-5 inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-xs font-medium text-accent-foreground"
+                className="pressable mt-5 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground"
               >
                 Create your space <ArrowRight className="h-4 w-4" />
               </Link>
@@ -451,12 +404,12 @@ export function PublicLanding() {
             <Link to="/" aria-label="SameThing home" className="inline-flex items-center">
               <LandingBrand size="md" />
             </Link>
-            <p className="mt-3 max-w-xs text-[13px] leading-5 text-muted-foreground">
+            <p className="mt-3 max-w-xs text-sm leading-5 text-muted-foreground">
               “A quieter social space for the things that make us feel less alone.”
             </p>
           </div>
           <div>
-            <p className="text-[10px] uppercase tracking-[0.22em] text-accent">Explore</p>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-accent">Explore</p>
             <div className="mt-4 grid gap-2 text-sm text-muted-foreground">
               <Link to="/documentation" className="w-fit hover:text-foreground">
                 Documentation
@@ -473,7 +426,7 @@ export function PublicLanding() {
             </div>
           </div>
           <div>
-            <p className="text-[10px] uppercase tracking-[0.22em] text-accent">Elsewhere</p>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-accent">Elsewhere</p>
             <div className="mt-4 grid gap-2 text-sm text-muted-foreground">
               <a href="mailto:samething@bot.cue.im" className="w-fit hover:text-foreground">
                 Contact
@@ -484,7 +437,7 @@ export function PublicLanding() {
         <div className="mx-auto max-w-6xl border-t border-border/60 px-4 py-4 sm:px-6 lg:px-8">
           <LegalLinks />
         </div>
-        <div className="mx-auto flex max-w-6xl flex-row items-center justify-between gap-2 border-t border-border/60 px-4 py-4 text-[9px] uppercase tracking-[0.15em] text-muted-foreground sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-6xl flex-row items-center justify-between gap-2 border-t border-border/60 px-4 py-4 text-[10px] uppercase tracking-[0.15em] text-muted-foreground sm:px-6 lg:px-8">
           <span className="whitespace-nowrap">© {new Date().getFullYear()} SameThing.</span>
           <span className="whitespace-nowrap">for the in-between</span>
         </div>

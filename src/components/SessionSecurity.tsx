@@ -162,7 +162,7 @@ export function SessionSecurity({ isEmailAuth }: { isEmailAuth: boolean }) {
                     <p className="truncate text-sm text-foreground">
                       {agent.label}
                       {session.is_current ? (
-                        <span className="ml-2 rounded-full border border-accent/50 px-2 py-0.5 text-[10px] uppercase tracking-widest text-accent">
+                        <span className="ml-2 rounded-full border border-accent/50 px-2 py-0.5 text-[11px] uppercase tracking-widest text-accent">
                           This device
                         </span>
                       ) : null}

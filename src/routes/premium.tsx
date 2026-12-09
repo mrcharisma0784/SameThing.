@@ -121,11 +121,11 @@ function PremiumPage() {
         ))}
       </section>
 
-      <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-[11px] text-muted-foreground">
+      <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-[12px] text-muted-foreground">
         <Lock className="h-3 w-3" /> Card payments are being connected. Nothing is charged yet.
       </p>
 
-      <p className="mt-6 text-center text-[10px] uppercase tracking-widest text-muted-foreground">
+      <p className="mt-6 text-center text-[11px] uppercase tracking-widest text-muted-foreground">
         <Link to="/terms" className="hover:text-foreground">
           Terms
         </Link>{" "}

@@ -44,7 +44,7 @@ function TermsPage() {
         Last updated: October 2026
       </p>
 
-      <article className="prose prose-invert mt-6 max-w-none text-sm leading-relaxed text-foreground">
+      <article className="mt-6 space-y-6 text-sm leading-relaxed text-foreground">
         <Notice>
           These Terms of Service explain how SameThing. works and what is expected from everyone who
           uses it. The service operator&apos;s legal name, registered address and governing-law
@@ -52,7 +52,7 @@ function TermsPage() {
         </Notice>
 
         <Section title="1. About SameThing.">
-          <p>
+          <p className="text-muted-foreground">
             SameThing. is a social service for sharing short observations, feelings and ideas called
             “Things”, publishing a daily quote, and responding with Same or Nah. These Terms govern
             access to the website, installable web app, profiles, feed, notifications, comments,
@@ -61,7 +61,7 @@ function TermsPage() {
         </Section>
 
         <Section title="2. Acceptance and eligibility">
-          <p>
+          <p className="text-muted-foreground">
             By creating an account, signing in, or using a public part of the service, you agree to
             these Terms and the Privacy Policy. The general minimum age is 15. A person under 15 may
             use SameThing. only after verified authorisation from a parent or guardian. That
@@ -72,7 +72,7 @@ function TermsPage() {
             applicable Member State threshold varies from 13 to 16. It is not a general EU “digital
             age” rule.
           </p>
-          <p>
+          <p className="text-muted-foreground">
             If you use SameThing. for an organisation, you confirm that you are authorised to accept
             these Terms on its behalf. You may not use the service where doing so would violate
             applicable law or a binding restriction that applies to you.
@@ -80,14 +80,14 @@ function TermsPage() {
         </Section>
 
         <Section title="3. Accounts and security">
-          <p>
+          <p className="text-muted-foreground">
             You are responsible for the accuracy of the information you provide, the security of
             your sign-in method, and activity carried out through your account. Keep your
             credentials private and contact us promptly if you believe an account has been accessed
             without permission. Usernames must not impersonate another person, organisation or
             SameThing. staff member.
           </p>
-          <p>
+          <p className="text-muted-foreground">
             We may limit, suspend or close accounts that breach these Terms, create a safety risk,
             evade a prior restriction, or are used for fraud, spam or abuse. We may retain limited
             records where necessary for safety, legal claims, fraud prevention or compliance.
@@ -95,7 +95,7 @@ function TermsPage() {
         </Section>
 
         <Section title="4. Things, quotes and comments">
-          <p>
+          <p className="text-muted-foreground">
             You keep ownership of content you create. By posting, you grant SameThing. a
             non-exclusive, worldwide, royalty-free licence to host, reproduce, format, display and
             distribute that content within the service, including feed cards, search results,
@@ -103,7 +103,7 @@ function TermsPage() {
             deleted, except where retention is necessary for backups, safety, legal obligations or
             an already-created lawful share by another person.
           </p>
-          <p>
+          <p className="text-muted-foreground">
             You may publish anonymously where the feature is offered. Anonymous display hides your
             profile from ordinary readers, but the account relationship remains available to
             SameThing. for moderation, abuse prevention, legal compliance and account safety.
@@ -112,8 +112,8 @@ function TermsPage() {
         </Section>
 
         <Section title="5. Acceptable use">
-          <p>You must not use SameThing. to:</p>
-          <ul>
+          <p className="text-muted-foreground">You must not use SameThing. to:</p>
+          <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
             <li>threaten, harass, stalk, shame, dox or target a person or protected group;</li>
             <li>
               publish hate speech, credible threats, sexual exploitation, non-consensual intimate
@@ -139,14 +139,14 @@ function TermsPage() {
         </Section>
 
         <Section title="6. Moderation, reports and record status">
-          <p>
+          <p className="text-muted-foreground">
             SameThing. may use automated filters, human review and user reports to identify harmful
             or unlawful content. Content may be hidden, limited, removed or preserved for review.
             Warnings, temporary mutes and suspension status are risk-based actions; they are not a
             statement that every report is proven. The Record Status area may show Clear, Warning,
             Watch or Suspended according to the account&apos;s current moderation state.
           </p>
-          <p>
+          <p className="text-muted-foreground">
             You can report a Thing or comment through the in-app report flow. False, abusive or
             retaliatory reporting is not permitted. If you believe an action was mistaken, use the
             support contact shown in the app and include enough information for us to review it.
@@ -154,7 +154,7 @@ function TermsPage() {
         </Section>
 
         <Section title="7. AI features and content review">
-          <p>
+          <p className="text-muted-foreground">
             SameThing. currently uses Cloudflare Workers AI for two Thing-related tasks. For Premium
             users, tag suggestions are generated automatically while they type, but applying a
             suggestion is optional. After a Thing is published, its text is sent for a safety
@@ -165,7 +165,7 @@ function TermsPage() {
             advice. We do not currently offer an AI writing or rewriting feature through the
             product.
           </p>
-          <p>
+          <p className="text-muted-foreground">
             These AI features process the text you enter, which may contain personal or sensitive
             details. The tag suggestion request also includes the permitted tag choices. We do not
             intentionally include your account email or user ID in the model prompt. See the Privacy
@@ -174,14 +174,14 @@ function TermsPage() {
         </Section>
 
         <Section title="8. Achievements, Same Credits and future features">
-          <p>
+          <p className="text-muted-foreground">
             SameThing. may offer non-cash Same Credits for eligible achievements, referrals or other
             in-app events. Credits have no cash value, cannot be sold or transferred, and may be
             corrected, withheld or removed when an event is duplicated, reversed, fraudulent or
             caused by abuse. An achievement can be completed without being claimed; rewards are
             issued only through the in-app claim flow and are subject to the displayed rules.
           </p>
-          <p>
+          <p className="text-muted-foreground">
             The Research API and API Dashboard are under development and temporarily unavailable.
             New applications cannot be submitted, existing workspace tools cannot be accessed, and
             API requests are not served while this pause is in effect. If the service becomes
@@ -190,7 +190,7 @@ function TermsPage() {
         </Section>
 
         <Section title="9. Same, Nah, likes and similarity">
-          <p>
+          <p className="text-muted-foreground">
             Votes, likes and similarity indicators are community signals, not guarantees of truth,
             popularity or identity. You may submit one current vote per Thing where voting is
             available. We may rate-limit, remove or invalidate activity that is abusive or
@@ -199,7 +199,7 @@ function TermsPage() {
         </Section>
 
         <Section title="10. Following, notifications and blocking">
-          <p>
+          <p className="text-muted-foreground">
             You may keep an eye on another public profile, receive notifications when that person
             publishes a new non-anonymous Thing or quote, and turn those notifications off in
             Settings. You may block an account through its profile menu. Blocking hides that
@@ -208,7 +208,7 @@ function TermsPage() {
             own feed, search and detail views while the report is retained for review; it is not a
             guarantee that a copy already shared outside the service can be removed.
           </p>
-          <p>
+          <p className="text-muted-foreground">
             If you explicitly enable Web App notifications, a newly fetched Inbox item may also
             appear as a browser notification or an installed PWA notification. Browser permission is
             optional, controlled by the browser and revocable from browser settings. The current
@@ -219,7 +219,7 @@ function TermsPage() {
         </Section>
 
         <Section title="11. Share cards and external platforms">
-          <p>
+          <p className="text-muted-foreground">
             SameThing. may generate a MyThing. or MyQuote. share card containing a Thing or Quote,
             author display where permitted, attribution and a link. For your own public content the
             card identifies your content as yours; another person’s public content keeps that
@@ -232,21 +232,21 @@ function TermsPage() {
         </Section>
 
         <Section title="12. PremiumThing., boosts and payments">
-          <p>
+          <p className="text-muted-foreground">
             PremiumThing. and Boost/Highlight features may be offered as paid features in the
             future. At the current stage, payment collection and subscription activation are
             disabled. No card is charged by using a disabled payment control. When billing launches,
             the purchase screen will show the applicable price, billing period, renewal,
             cancellation, taxes, refund rules and payment processor before confirmation.
           </p>
-          <p>
+          <p className="text-muted-foreground">
             PremiumThing. currently includes the Premium app themes, icon and share-card catalogue,
             AI tag suggestions, larger custom-tag room, Credit-free supported Boost and Time Capsule
             paths, free saved share-card theme changes and a monthly Same Credit allowance. The
             Research API is under development and temporarily unavailable. The exact active features
             and price shown in the product control the applicable plan at the time.
           </p>
-          <p>
+          <p className="text-muted-foreground">
             Same Credits are an internal, non-cash feature balance. Free accounts may spend them on
             eligible product paths, non-Premium share-card changes and Feed filter pill edits. The
             five-year Time Capsule option uses 60 Same Credits. The Credit screen may show purchase
@@ -255,7 +255,7 @@ function TermsPage() {
             payment is confirmed. Research API and API Credit features are currently unavailable
             while that service is under development.
           </p>
-          <p>
+          <p className="text-muted-foreground">
             Card details must be entered through the payment processor&apos;s secure, tokenised
             interface. SameThing. does not need and must not store your full card number, security
             code or magnetic-stripe data.
@@ -263,7 +263,7 @@ function TermsPage() {
         </Section>
 
         <Section title="13. Intellectual property and feedback">
-          <p>
+          <p className="text-muted-foreground">
             The SameThing. name, interface, visual system, software and service marks belong to
             their respective owners. Except for content you own or are licensed to use, you may not
             copy, reverse engineer, sell, frame or commercially exploit the service without
@@ -273,7 +273,7 @@ function TermsPage() {
         </Section>
 
         <Section title="14. Privacy and data requests">
-          <p>
+          <p className="text-muted-foreground">
             Our Privacy Policy explains what data is collected, why it is used, where it may be
             processed, how long it is retained and how to exercise applicable rights. You can
             control several notification and visibility settings in the app. Requests about access,
@@ -282,7 +282,7 @@ function TermsPage() {
         </Section>
 
         <Section title="15. Availability and third-party services">
-          <p>
+          <p className="text-muted-foreground">
             We aim to keep SameThing. useful and available, but the service may change, be
             interrupted, or be affected by maintenance, security incidents, internet failures and
             third-party providers. Sign-in, hosting, analytics, AI and payment services may have
@@ -292,7 +292,7 @@ function TermsPage() {
         </Section>
 
         <Section title="16. Disclaimers and limitation">
-          <p>
+          <p className="text-muted-foreground">
             To the extent permitted by law, SameThing. is provided on an “as is” and “as available”
             basis. We do not promise that every post is accurate, safe, lawful or suitable for you,
             or that automated moderation will detect every violation. Nothing in these Terms limits
@@ -301,7 +301,7 @@ function TermsPage() {
         </Section>
 
         <Section title="17. Maintenance">
-          <p>
+          <p className="text-muted-foreground">
             We may temporarily make the service or a feature unavailable for maintenance, safety
             work or incident recovery. The affected page may show a notice while authorised
             operators address the issue. A maintenance pause does not delete content or change
@@ -310,7 +310,7 @@ function TermsPage() {
         </Section>
 
         <Section title="18. Changes and termination">
-          <p>
+          <p className="text-muted-foreground">
             We may update these Terms when the service, law or safety practices change. Material
             changes will be made available in the app or through a reasonable notice. If you
             continue using SameThing. after the effective date, the updated Terms apply. You may
@@ -320,7 +320,7 @@ function TermsPage() {
         </Section>
 
         <Section title="19. Contact">
-          <p>
+          <p className="text-muted-foreground">
             For safety reports and account support, use the in-app support flow. For privacy
             requests, contact privacy@samething.app. For general service questions, contact
             hello@samething.app. Please do not send card numbers, passwords or security codes by
@@ -330,7 +330,7 @@ function TermsPage() {
       </article>
 
       {!minimal && (
-        <p className="mt-10 text-center text-[10px] uppercase tracking-widest text-muted-foreground">
+        <p className="mt-10 text-center text-[11px] uppercase tracking-widest text-muted-foreground">
           <Link to="/privacy" className="hover:text-foreground">
             Privacy
           </Link>
@@ -355,8 +355,8 @@ function LegalLayout({ children }: { children: React.ReactNode }) {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mt-6 space-y-2">
-      <h2 className="font-serif text-xl">{title}</h2>
+    <section className="space-y-2">
+      <h2 className="font-serif text-xl text-foreground">{title}</h2>
       {children}
     </section>
   );

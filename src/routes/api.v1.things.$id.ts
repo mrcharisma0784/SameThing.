@@ -14,12 +14,12 @@ function projectThing(row: Record<string, unknown>) {
     tags: row.tags,
     anonymous: Boolean(row.is_anonymous),
     signals: {
-      same: Number(row.same_count ?? 0),
-      nah: Number(row.nah_count ?? 0),
-      votes: Number(row.total_votes ?? 0),
-      similarity_percent: Number(row.similarity_score ?? 0),
+      same: row.hide_votes ? null : Number(row.same_count ?? 0),
+      nah: row.hide_votes ? null : Number(row.nah_count ?? 0),
+      votes: row.hide_votes ? null : Number(row.total_votes ?? 0),
+      similarity_percent: row.hide_votes ? null : Number(row.similarity_score ?? 0),
       comments: Number(row.comment_count ?? 0),
-      likes: Number(row.like_count ?? 0),
+      likes: row.hide_likes ? null : Number(row.like_count ?? 0),
       rare: Boolean(row.is_rare_thing),
     },
     created_at: row.created_at,
@@ -48,7 +48,7 @@ export const Route = createFileRoute("/api/v1/things/$id")({
           const { data, error } = await (supabaseAdmin as any)
             .from("things")
             .select(
-              "id, title, simplified_text, language, tags, is_anonymous, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, is_rare_thing, created_at",
+              "id, user_id, title, simplified_text, language, tags, is_anonymous, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, created_at",
             )
             .eq("id", params.id)
             .eq("hidden", false)
@@ -62,6 +62,13 @@ export const Route = createFileRoute("/api/v1/things/$id")({
             };
           }
           if (!data) {
+            return {
+              response: apiError(404, "not_found", "The Thing was not found.", requestId),
+              rowsReturned: 0,
+            };
+          }
+          const { getPausedUserIds } = await import("@/lib/account-lifecycle.server");
+          if (data.user_id && (await getPausedUserIds([data.user_id])).has(data.user_id)) {
             return {
               response: apiError(404, "not_found", "The Thing was not found.", requestId),
               rowsReturned: 0,

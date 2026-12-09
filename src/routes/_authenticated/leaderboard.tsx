@@ -88,7 +88,7 @@ function LeaderboardPage() {
           <div className="pointer-events-none absolute -right-8 -top-12 h-40 w-40 rounded-full border border-accent/10" />
           <div className="relative flex items-start justify-between gap-4">
             <div className="max-w-xl">
-              <p className="mb-2 flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-accent">
+              <p className="mb-2 flex items-center gap-2 text-[11px] uppercase tracking-[0.22em] text-accent">
                 <Sparkles className="h-3.5 w-3.5" strokeWidth={1.7} /> three leagues
               </p>
               <h1 className="brand-mark text-4xl text-foreground sm:text-5xl">
@@ -103,7 +103,7 @@ function LeaderboardPage() {
               <Crown className="h-6 w-6" strokeWidth={1.5} />
             </span>
           </div>
-          <div className="relative mt-6 flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+          <div className="relative mt-6 flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
             <span className="rounded-full border border-border bg-background/60 px-3 py-1.5">
               {data?.weekLabel ? `This week · ${data.weekLabel}` : "This week"}
             </span>
@@ -115,7 +115,7 @@ function LeaderboardPage() {
             <div className="relative mt-5 rounded-2xl border border-accent/20 bg-background/45 p-3.5">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-[10px] uppercase tracking-[0.18em] text-accent">
+                  <p className="text-[11px] uppercase tracking-[0.18em] text-accent">
                     {data.season.label} · your league
                   </p>
                   <p className="mt-1 font-serif text-xl italic text-foreground">
@@ -137,7 +137,7 @@ function LeaderboardPage() {
                   style={{ width: `${data.season.current.progress}%` }}
                 />
               </div>
-              <p className="mt-2 text-[10px] leading-4 text-muted-foreground">
+              <p className="mt-2 text-[11px] leading-4 text-muted-foreground">
                 Annual progress. The next season begins at year end.
               </p>
             </div>
@@ -197,7 +197,7 @@ function LeaderboardPage() {
           ))}
         </div>
 
-        <p className="mt-6 text-center text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-6 text-center text-[12px] leading-relaxed text-muted-foreground">
           Rankings reset every Monday at 00:00 UTC. Scores reflect this week’s public activity, not
           lifetime noise.
         </p>
@@ -220,7 +220,7 @@ function LeagueCard({ league, index }: { league: LeaderboardLeague; index: numbe
               <AccentIcon className="h-5 w-5" strokeWidth={1.6} />
             </span>
             <div className="min-w-0">
-              <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+              <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
                 {categoryCopy[league.category]} · this week
               </p>
               <h2 className="mt-1 truncate font-serif text-2xl italic text-foreground">
@@ -228,7 +228,7 @@ function LeagueCard({ league, index }: { league: LeaderboardLeague; index: numbe
               </h2>
             </div>
           </div>
-          <span className="shrink-0 rounded-full border border-border bg-background/50 px-2.5 py-1 text-[10px] uppercase tracking-widest text-muted-foreground">
+          <span className="shrink-0 rounded-full border border-border bg-background/50 px-2.5 py-1 text-[11px] uppercase tracking-widest text-muted-foreground">
             {league.metric}
           </span>
         </div>
@@ -288,7 +288,7 @@ function LeaderboardRow({ entry }: { entry: LeaderboardEntry }) {
 
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm text-foreground">{entry.label}</span>
-        <span className="mt-0.5 flex items-center gap-1.5 truncate text-[10px] text-muted-foreground">
+        <span className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-muted-foreground">
           {entry.secondary}
         </span>
       </span>
@@ -296,7 +296,7 @@ function LeaderboardRow({ entry }: { entry: LeaderboardEntry }) {
         <span className="text-right">
           <span className="block text-xs font-medium text-accent">{entry.scoreLabel}</span>
           {entry.category === "thing" && entry.rank === 1 ? (
-            <span className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-muted-foreground">
+            <span className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-muted-foreground">
               <Sparkles className="h-3 w-3" /> top signal
             </span>
           ) : null}

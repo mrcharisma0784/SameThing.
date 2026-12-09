@@ -714,7 +714,7 @@ function DocumentationPage() {
             </span>
             <Brand size="sm" showMark={false} />
           </Link>
-          <div className="hidden items-center gap-3 text-[10px] uppercase tracking-[0.18em] text-muted-foreground sm:flex">
+          <div className="hidden items-center gap-3 text-[11px] uppercase tracking-[0.18em] text-muted-foreground sm:flex">
             <span>Documentation</span>
             <span className="text-accent">/</span>
             <span>{ALL_DOC_PAGES.length} pages</span>
@@ -730,7 +730,7 @@ function DocumentationPage() {
         </div>
       </header>
 
-      <p className="mx-auto max-w-[90rem] px-4 pt-3 text-center text-[10px] leading-4 text-muted-foreground sm:px-6 lg:hidden">
+      <p className="mx-auto max-w-[90rem] px-4 pt-3 text-center text-[11px] leading-4 text-muted-foreground sm:px-6 lg:hidden">
         Browser edge-swipe can act as Back. Install the app for a stable side menu.
       </p>
 
@@ -771,7 +771,7 @@ function DocumentationPage() {
                       onClick={() =>
                         setExpandedGroups((current) => ({ ...current, [group.id]: !expanded }))
                       }
-                      className="flex w-full items-center justify-between px-2 text-left text-[10px] uppercase tracking-[0.2em] text-accent"
+                      className="flex w-full items-center justify-between px-2 text-left text-[11px] uppercase tracking-[0.2em] text-accent"
                       aria-expanded={expanded}
                     >
                       {group.label}
@@ -833,7 +833,7 @@ function DocumentationPage() {
 
         <main className="min-w-0">
           <div className="mx-auto max-w-4xl px-5 py-10 sm:px-8 sm:py-14 lg:px-14 lg:py-16">
-            <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-accent">
+            <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-accent">
               <BookOpen className="h-3.5 w-3.5" /> {activePage.eyebrow}
             </div>
             <h1 className="mt-4 max-w-3xl font-serif text-4xl leading-[0.98] tracking-[-0.035em] text-foreground sm:text-6xl">
@@ -881,7 +881,7 @@ function DocumentationPage() {
                   onClick={() => selectPage(previousPage.id)}
                   className="group rounded-2xl border border-border bg-card/40 p-4 text-left hover:border-accent/40"
                 >
-                  <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                  <span className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
                     previous
                   </span>
                   <span className="mt-2 flex items-center gap-2 text-sm text-foreground">
@@ -898,7 +898,7 @@ function DocumentationPage() {
                   onClick={() => selectPage(nextPage.id)}
                   className="group rounded-2xl border border-border bg-card/40 p-4 text-left hover:border-accent/40 sm:text-right"
                 >
-                  <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                  <span className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
                     next
                   </span>
                   <span className="mt-2 flex items-center justify-start gap-2 text-sm text-foreground sm:justify-end">

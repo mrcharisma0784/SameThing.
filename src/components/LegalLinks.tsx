@@ -11,7 +11,7 @@ export function LegalLinks({ className }: { className?: string }) {
     <nav
       aria-label="Legal"
       className={cn(
-        "flex w-full items-center justify-center gap-6 text-[10px] uppercase tracking-[0.18em] text-muted-foreground",
+        "flex w-full items-center justify-center gap-6 text-[11px] uppercase tracking-[0.18em] text-muted-foreground",
         className,
       )}
     >

@@ -14,6 +14,7 @@ import {
   adminListUsers,
   adminUserDetail,
   adminBanUser,
+  adminSuspendUser,
   adminSetPremiumAccess,
   adminWarnUser,
   adminListThings,
@@ -290,7 +291,7 @@ function LoginScreen({ onOk }: { onOk: () => void }) {
           </span>
           <div>
             <p className="font-serif text-xl italic text-foreground">SameThing.</p>
-            <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+            <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
               private control room
             </p>
           </div>
@@ -442,12 +443,12 @@ function AdminAccessPanel() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm text-foreground">@{member.username}</span>
                 <span
-                  className={`rounded-full px-2 py-1 text-[10px] uppercase tracking-widest ${member.active ? "bg-accent/10 text-accent" : "bg-muted text-muted-foreground"}`}
+                  className={`rounded-full px-2 py-1 text-[11px] uppercase tracking-widest ${member.active ? "bg-accent/10 text-accent" : "bg-muted text-muted-foreground"}`}
                 >
                   {member.active ? "active" : "inactive"}
                 </span>
               </div>
-              <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
+              <p className="mt-2 text-[12px] leading-5 text-muted-foreground">
                 {member.permissions.join(" · ")}
               </p>
             </div>
@@ -537,18 +538,18 @@ function AdminLogsPanel() {
               <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
                 <span>{item.action}</span>
               </div>
-              <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+              <span className="text-[11px] uppercase tracking-widest text-muted-foreground">
                 {new Date(item.created_at).toLocaleString("en-US")}
               </span>
             </div>
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-[12px] text-muted-foreground">
               {item.actor_mode} · {item.permission ?? "no permission label"}
               {item.target_type
                 ? ` · ${item.target_type}${item.target_id ? `:${item.target_id}` : ""}`
                 : ""}
             </p>
             {Object.keys(item.metadata ?? {}).length > 0 && (
-              <p className="mt-2 break-words font-mono text-[10px] text-muted-foreground/80">
+              <p className="mt-2 break-words font-mono text-[11px] text-muted-foreground/80">
                 {JSON.stringify(item.metadata)}
               </p>
             )}
@@ -651,7 +652,7 @@ function UsersPanel() {
         </div>
         <div className="overflow-x-auto">
           <div className="min-w-[520px] text-sm">
-            <div className="grid grid-cols-[minmax(0,1fr)_110px_76px_76px] items-center gap-4 border-b border-border px-3 py-2 text-[10px] uppercase tracking-widest text-muted-foreground">
+            <div className="grid grid-cols-[minmax(0,1fr)_110px_76px_76px] items-center gap-4 border-b border-border px-3 py-2 text-[11px] uppercase tracking-widest text-muted-foreground">
               <span>User</span>
               <span>Plan</span>
               <span className="text-right">Warn</span>
@@ -703,6 +704,7 @@ function UsersPanel() {
 function UserDetail({ id, onClose }: { id: string; onClose: () => void }) {
   const fn = useServerFn(adminUserDetail);
   const banFn = useServerFn(adminBanUser);
+  const suspendFn = useServerFn(adminSuspendUser);
   const premiumFn = useServerFn(adminSetPremiumAccess);
 
   const warnFn = useServerFn(adminWarnUser);
@@ -719,6 +721,11 @@ function UserDetail({ id, onClose }: { id: string; onClose: () => void }) {
   const [banPanelOpen, setBanPanelOpen] = useState(false);
   const [banReason, setBanReason] = useState("");
   const [banBusy, setBanBusy] = useState(false);
+  const [suspendPanelOpen, setSuspendPanelOpen] = useState(false);
+  const [suspendDays, setSuspendDays] = useState<1 | 3 | 7 | 14 | 30>(7);
+  const [customSuspendDays, setCustomSuspendDays] = useState("");
+  const [suspendReason, setSuspendReason] = useState("");
+  const [suspendBusy, setSuspendBusy] = useState(false);
   const load = () => fn({ data: { id } }).then(setD);
   useEffect(() => {
     load(); /* eslint-disable-next-line */
@@ -732,6 +739,42 @@ function UserDetail({ id, onClose }: { id: string; onClose: () => void }) {
     ? Number.parseInt(customPremiumDays, 10)
     : premiumSelection;
   const isBanned = !!p?.banned_at;
+  const suspendedUntil = typeof p?.suspended_until === "string" ? p.suspended_until : null;
+  const isSuspended = !!suspendedUntil && new Date(suspendedUntil).getTime() > Date.now();
+  const selectedSuspendDays = customSuspendDays
+    ? Number.parseInt(customSuspendDays, 10)
+    : suspendDays;
+  const submitSuspend = async () => {
+    if (!(selectedSuspendDays >= 1 && selectedSuspendDays <= 365)) {
+      toast.error("Choose 1–365 days.");
+      return;
+    }
+    setSuspendBusy(true);
+    const result = await suspendFn({
+      data: { id, days: selectedSuspendDays, reason: suspendReason.trim() },
+    });
+    setSuspendBusy(false);
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
+    setSuspendPanelOpen(false);
+    setSuspendReason("");
+    setCustomSuspendDays("");
+    toast.success("Account suspended.");
+    load();
+  };
+  const liftSuspension = async () => {
+    setSuspendBusy(true);
+    const result = await suspendFn({ data: { id, days: null } });
+    setSuspendBusy(false);
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
+    toast.success("Suspension lifted.");
+    load();
+  };
   const updatePremium = async (grant: boolean) => {
     if (
       grant &&
@@ -809,14 +852,27 @@ function UserDetail({ id, onClose }: { id: string; onClose: () => void }) {
             <DetailField label="Warnings">{String(p?.warnings_count ?? 0)}</DetailField>
             <DetailField label="Rare Things">{String(p?.rare_thing_count ?? 0)}</DetailField>
             <div className="col-span-2 rounded-xl border border-border/70 bg-background/60 px-3 py-2">
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Bio</p>
+              <p className="text-[11px] uppercase tracking-widest text-muted-foreground">Bio</p>
               <p className="mt-1 break-words text-sm leading-5 text-foreground">
                 {displayBio(p?.bio as string | null | undefined)}
               </p>
             </div>
+            {isSuspended && (
+              <div className="col-span-2 rounded-xl border border-border/70 bg-background/60 px-3 py-2">
+                <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
+                  Suspended until
+                </p>
+                <p className="mt-1 break-words text-sm leading-5 text-foreground">
+                  {new Date(suspendedUntil as string).toLocaleString()}
+                  {typeof p?.suspension_reason === "string" && p.suspension_reason
+                    ? ` — ${p.suspension_reason}`
+                    : ""}
+                </p>
+              </div>
+            )}
             {isBanned && (
               <div className="col-span-2 rounded-xl border border-border/70 bg-background/60 px-3 py-2">
-                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
                   Banned
                 </p>
                 <p className="mt-1 break-words text-sm leading-5 text-foreground">
@@ -913,6 +969,14 @@ function UserDetail({ id, onClose }: { id: string; onClose: () => void }) {
               }
             >
               {isBanned ? "Unban" : "Ban"}
+            </button>
+            <button
+              type="button"
+              disabled={suspendBusy}
+              onClick={() => (isSuspended ? void liftSuspension() : setSuspendPanelOpen(true))}
+              className="rounded-xl border border-border px-4 py-2.5 text-sm text-foreground disabled:opacity-50"
+            >
+              {isSuspended ? "Lift suspension" : "Suspend"}
             </button>
           </div>
           {premiumPanelOpen && (
@@ -1049,12 +1113,12 @@ function UserDetail({ id, onClose }: { id: string; onClose: () => void }) {
                         {t.title}
                       </p>
                       {t.hidden && (
-                        <span className="shrink-0 rounded-full border border-destructive/40 px-1.5 py-0.5 text-[9px] uppercase tracking-widest text-destructive">
+                        <span className="shrink-0 rounded-full border border-destructive/40 px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-destructive">
                           Hidden
                         </span>
                       )}
                     </div>
-                    <div className="mt-3 grid grid-cols-3 gap-1.5 text-[10px]">
+                    <div className="mt-3 grid grid-cols-3 gap-1.5 text-[11px]">
                       <div className="rounded-lg border border-border/70 px-2 py-1.5">
                         <span className="block uppercase tracking-widest text-muted-foreground">
                           Same
@@ -1170,7 +1234,7 @@ function UserDetail({ id, onClose }: { id: string; onClose: () => void }) {
           <div className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-2xl">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
                   Moderation
                 </p>
                 <h2 className="mt-1 font-serif text-2xl text-foreground">Ban this user?</h2>
@@ -1214,6 +1278,82 @@ function UserDetail({ id, onClose }: { id: string; onClose: () => void }) {
           </div>
         </div>
       )}
+      {suspendPanelOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
+                  Moderation
+                </p>
+                <h2 className="mt-1 font-serif text-2xl text-foreground">Suspend account</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSuspendPanelOpen(false)}
+                className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground hover:bg-secondary"
+              >
+                Close
+              </button>
+            </div>
+            <p className="mt-3 text-sm leading-5 text-muted-foreground">
+              The user is signed out and cannot sign in until the suspension ends. Nothing is
+              deleted.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              {([1, 3, 7, 14, 30] as const).map((days) => (
+                <button
+                  key={days}
+                  type="button"
+                  onClick={() => {
+                    setSuspendDays(days);
+                    setCustomSuspendDays("");
+                  }}
+                  className={`rounded-full border px-3 py-1.5 text-xs ${!customSuspendDays && suspendDays === days ? "border-accent text-accent" : "border-border text-muted-foreground"}`}
+                >
+                  {days} {days === 1 ? "day" : "days"}
+                </button>
+              ))}
+            </div>
+            <label className="mt-4 block text-xs uppercase tracking-widest text-muted-foreground">
+              Custom length (1–365 days)
+              <input
+                type="number"
+                min={1}
+                max={365}
+                value={customSuspendDays}
+                onChange={(event) => setCustomSuspendDays(event.target.value.slice(0, 3))}
+                placeholder="e.g. 45"
+                className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm normal-case tracking-normal text-foreground outline-none focus:border-accent"
+              />
+            </label>
+            <textarea
+              value={suspendReason}
+              onChange={(event) => setSuspendReason(event.target.value)}
+              rows={3}
+              placeholder="Reason (shown to the user in their Inbox)…"
+              className="mt-4 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm leading-5 text-foreground outline-none focus:border-accent"
+            />
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setSuspendPanelOpen(false)}
+                className="rounded-xl border border-border px-4 py-2.5 text-sm text-muted-foreground hover:bg-secondary"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={suspendBusy}
+                onClick={() => void submitSuspend()}
+                className="rounded-xl bg-destructive px-4 py-2.5 text-sm text-accent-foreground disabled:opacity-50"
+              >
+                {suspendBusy ? "Suspending…" : `Suspend for ${selectedSuspendDays || "—"} day(s)`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </Card>
   );
 }
@@ -1221,7 +1361,7 @@ function UserDetail({ id, onClose }: { id: string; onClose: () => void }) {
 function DetailField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0 rounded-xl border border-border/70 bg-background/60 px-3 py-2">
-      <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</p>
+      <p className="text-[11px] uppercase tracking-widest text-muted-foreground">{label}</p>
       <p className="mt-1 break-words text-sm leading-5 text-foreground">{children}</p>
     </div>
   );
@@ -1295,7 +1435,7 @@ function ThingsPanel() {
                   {t.title}
                 </div>
                 {t.hidden && (
-                  <span className="shrink-0 rounded-full border border-destructive/40 px-2 py-1 text-[10px] uppercase tracking-widest text-destructive">
+                  <span className="shrink-0 rounded-full border border-destructive/40 px-2 py-1 text-[11px] uppercase tracking-widest text-destructive">
                     Hidden
                   </span>
                 )}
@@ -1305,7 +1445,7 @@ function ThingsPanel() {
               </p>
               <div className="mt-4 rounded-xl border border-border/70 bg-background/60 px-3 py-2.5">
                 <div className="flex items-center gap-3">
-                  <p className="shrink-0 text-[10px] uppercase tracking-widest text-muted-foreground">
+                  <p className="shrink-0 text-[11px] uppercase tracking-widest text-muted-foreground">
                     Tags
                   </p>
                   <div className="flex min-w-0 flex-wrap gap-2">
@@ -1323,7 +1463,7 @@ function ThingsPanel() {
               </div>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <div className="rounded-xl border border-border/70 bg-background/60 px-3 py-2">
-                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                  <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
                     Votes
                   </p>
                   <p className="mt-1 text-sm text-foreground">
@@ -1333,13 +1473,13 @@ function ThingsPanel() {
                   </p>
                 </div>
                 <div className="rounded-xl border border-border/70 bg-background/60 px-3 py-2">
-                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                  <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
                     Comments
                   </p>
                   <p className="mt-1 text-sm text-foreground">{t.comment_count}</p>
                 </div>
                 <div className="rounded-xl border border-border/70 bg-background/60 px-3 py-2">
-                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                  <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
                     Reports
                   </p>
                   <p
@@ -1349,7 +1489,7 @@ function ThingsPanel() {
                   </p>
                 </div>
                 <div className="rounded-xl border border-border/70 bg-background/60 px-3 py-2">
-                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                  <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
                     Dropped
                   </p>
                   <p className="mt-1 text-sm text-foreground">
@@ -1512,7 +1652,7 @@ function SuspiciousPanel() {
             <article key={item.id} className="rounded-xl border border-border bg-background/40 p-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-widest text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-widest text-muted-foreground">
                     <span>{item.outcome}</span>
                     <span>·</span>
                     <span>{item.status}</span>
@@ -1523,7 +1663,7 @@ function SuspiciousPanel() {
                   <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-foreground">
                     {item.thing?.simplified_text ?? "Content unavailable."}
                   </p>
-                  <p className="mt-2 text-[11px] text-muted-foreground">
+                  <p className="mt-2 text-[12px] text-muted-foreground">
                     owner: @{item.profile?.username ?? "unknown"} · attempts: {item.attempts} ·{" "}
                     {new Date(item.created_at).toLocaleString()}
                   </p>
@@ -1670,7 +1810,7 @@ function ReportsPanel({ targetId }: { targetId: string | null }) {
                     )}
                     <div className="mt-3 grid gap-2 sm:grid-cols-3">
                       <div className="rounded-xl border border-border/70 bg-background/50 px-3 py-2">
-                        <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                        <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
                           Owner
                         </p>
                         <p className="mt-1 truncate text-xs text-foreground">
@@ -1678,7 +1818,7 @@ function ReportsPanel({ targetId }: { targetId: string | null }) {
                         </p>
                       </div>
                       <div className="rounded-xl border border-border/70 bg-background/50 px-3 py-2">
-                        <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                        <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
                           Reported by
                         </p>
                         <p className="mt-1 truncate text-xs text-foreground">
@@ -1686,7 +1826,7 @@ function ReportsPanel({ targetId }: { targetId: string | null }) {
                         </p>
                       </div>
                       <div className="rounded-xl border border-border/70 bg-background/50 px-3 py-2">
-                        <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                        <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
                           Reported at
                         </p>
                         <p className="mt-1 text-xs text-foreground">
@@ -1695,7 +1835,7 @@ function ReportsPanel({ targetId }: { targetId: string | null }) {
                       </div>
                     </div>
                   </div>
-                  <span className="rounded-full bg-amber-500/10 px-2 py-1 text-[10px] uppercase tracking-widest text-amber-700 dark:text-amber-300">
+                  <span className="rounded-full bg-amber-500/10 px-2 py-1 text-[11px] uppercase tracking-widest text-amber-700 dark:text-amber-300">
                     {report.status}
                   </span>
                 </div>
@@ -1864,20 +2004,20 @@ function SupportPanel() {
                     Reply by email: {item.reply_to_email}
                   </a>
                 )}
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
                   <span>
                     @{item.profile?.username ?? "unknown"} ·{" "}
                     {new Date(item.created_at).toLocaleString()}
                     {item.screenshot_name ? ` · screenshot: ${item.screenshot_name}` : ""}
                   </span>
                   {isSupportPremium(item.profile) && (
-                    <span className="rounded-full bg-[color:var(--rare)]/15 px-2 py-0.5 text-[10px] uppercase tracking-widest text-[color:var(--rare)]">
+                    <span className="rounded-full bg-[color:var(--rare)]/15 px-2 py-0.5 text-[11px] uppercase tracking-widest text-[color:var(--rare)]">
                       {item.profile?.is_test_user ? "LabThing." : "PremiumThing."}
                     </span>
                   )}
                 </div>
               </div>
-              <span className="rounded-full bg-amber-500/10 px-2 py-1 text-[10px] uppercase tracking-widest text-amber-700 dark:text-amber-300">
+              <span className="rounded-full bg-amber-500/10 px-2 py-1 text-[11px] uppercase tracking-widest text-amber-700 dark:text-amber-300">
                 {item.status}
               </span>
             </div>
@@ -2304,20 +2444,20 @@ function AdsPanel() {
                   </p>
                 </div>
                 <span
-                  className={`rounded-full px-2.5 py-1 text-[10px] uppercase tracking-widest ${item.active ? "bg-accent/10 text-accent" : "bg-muted text-muted-foreground"}`}
+                  className={`rounded-full px-2.5 py-1 text-[11px] uppercase tracking-widest ${item.active ? "bg-accent/10 text-accent" : "bg-muted text-muted-foreground"}`}
                 >
                   {item.active ? "Live" : "Draft / stopped"}
                 </span>
               </div>
               <div className="mt-4 grid gap-2 sm:grid-cols-3">
                 <div className="rounded-xl border border-border/70 bg-background/50 px-3 py-2">
-                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                  <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
                     Responses
                   </p>
                   <p className="mt-1 text-sm text-foreground">{item.response_count}</p>
                 </div>
                 <div className="rounded-xl border border-border/70 bg-background/50 px-3 py-2">
-                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                  <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
                     Average rating
                   </p>
                   <p className="mt-1 text-sm text-foreground">
@@ -2325,7 +2465,7 @@ function AdsPanel() {
                   </p>
                 </div>
                 <div className="rounded-xl border border-border/70 bg-background/50 px-3 py-2">
-                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                  <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
                     Visibility
                   </p>
                   <p className="mt-1 text-xs text-foreground">
@@ -2341,14 +2481,14 @@ function AdsPanel() {
                 <button
                   type="button"
                   onClick={() => edit(item)}
-                  className="rounded-full border border-border px-3 py-1.5 text-[11px] text-muted-foreground hover:border-accent/50 hover:text-foreground"
+                  className="rounded-full border border-border px-3 py-1.5 text-[12px] text-muted-foreground hover:border-accent/50 hover:text-foreground"
                 >
                   Edit prompt
                 </button>
                 <button
                   type="button"
                   onClick={() => void showResponses(item)}
-                  className="rounded-full border border-border px-3 py-1.5 text-[11px] text-muted-foreground hover:border-accent/50 hover:text-foreground"
+                  className="rounded-full border border-border px-3 py-1.5 text-[12px] text-muted-foreground hover:border-accent/50 hover:text-foreground"
                 >
                   View responses
                 </button>
@@ -2356,11 +2496,11 @@ function AdsPanel() {
                   type="button"
                   disabled={deletingId === item.id}
                   onClick={() => void deletePrompt(item)}
-                  className="rounded-full border border-destructive/40 px-3 py-1.5 text-[11px] text-destructive hover:bg-destructive/10 disabled:opacity-50"
+                  className="rounded-full border border-destructive/40 px-3 py-1.5 text-[12px] text-destructive hover:bg-destructive/10 disabled:opacity-50"
                 >
                   {deletingId === item.id ? "Deleting…" : "Delete"}
                 </button>
-                <span className="ml-auto text-[10px] uppercase tracking-widest text-muted-foreground/70">
+                <span className="ml-auto text-[11px] uppercase tracking-widest text-muted-foreground/70">
                   Updated {new Date(item.updated_at).toLocaleDateString("en-US")}
                 </span>
               </div>
@@ -2395,7 +2535,7 @@ function AdsPanel() {
                       {response.comment}
                     </p>
                   )}
-                  <p className="mt-2 text-[10px] uppercase tracking-widest text-muted-foreground/70">
+                  <p className="mt-2 text-[11px] uppercase tracking-widest text-muted-foreground/70">
                     {new Date(response.created_at).toLocaleString("en-US")}
                   </p>
                 </div>
@@ -2546,14 +2686,14 @@ function ApiAccessPanel() {
                       {item.organization ? ` · ${item.organization}` : ""}
                     </p>
                   </div>
-                  <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                  <span className="text-[11px] uppercase tracking-widest text-muted-foreground">
                     {item.expected_volume} · {new Date(item.created_at).toLocaleDateString("en-US")}
                   </span>
                 </div>
                 <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-foreground">
                   {item.use_case}
                 </p>
-                <p className="mt-3 text-[10px] uppercase tracking-widest text-muted-foreground">
+                <p className="mt-3 text-[11px] uppercase tracking-widest text-muted-foreground">
                   Scope: {item.requested_scopes.join(" · ")}
                 </p>
                 <div className="mt-4 grid gap-2 sm:grid-cols-[auto_1fr_auto] sm:items-start">
@@ -2627,33 +2767,33 @@ function ApiAccessPanel() {
                   </p>
                 </div>
                 <span
-                  className={`rounded-full px-2 py-1 text-[10px] uppercase tracking-widest ${item.revoked_at ? "bg-destructive/10 text-destructive" : "bg-accent/10 text-accent"}`}
+                  className={`rounded-full px-2 py-1 text-[11px] uppercase tracking-widest ${item.revoked_at ? "bg-destructive/10 text-destructive" : "bg-accent/10 text-accent"}`}
                 >
                   {item.revoked_at ? "revoked" : item.rate_plan}
                 </span>
               </div>
-              <p className="mt-2 text-[11px] text-muted-foreground">{item.scopes.join(" · ")}</p>
+              <p className="mt-2 text-[12px] text-muted-foreground">{item.scopes.join(" · ")}</p>
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <div className="rounded-xl border border-border/70 bg-background/50 px-2.5 py-2">
-                  <p className="text-[9px] uppercase tracking-widest text-muted-foreground">
+                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
                     Requests
                   </p>
                   <p className="mt-1 text-sm text-foreground">{item.usage.request_count}</p>
                 </div>
                 <div className="rounded-xl border border-border/70 bg-background/50 px-2.5 py-2">
-                  <p className="text-[9px] uppercase tracking-widest text-muted-foreground">
+                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
                     Success
                   </p>
                   <p className="mt-1 text-sm text-foreground">{item.usage.success_count}</p>
                 </div>
                 <div className="rounded-xl border border-border/70 bg-background/50 px-2.5 py-2">
-                  <p className="text-[9px] uppercase tracking-widest text-muted-foreground">
+                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
                     Errors
                   </p>
                   <p className="mt-1 text-sm text-foreground">{item.usage.error_count}</p>
                 </div>
                 <div className="rounded-xl border border-border/70 bg-background/50 px-2.5 py-2">
-                  <p className="text-[9px] uppercase tracking-widest text-muted-foreground">
+                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
                     Last request
                   </p>
                   <p className="mt-1 truncate text-xs text-foreground">
@@ -2663,7 +2803,7 @@ function ApiAccessPanel() {
                   </p>
                 </div>
               </div>
-              <div className="mt-3 flex items-center justify-between gap-3 text-[10px] uppercase tracking-widest text-muted-foreground">
+              <div className="mt-3 flex items-center justify-between gap-3 text-[11px] uppercase tracking-widest text-muted-foreground">
                 <span>
                   Created {new Date(item.created_at).toLocaleDateString("en-US")}
                   {item.last_used_at
@@ -2748,7 +2888,8 @@ function MessagesPanel() {
           busy ||
           !title.trim() ||
           !body.trim() ||
-          (mode === "user" && !/^@[a-z0-9_]{2,24}$/i.test(username.trim()))
+          (mode === "user" &&
+            !/^@(?=[a-z0-9_.]{2,24}$)[a-z0-9_]+(?:\.[a-z0-9_]+)*$/i.test(username.trim()))
         }
         onClick={async () => {
           setBusy(true);
@@ -2860,7 +3001,7 @@ function BannedPanel() {
             <span className="min-w-0 truncate font-medium text-foreground">{b.word}</span>
             <span className="flex shrink-0 items-center gap-3">
               <span
-                className={`text-[10px] uppercase tracking-widest ${b.severity === "block" ? "text-destructive" : "text-muted-foreground"}`}
+                className={`text-[11px] uppercase tracking-widest ${b.severity === "block" ? "text-destructive" : "text-muted-foreground"}`}
               >
                 {b.severity}
               </span>
@@ -3087,7 +3228,7 @@ function MaintenancePanel() {
                 {target.description}
               </span>
             </span>
-            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+            <span className="text-[11px] uppercase tracking-widest text-muted-foreground">
               {target.enabled ? "paused" : "live"}
             </span>
           </button>
@@ -3125,7 +3266,7 @@ function MaintenancePanel() {
               </div>
             </div>
             <label className="mt-4 block">
-              <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+              <span className="text-[11px] uppercase tracking-widest text-muted-foreground">
                 Message for visitors
               </span>
               <textarea

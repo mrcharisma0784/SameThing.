@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- Service-role tables are introduced by live migrations before generated types refresh. */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getAdminSession } from "@/lib/admin-session.server";
+import { isMissingPostgresColumn } from "@/lib/db-errors";
 
 export const ADMIN_PERMISSIONS = [
   "admin:read",
@@ -44,11 +45,30 @@ async function getAccountActor(userId: string): Promise<AdminActor | null> {
     .eq("user_id", userId)
     .maybeSingle();
   if (!member?.active) return null;
-  const { data: profile } = await (supabaseAdmin as any)
-    .from("profiles")
-    .select("username")
-    .eq("id", userId)
-    .maybeSingle();
+  const optionalColumns = new Set(["paused_at", "suspended_until"]);
+  let profile: any = null;
+  let profileError: any = null;
+  while (true) {
+    const columns = ["username", ...optionalColumns].join(", ");
+    const result = await (supabaseAdmin as any)
+      .from("profiles")
+      .select(columns)
+      .eq("id", userId)
+      .maybeSingle();
+    profile = result.data;
+    profileError = result.error;
+    if (!profileError) break;
+    const missingColumn = Array.from(optionalColumns).find((column) =>
+      isMissingPostgresColumn(profileError, column),
+    );
+    if (!missingColumn) return null;
+    optionalColumns.delete(missingColumn);
+  }
+  if (profileError || !profile) return null;
+  if (profile.paused_at) return null;
+  if (profile.suspended_until && new Date(profile.suspended_until).getTime() > Date.now()) {
+    return null;
+  }
   const username = profile?.username ?? member.username;
   const permissions = (Array.isArray(member.permissions) ? member.permissions : []).filter(
     (value: string): value is AdminPermission =>

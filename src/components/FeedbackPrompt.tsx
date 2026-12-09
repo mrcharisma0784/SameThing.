@@ -70,7 +70,7 @@ export function FeedbackPrompt() {
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.2em] text-accent">A small check-in</p>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-accent">A small check-in</p>
             <h2 className="mt-1 font-serif text-xl italic text-foreground">{prompt.title}</h2>
           </div>
           <button

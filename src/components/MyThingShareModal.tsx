@@ -50,7 +50,11 @@ export function MyThingShareModal({
       text={thing.simplified_text}
       label={isOwnThing ? "MyThing." : "A Thing, shared"}
       byline={isOwnThing ? authorName : `shared from ${authorName}`}
-      meta={`${thing.total_votes} ${thing.total_votes === 1 ? "vote" : "votes"} · ${Math.round(thing.similarity_score)}% Same`}
+      meta={
+        thing.hide_votes
+          ? "Votes hidden"
+          : `${thing.total_votes ?? 0} ${(thing.total_votes ?? 0) === 1 ? "vote" : "votes"} · ${Math.round(thing.similarity_score ?? 0)}% Same`
+      }
       isOwner={isOwnThing}
       initialPalette={thing.share_palette}
       initialFont={thing.share_font}

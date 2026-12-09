@@ -324,7 +324,7 @@ function QuoteDetailPage() {
                   params={comment.is_mine ? undefined : { username: commentAuthor.username }}
                   className="flex items-center gap-2 hover:opacity-80"
                 >
-                  <span className="grid h-6 w-6 place-items-center rounded-full border border-border bg-background/60 text-[13px]">
+                  <span className="grid h-6 w-6 place-items-center rounded-full border border-border bg-background/60 text-sm">
                     <ProfileGlyph
                       value={commentAuthor.emoji}
                       photoUrl={commentAuthor.avatar_url}
@@ -336,7 +336,7 @@ function QuoteDetailPage() {
                 </Link>
               ) : (
                 <div className="flex items-center gap-2">
-                  <span className="grid h-6 w-6 place-items-center rounded-full border border-border bg-background/60 text-[10px] text-muted-foreground">
+                  <span className="grid h-6 w-6 place-items-center rounded-full border border-border bg-background/60 text-[11px] text-muted-foreground">
                     ?
                   </span>
                   <span className="text-xs text-muted-foreground">anonymous</span>
@@ -428,7 +428,7 @@ function QuoteDetailPage() {
               {renderWithMentions(comment.text, validMentions)}
             </p>
           )}
-          <p className="mt-2 text-[10px] text-muted-foreground">
+          <p className="mt-2 text-[11px] text-muted-foreground">
             {relativeTime(comment.created_at)}
             {comment.edited_at ? " · Edited" : ""}
           </p>

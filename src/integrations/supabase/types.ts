@@ -489,6 +489,8 @@ export type Database = {
           boost_duration_hours: number | null;
           comment_count: number;
           comments_closed: boolean;
+          hide_likes: boolean;
+          hide_votes: boolean;
           created_at: string;
           deleted_at: string | null;
           hidden: boolean;
@@ -520,6 +522,8 @@ export type Database = {
           bot_job_id?: string | null;
           comment_count?: number;
           comments_closed?: boolean;
+          hide_likes?: boolean;
+          hide_votes?: boolean;
           created_at?: string;
           deleted_at?: string | null;
           hidden?: boolean;
@@ -551,6 +555,8 @@ export type Database = {
           bot_job_id?: string | null;
           comment_count?: number;
           comments_closed?: boolean;
+          hide_likes?: boolean;
+          hide_votes?: boolean;
           created_at?: string;
           deleted_at?: string | null;
           hidden?: boolean;

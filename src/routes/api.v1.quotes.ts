@@ -28,7 +28,9 @@ export const Route = createFileRoute("/api/v1/quotes")({
           const day = url.searchParams.get("day")?.trim();
           let query = supabaseAdmin
             .from("quotes")
-            .select("id, text, author, is_anonymous, day, like_count, comment_count, created_at")
+            .select(
+              "id, user_id, text, author, is_anonymous, day, like_count, comment_count, created_at",
+            )
             .eq("hidden", false)
             .is("deleted_at", null)
             .order("created_at", { ascending: false })
@@ -51,18 +53,25 @@ export const Route = createFileRoute("/api/v1/quotes")({
             };
           }
           const rows = (data ?? []) as Array<
-            Record<string, unknown> & { id: string; created_at: string }
+            Record<string, unknown> & { id: string; created_at: string; user_id: string | null }
           >;
-          const visible = rows.slice(0, limit).map((row) => ({
-            id: row.id,
-            text: row.text,
-            author: row.is_anonymous ? null : row.author,
-            anonymous: Boolean(row.is_anonymous),
-            day: row.day,
-            likes: Number(row.like_count ?? 0),
-            comments: Number(row.comment_count ?? 0),
-            created_at: row.created_at,
-          }));
+          const { getPausedUserIds } = await import("@/lib/account-lifecycle.server");
+          const pausedIds = await getPausedUserIds(
+            rows.map((row) => row.user_id).filter((id): id is string => Boolean(id)),
+          );
+          const visible = rows
+            .filter((row) => !row.user_id || !pausedIds.has(row.user_id))
+            .slice(0, limit)
+            .map((row) => ({
+              id: row.id,
+              text: row.text,
+              author: row.is_anonymous ? null : row.author,
+              anonymous: Boolean(row.is_anonymous),
+              day: row.day,
+              likes: Number(row.like_count ?? 0),
+              comments: Number(row.comment_count ?? 0),
+              created_at: row.created_at,
+            }));
           const last = rows.length > limit ? rows[limit - 1] : null;
           return {
             response: apiResponse(

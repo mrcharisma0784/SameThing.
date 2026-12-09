@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
+  BarChart3,
   Bookmark,
   ChevronLeft,
   Eye,
   EyeOff,
   Heart,
+  HeartOff,
   MessageCircle,
   MessageSquare,
   MessageSquareOff,
@@ -57,12 +59,14 @@ export type ThingCardData = {
   is_anonymous?: boolean;
   is_open_to_chat?: boolean;
   comments_closed?: boolean;
-  same_count: number;
-  nah_count: number;
-  total_votes: number;
-  similarity_score: number;
+  hide_likes?: boolean;
+  hide_votes?: boolean;
+  same_count: number | null;
+  nah_count: number | null;
+  total_votes: number | null;
+  similarity_score: number | null;
   comment_count: number;
-  like_count: number;
+  like_count: number | null;
   liked_by_me?: boolean;
   /** Sent by the feed in bulk. undefined means "load it yourself". */
   my_vote?: "same" | "nah" | null;
@@ -292,7 +296,12 @@ export function ThingCard({
     setShareOpen(true);
   };
 
-  const ownerUpdate = async (patch: { is_anonymous?: boolean; comments_closed?: boolean }) => {
+  const ownerUpdate = async (patch: {
+    is_anonymous?: boolean;
+    comments_closed?: boolean;
+    hide_likes?: boolean;
+    hide_votes?: boolean;
+  }) => {
     if (!user || !isOwn) return;
     setOwnerActionBusy(true);
     const res = await update({ data: { id: local.id, ...patch } });
@@ -383,7 +392,10 @@ export function ThingCard({
     setLocal((current) => ({
       ...current,
       liked_by_me: !wasLiked,
-      like_count: Math.max(0, (current.like_count ?? 0) + (wasLiked ? -1 : 1)),
+      like_count:
+        current.hide_likes && !isOwn
+          ? null
+          : Math.max(0, (current.like_count ?? 0) + (wasLiked ? -1 : 1)),
     }));
     const result = wasLiked
       ? await unlike({ data: { id: local.id } })
@@ -393,17 +405,27 @@ export function ThingCard({
       setLocal((current) => ({
         ...current,
         liked_by_me: wasLiked,
-        like_count: Math.max(0, (current.like_count ?? 0) + (wasLiked ? 1 : -1)),
+        like_count:
+          current.hide_likes && !isOwn
+            ? null
+            : Math.max(0, (current.like_count ?? 0) + (wasLiked ? 1 : -1)),
       }));
       toast.error(result.error);
       return;
     }
-    onUpdate?.({ liked_by_me: !wasLiked, like_count: local.like_count + (wasLiked ? -1 : 1) });
+    onUpdate?.({
+      liked_by_me: !wasLiked,
+      like_count:
+        local.hide_likes && !isOwn
+          ? null
+          : Math.max(0, (local.like_count ?? 0) + (wasLiked ? -1 : 1)),
+    });
     triggerInteractionFx("like");
     void qc.invalidateQueries({ queryKey: ["feed"], refetchType: "none" });
   };
 
-  const badge = isBadgeActive(local.same_count, local.total_votes);
+  const badge = isBadgeActive(local.same_count ?? 0, local.total_votes ?? 0);
+  const votesHidden = Boolean(local.hide_votes) && !isOwn;
   const mineTag = isOwn ? "MyThing." : null;
   const titleSize = featured ? "text-2xl sm:text-3xl" : "text-xl";
   const isMyOwnAuthor = local.author && profile && local.author.username === profile.username;
@@ -478,24 +500,24 @@ export function ThingCard({
             </Link>
           )}
           {isBoostActive && (
-            <span className="flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] uppercase tracking-widest text-accent">
+            <span className="flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] uppercase tracking-widest text-accent">
               <Sparkles className="h-3 w-3" /> Featured
             </span>
           )}
           {mineTag && (
-            <span className="rounded-full bg-accent/20 px-2 py-0.5 text-[10px] font-medium uppercase tracking-widest text-accent">
+            <span className="rounded-full bg-accent/20 px-2 py-0.5 text-[11px] font-medium uppercase tracking-widest text-accent">
               {mineTag}
             </span>
           )}
           {local.is_rare_thing && (
-            <span className="rounded-full bg-[oklch(var(--rare)/0.18)] px-2 py-0.5 text-[10px] uppercase tracking-widest text-[color:var(--rare)]">
+            <span className="rounded-full bg-[oklch(var(--rare)/0.18)] px-2 py-0.5 text-[11px] uppercase tracking-widest text-[color:var(--rare)]">
               ✦ Rare
             </span>
           )}
           {(local.tags ?? []).map((t) => (
             <span
               key={t}
-              className="rounded-full border border-border bg-background/60 px-2 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground"
+              className="rounded-full border border-border bg-background/60 px-2 py-0.5 text-[11px] uppercase tracking-widest text-muted-foreground"
             >
               {t}
             </span>
@@ -569,7 +591,7 @@ export function ThingCard({
                       </div>
                     )}
                     <div className="mt-1 border-t border-border pt-1">
-                      <p className="px-3 py-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
+                      <p className="px-3 py-1.5 text-[11px] uppercase tracking-widest text-muted-foreground">
                         Report
                       </p>
                       {[
@@ -598,7 +620,7 @@ export function ThingCard({
                 <button
                   type="button"
                   onClick={() => setEditOpen(false)}
-                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[10px] uppercase tracking-widest text-muted-foreground hover:bg-secondary"
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[11px] uppercase tracking-widest text-muted-foreground hover:bg-secondary"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" /> Edit Thing
                 </button>
@@ -634,8 +656,40 @@ export function ThingCard({
                     </>
                   )}
                 </button>
+                <button
+                  type="button"
+                  disabled={ownerActionBusy}
+                  onClick={() => void ownerUpdate({ hide_likes: !local.hide_likes })}
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-foreground hover:bg-secondary disabled:opacity-50"
+                >
+                  {local.hide_likes ? (
+                    <>
+                      <Heart className="h-4 w-4" /> Show like count
+                    </>
+                  ) : (
+                    <>
+                      <HeartOff className="h-4 w-4" /> Hide like count
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  disabled={ownerActionBusy}
+                  onClick={() => void ownerUpdate({ hide_votes: !local.hide_votes })}
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-foreground hover:bg-secondary disabled:opacity-50"
+                >
+                  {local.hide_votes ? (
+                    <>
+                      <BarChart3 className="h-4 w-4" /> Show vote counts
+                    </>
+                  ) : (
+                    <>
+                      <BarChart3 className="h-4 w-4" /> Hide vote counts
+                    </>
+                  )}
+                </button>
                 <div className="mt-1 border-t border-border pt-1">
-                  <p className="px-3 py-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
+                  <p className="px-3 py-1.5 text-[11px] uppercase tracking-widest text-muted-foreground">
                     Boost MyThing. ·{" "}
                     {isPremium || labThingActive
                       ? "LabThing. free"
@@ -679,11 +733,15 @@ export function ThingCard({
 
       <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
         <span className="min-w-0 truncate">
-          {local.total_votes > 0
-            ? isOwn || userVote
-              ? `Similarity: ${Math.round(local.similarity_score)}% (${local.same_count}/${local.total_votes})`
-              : `${local.total_votes} ${local.total_votes === 1 ? "vote" : "votes"}`
-            : "no votes yet"}
+          {votesHidden
+            ? "votes hidden"
+            : local.total_votes !== null && local.total_votes > 0
+              ? isOwn || userVote
+                ? `Similarity: ${Math.round(local.similarity_score ?? 0)}%${
+                    votesHidden ? "" : ` (${local.same_count}/${local.total_votes})`
+                  }`
+                : `${local.total_votes} ${local.total_votes === 1 ? "vote" : "votes"}`
+              : "no votes yet"}
           {" · "}
           {relativeTime(local.created_at)}
         </span>
@@ -701,7 +759,7 @@ export function ThingCard({
             <Heart
               className={`h-3.5 w-3.5 ${local.liked_by_me ? "fill-current text-accent" : ""}`}
             />
-            {formatCount(local.like_count ?? 0)}
+            {(isOwn || !local.hide_likes) && formatCount(local.like_count ?? 0)}
           </button>
           {!local.comments_closed && (
             <Link
@@ -738,8 +796,10 @@ export function ThingCard({
       {/* Vote bar / buttons */}
       {isOwn ? (
         <OwnerSimilarity local={local} badge={badge} />
-      ) : local.total_votes > 0 && userVote ? (
-        <SimilarityBar local={local} userVote={userVote} />
+      ) : votesHidden && userVote ? (
+        <SimilarityBar local={local} userVote={userVote} hideCounts />
+      ) : local.total_votes !== null && local.total_votes > 0 && userVote ? (
+        <SimilarityBar local={local} userVote={userVote} hideCounts={votesHidden} />
       ) : (
         <>
           {(unconfirmedVote || verifyingVote) && (
@@ -830,8 +890,23 @@ export function ThingCard({
   );
 }
 
-function SimilarityBar({ local, userVote }: { local: ThingCardData; userVote: "same" | "nah" }) {
-  const pct = useMemo(() => Math.round(local.similarity_score), [local.similarity_score]);
+function SimilarityBar({
+  local,
+  userVote,
+  hideCounts = false,
+}: {
+  local: ThingCardData;
+  userVote: "same" | "nah";
+  hideCounts?: boolean;
+}) {
+  const pct = useMemo(() => Math.round(local.similarity_score ?? 0), [local.similarity_score]);
+  if (hideCounts) {
+    return (
+      <div className="rounded-xl border border-dashed border-border bg-background/40 px-4 py-3 text-center text-xs text-muted-foreground">
+        Votes are hidden · You voted: {userVote === "same" ? "Same" : "Nah"}
+      </div>
+    );
+  }
   return (
     <div className="space-y-2">
       <div className="relative h-2.5 overflow-hidden rounded-full bg-[color:var(--nah)]">
@@ -842,13 +917,15 @@ function SimilarityBar({ local, userVote }: { local: ThingCardData; userVote: "s
       </div>
       <div className="flex items-baseline justify-between text-xs">
         <span className="text-muted-foreground">
-          {formatCount(local.same_count)} Same · {formatCount(local.nah_count)} Nah
+          {hideCounts
+            ? "Counts hidden"
+            : `${formatCount(local.same_count ?? 0)} Same · ${formatCount(local.nah_count ?? 0)} Nah`}
         </span>
         <span className="font-serif italic text-accent">
-          {pct}% · {similarityLabel(pct, local.total_votes)}
+          {pct}% · {similarityLabel(pct, local.total_votes ?? 0)}
         </span>
       </div>
-      <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+      <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
         You voted: {userVote === "same" ? "Same" : "Nah"}
       </p>
     </div>
@@ -856,7 +933,7 @@ function SimilarityBar({ local, userVote }: { local: ThingCardData; userVote: "s
 }
 
 function OwnerSimilarity({ local, badge }: { local: ThingCardData; badge: boolean }) {
-  const pct = Math.round(local.similarity_score);
+  const pct = Math.round(local.similarity_score ?? 0);
   if (local.total_votes === 0) {
     return (
       <div className="rounded-xl border border-dashed border-border bg-background/40 px-4 py-3 text-center text-xs text-muted-foreground">
@@ -883,10 +960,10 @@ function OwnerSimilarity({ local, badge }: { local: ThingCardData; badge: boolea
       </div>
       <div className="flex items-baseline justify-between text-xs">
         <span className="text-muted-foreground">
-          Similarity: {pct}% ({local.same_count}/{local.total_votes})
+          Similarity: {pct}% ({local.same_count ?? 0}/{local.total_votes ?? 0})
         </span>
         <span className="font-serif italic text-accent">
-          {similarityLabel(pct, local.total_votes)}
+          {similarityLabel(pct, local.total_votes ?? 0)}
         </span>
       </div>
     </div>

@@ -26,7 +26,9 @@ export const Route = createFileRoute("/api/v1/quotes/$id")({
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const { data, error } = await (supabaseAdmin as any)
             .from("quotes")
-            .select("id, text, author, is_anonymous, day, like_count, comment_count, created_at")
+            .select(
+              "id, user_id, text, author, is_anonymous, day, like_count, comment_count, created_at",
+            )
             .eq("id", params.id)
             .eq("hidden", false)
             .maybeSingle();
@@ -38,6 +40,13 @@ export const Route = createFileRoute("/api/v1/quotes/$id")({
             };
           }
           if (!data) {
+            return {
+              response: apiError(404, "not_found", "The Quote was not found.", requestId),
+              rowsReturned: 0,
+            };
+          }
+          const { getPausedUserIds } = await import("@/lib/account-lifecycle.server");
+          if (data.user_id && (await getPausedUserIds([data.user_id])).has(data.user_id)) {
             return {
               response: apiError(404, "not_found", "The Quote was not found.", requestId),
               rowsReturned: 0,

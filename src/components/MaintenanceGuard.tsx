@@ -25,7 +25,7 @@ function MaintenanceView({
           Maintenance<span className="dot">.</span>
         </h1>
         {targetLabel && (
-          <p className="mt-2 text-[10px] uppercase tracking-[0.2em] text-accent">{targetLabel}</p>
+          <p className="mt-2 text-[11px] uppercase tracking-[0.2em] text-accent">{targetLabel}</p>
         )}
         <p className="mx-auto mt-4 max-w-xs text-sm leading-7 text-muted-foreground">
           {note || "We’re making a few careful improvements. Please check back soon."}

@@ -15,6 +15,7 @@ import { effectivePlan } from "@/lib/premium";
 import { ProfilePhotoPicker, type PreparedProfilePhoto } from "@/components/ProfilePhotoPicker";
 import { uploadMyProfilePhoto } from "@/lib/api/me.functions";
 import { ProfileGlyph } from "@/components/ProfileGlyph";
+import { USERNAME_REGEX, sanitizeUsernameInput } from "@/lib/username";
 
 const GENDERS = ["woman", "man"];
 
@@ -184,9 +185,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
                 </Label>
                 <Input
                   value={username}
-                  onChange={(e) =>
-                    setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))
-                  }
+                  onChange={(e) => setUsername(sanitizeUsernameInput(e.target.value))}
                   maxLength={24}
                   className="mt-1 bg-background"
                 />
@@ -225,7 +224,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
               </div>
               <Button
                 onClick={submitOnboarding}
-                disabled={saving || username.length < 2}
+                disabled={saving || !USERNAME_REGEX.test(username)}
                 className="w-full rounded-full bg-accent text-accent-foreground hover:bg-accent/90"
               >
                 {saving ? "Saving…" : "Continue"}
@@ -268,7 +267,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
                   placeholder="e.g. 24"
                   className="mt-1 bg-background"
                 />
-                <p className="mt-1 text-[10px] text-muted-foreground">
+                <p className="mt-1 text-[11px] text-muted-foreground">
                   The general minimum age is 15. Under-15 registration requires verified parent or
                   guardian approval, but that verification is not available yet. Higher local age
                   requirements still apply.

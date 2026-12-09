@@ -2,7 +2,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { getVisibilityContext, isVisibleTarget } from "@/lib/content-visibility.server";
 import { MAX_INTERESTS, normalizeTopic } from "@/lib/content-interests.server";
 
 const SetInterestInput = z.object({
@@ -70,38 +69,19 @@ export const setInterest = createServerFn({ method: "POST" })
           ? (
               await db
                 .from("things")
-                .select("user_id, is_anonymous, hidden, safety_flag, deleted_at")
+                .select("user_id, is_anonymous")
                 .eq("id", data.via.id)
                 .maybeSingle()
             ).data
           : (
               await db
                 .from("quotes")
-                .select("user_id, is_anonymous, hidden, deleted_at")
+                .select("user_id, is_anonymous")
                 .eq("id", data.via.id)
                 .maybeSingle()
             ).data;
-      // Only a currently visible, non-anonymous post may be used to identify its public author.
-      if (
-        !source ||
-        source.is_anonymous ||
-        source.hidden ||
-        source.deleted_at ||
-        (data.via.type === "thing" && source.safety_flag) ||
-        source.user_id !== targetId
-      ) {
-        return fail("That account is not available.");
-      }
-      const visibility = await getVisibilityContext(userId, [
-        { type: data.via.type, id: data.via.id, authorId: source.user_id },
-      ]);
-      if (
-        !isVisibleTarget(visibility, {
-          type: data.via.type,
-          id: data.via.id,
-          authorId: source.user_id,
-        })
-      ) {
+      // Anonymous posts never reveal (or can be used to confirm) who wrote them.
+      if (!source || source.is_anonymous || source.user_id !== targetId) {
         return fail("That account is not available.");
       }
       const { data: profile } = await db
@@ -118,28 +98,9 @@ export const setInterest = createServerFn({ method: "POST" })
       }
       const { data: source } = await db
         .from("things")
-        .select("tags, user_id, is_anonymous, hidden, safety_flag, deleted_at")
+        .select("tags")
         .eq("id", data.via.id)
         .maybeSingle();
-      if (!source || source.hidden || source.safety_flag || source.deleted_at) {
-        return fail("That topic is not available.");
-      }
-      const visibility = await getVisibilityContext(userId, [
-        {
-          type: "thing",
-          id: data.via.id,
-          authorId: source.is_anonymous ? null : source.user_id,
-        },
-      ]);
-      if (
-        !isVisibleTarget(visibility, {
-          type: "thing",
-          id: data.via.id,
-          authorId: source.is_anonymous ? null : source.user_id,
-        })
-      ) {
-        return fail("That topic is not available.");
-      }
       const tags = ((source?.tags ?? []) as string[]).map(normalizeTopic);
       if (!tags.includes(topic)) return fail("That topic is not available.");
       targetId = topic;

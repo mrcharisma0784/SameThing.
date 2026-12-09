@@ -31,7 +31,7 @@ export const Route = createFileRoute("/api/v1/things")({
           let query = supabaseAdmin
             .from("things")
             .select(
-              "id, title, simplified_text, language, tags, is_anonymous, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, is_rare_thing, created_at",
+              "id, user_id, title, simplified_text, language, tags, is_anonymous, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, created_at",
             )
             .eq("hidden", false)
             .eq("safety_flag", false)
@@ -58,26 +58,33 @@ export const Route = createFileRoute("/api/v1/things")({
             };
           }
           const rows = (data ?? []) as Array<
-            Record<string, unknown> & { id: string; created_at: string }
+            Record<string, unknown> & { id: string; created_at: string; user_id: string | null }
           >;
-          const visible = rows.slice(0, limit).map((row) => ({
-            id: row.id,
-            title: row.title,
-            text: row.simplified_text,
-            language: row.language,
-            tags: row.tags,
-            anonymous: Boolean(row.is_anonymous),
-            signals: {
-              same: Number(row.same_count ?? 0),
-              nah: Number(row.nah_count ?? 0),
-              votes: Number(row.total_votes ?? 0),
-              similarity_percent: Number(row.similarity_score ?? 0),
-              comments: Number(row.comment_count ?? 0),
-              likes: Number(row.like_count ?? 0),
-              rare: Boolean(row.is_rare_thing),
-            },
-            created_at: row.created_at,
-          }));
+          const { getPausedUserIds } = await import("@/lib/account-lifecycle.server");
+          const pausedIds = await getPausedUserIds(
+            rows.map((row) => row.user_id).filter((id): id is string => Boolean(id)),
+          );
+          const visible = rows
+            .filter((row) => !row.user_id || !pausedIds.has(row.user_id))
+            .slice(0, limit)
+            .map((row) => ({
+              id: row.id,
+              title: row.title,
+              text: row.simplified_text,
+              language: row.language,
+              tags: row.tags,
+              anonymous: Boolean(row.is_anonymous),
+              signals: {
+                same: row.hide_votes ? null : Number(row.same_count ?? 0),
+                nah: row.hide_votes ? null : Number(row.nah_count ?? 0),
+                votes: row.hide_votes ? null : Number(row.total_votes ?? 0),
+                similarity_percent: row.hide_votes ? null : Number(row.similarity_score ?? 0),
+                comments: Number(row.comment_count ?? 0),
+                likes: row.hide_likes ? null : Number(row.like_count ?? 0),
+                rare: Boolean(row.is_rare_thing),
+              },
+              created_at: row.created_at,
+            }));
           const last = rows.length > limit ? rows[limit - 1] : null;
           return {
             response: apiResponse(

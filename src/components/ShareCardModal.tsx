@@ -272,7 +272,7 @@ export function ShareCardModal({
 
         <div className="mt-4 space-y-4 rounded-2xl border border-border bg-background/50 p-3">
           <div>
-            <p className="mb-2 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+            <p className="mb-2 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
               Colour
             </p>
             <div className="flex flex-wrap gap-2">
@@ -301,7 +301,7 @@ export function ShareCardModal({
             </div>
           </div>
           <div>
-            <p className="mb-2 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+            <p className="mb-2 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
               Type
             </p>
             <div className="flex flex-wrap gap-2">
@@ -327,7 +327,7 @@ export function ShareCardModal({
 
         {isOwner && styleDirty && (
           <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-accent/25 bg-accent/5 px-3 py-2">
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[12px] text-muted-foreground">
               {isPremium ? "Premium · free" : `Save style · −${styleCost} Credits`}
             </p>
             <button

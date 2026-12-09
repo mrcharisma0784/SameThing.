@@ -20,6 +20,7 @@ import {
   Pin,
   Megaphone,
   Eye,
+  Check,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { relativeTime } from "@/lib/thing-helpers";
@@ -83,6 +84,8 @@ function Row({
   onPointerMove,
   onPointerUp,
   onNavigate,
+  selectMode,
+  selected,
 }: {
   n: NotificationItem;
   pinned: boolean;
@@ -92,6 +95,8 @@ function Row({
   onPointerMove: (e: React.PointerEvent) => void;
   onPointerUp: (e: React.PointerEvent) => void;
   onNavigate: () => void;
+  selectMode: boolean;
+  selected: boolean;
 }) {
   const Icon = iconFor(n);
   // Swipe LEFT (dx < 0) reveals RIGHT bg → PIN action
@@ -123,17 +128,31 @@ function Row({
       >
         <div
           className={cn(
-            "flex items-start gap-3 rounded-2xl border p-4 bg-card",
-            pinned ? "border-accent/50" : "border-border",
+            "flex select-none items-start gap-3 rounded-2xl border bg-card p-4 [-webkit-touch-callout:none]",
+            selected ? "border-accent" : pinned ? "border-accent/50" : "border-border",
           )}
+          onContextMenu={(e) => e.preventDefault()}
           onClick={(e) => {
-            if (Math.abs(dx) > 6) {
+            if (!selectMode && Math.abs(dx) > 6) {
               e.preventDefault();
               return;
             }
             onNavigate();
           }}
         >
+          {selectMode && (
+            <span
+              aria-hidden="true"
+              className={cn(
+                "mt-2 grid h-5 w-5 shrink-0 place-items-center rounded-full border transition-colors",
+                selected
+                  ? "border-accent bg-accent text-accent-foreground"
+                  : "border-muted-foreground/60 bg-transparent",
+              )}
+            >
+              {selected && <Check className="h-3 w-3" strokeWidth={3} />}
+            </span>
+          )}
           <span
             className={cn(
               "grid h-9 w-9 shrink-0 place-items-center rounded-full",
@@ -156,12 +175,14 @@ function Row({
             <p className="flex items-center gap-1.5 text-xs uppercase tracking-widest text-muted-foreground">
               {pinned && <Pin className="h-3 w-3 text-accent" />} {labelFor(n)}
             </p>
-            <p className="mt-0.5 truncate font-serif text-base text-foreground">{n.thing_title}</p>
+            <p className="mt-0.5 truncate font-serif text-base text-foreground">
+              {n.thing_title.replace(/^\[System\]\s*/, "")}
+            </p>
             {n.preview && (
               <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">“{n.preview}”</p>
             )}
           </div>
-          <span className="shrink-0 text-[10px] text-muted-foreground">
+          <span className="shrink-0 self-end text-[12px] text-muted-foreground">
             {relativeTime(n.created_at)}
           </span>
         </div>
@@ -180,6 +201,11 @@ function NotificationsPage() {
   const [tutorialId, setTutorialId] = useState<string | null>(null);
   const startX = useRef<number | null>(null);
   const dragging = useRef(false);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const pressTimer = useRef<number | null>(null);
+  const pressStart = useRef<{ x: number; y: number } | null>(null);
+  const longPressed = useRef(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ["my-notifications"],
@@ -205,6 +231,37 @@ function NotificationsPage() {
       saveSet(PIN_KEY, next);
       return next;
     });
+  };
+  const dismissMany = (ids: string[]) => {
+    setDismissed((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => next.add(id));
+      saveSet(DISMISS_KEY, next);
+      return next;
+    });
+    setPinnedIds((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => next.delete(id));
+      saveSet(PIN_KEY, next);
+      return next;
+    });
+  };
+  const clearPress = () => {
+    if (pressTimer.current !== null) window.clearTimeout(pressTimer.current);
+    pressTimer.current = null;
+    pressStart.current = null;
+  };
+  const toggleSelected = (id: string) => {
+    const next = new Set(selectedIds);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setSelectedIds(next);
+    if (next.size === 0) setSelectMode(false);
+  };
+  const deleteSelected = () => {
+    dismissMany(Array.from(selectedIds));
+    setSelectedIds(new Set());
+    setSelectMode(false);
   };
   const togglePin = (id: string): boolean => {
     let ok = true;
@@ -267,17 +324,47 @@ function NotificationsPage() {
     return () => timers.forEach(window.clearTimeout);
   }, [data, isLoading, profile?.demographics_completed_at, profile?.onboarded_at]);
 
-  const onDown = (_id: string) => (e: React.PointerEvent) => {
+  const onDown = (id: string) => (e: React.PointerEvent) => {
+    longPressed.current = false;
+    clearPress();
+    pressStart.current = { x: e.clientX, y: e.clientY };
+    if (!selectMode)
+      pressTimer.current = window.setTimeout(() => {
+        pressTimer.current = null;
+        longPressed.current = true;
+        dragging.current = false;
+        startX.current = null;
+        setRowDx((prev) => ({ ...prev, [id]: 0 }));
+        setSelectMode(true);
+        setSelectedIds((prev) => new Set(prev).add(id));
+        try {
+          navigator.vibrate?.(12);
+        } catch {
+          /* noop */
+        }
+      }, 450);
+    if (selectMode) return;
     startX.current = e.clientX;
     dragging.current = true;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
   const onMove = (id: string) => (e: React.PointerEvent) => {
-    if (!dragging.current || startX.current === null) return;
+    if (pressStart.current) {
+      const moved = Math.hypot(e.clientX - pressStart.current.x, e.clientY - pressStart.current.y);
+      if (moved > 8) clearPress();
+    }
+    if (selectMode || !dragging.current || startX.current === null) return;
     const d = e.clientX - startX.current;
     setRowDx((prev) => ({ ...prev, [id]: d }));
   };
   const onUp = (id: string) => (e: React.PointerEvent) => {
+    clearPress();
+    if (selectMode || longPressed.current) {
+      dragging.current = false;
+      startX.current = null;
+      setRowDx((prev) => ({ ...prev, [id]: 0 }));
+      return;
+    }
     dragging.current = false;
     startX.current = null;
     (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
@@ -305,6 +392,18 @@ function NotificationsPage() {
     }
   };
 
+  const handleRowTap = (n: NotificationItem) => {
+    if (longPressed.current) {
+      longPressed.current = false;
+      return;
+    }
+    if (selectMode) {
+      toggleSelected(n.id);
+      return;
+    }
+    goTo(n);
+  };
+
   const goTo = (n: NotificationItem) => {
     if (n.link) {
       window.location.href = n.link;
@@ -321,10 +420,20 @@ function NotificationsPage() {
   return (
     <OnboardingGate>
       <AppShell>
-        <div>
+        <div className="flex items-center justify-between gap-3">
           <h1 className="brand-mark text-4xl text-foreground">
             Inbox<span className="dot">.</span>
           </h1>
+          {selectMode && (
+            <button
+              type="button"
+              onClick={deleteSelected}
+              aria-label={`Delete ${selectedIds.size} selected`}
+              className="pressable grid h-10 w-10 place-items-center rounded-full border border-destructive/40 bg-destructive/10 text-destructive"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          )}
         </div>
 
         <div className="mt-5 flex flex-col gap-3">
@@ -346,7 +455,9 @@ function NotificationsPage() {
               onPointerDown={onDown(n.id)}
               onPointerMove={onMove(n.id)}
               onPointerUp={onUp(n.id)}
-              onNavigate={() => goTo(n)}
+              onNavigate={() => handleRowTap(n)}
+              selectMode={selectMode}
+              selected={selectedIds.has(n.id)}
             />
           ))}
         </div>

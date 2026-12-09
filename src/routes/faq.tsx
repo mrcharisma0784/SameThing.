@@ -324,7 +324,7 @@ function FaqPage() {
                 type="button"
                 aria-pressed={selected}
                 onClick={() => setActiveCategory(category as "All" | FaqCategory)}
-                className={`rounded-full border px-3 py-1.5 text-[11px] transition-colors ${
+                className={`rounded-full border px-3 py-1.5 text-[12px] transition-colors ${
                   selected
                     ? "border-accent bg-accent/10 text-foreground"
                     : "border-border bg-background text-muted-foreground hover:text-foreground"
@@ -345,7 +345,7 @@ function FaqPage() {
           <section key={category} aria-labelledby={`faq-${category.replace(/[^a-z0-9]+/gi, "-")}`}>
             <h2
               id={`faq-${category.replace(/[^a-z0-9]+/gi, "-")}`}
-              className="mb-3 border-b border-border/70 pb-2 text-[10px] uppercase tracking-[0.2em] text-accent"
+              className="mb-3 border-b border-border/70 pb-2 text-[11px] uppercase tracking-[0.2em] text-accent"
             >
               {category}
             </h2>
@@ -375,7 +375,7 @@ function FaqPage() {
       </div>
 
       {!minimal && (
-        <p className="mt-8 text-center text-[10px] uppercase tracking-widest text-muted-foreground">
+        <p className="mt-8 text-center text-[11px] uppercase tracking-widest text-muted-foreground">
           <Link to="/terms" className="hover:text-foreground">
             Terms
           </Link>

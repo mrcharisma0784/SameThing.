@@ -175,7 +175,7 @@ function SupportPage() {
             <LifeBuoy className="h-4 w-4" /> Still stuck? Write to us
           </div>
 
-          <label className="mt-5 block text-[10px] uppercase tracking-widest text-muted-foreground">
+          <label className="mt-5 block text-[11px] uppercase tracking-widest text-muted-foreground">
             Subject
             <Input
               value={subject}
@@ -185,7 +185,7 @@ function SupportPage() {
             />
           </label>
 
-          <label className="mt-5 block text-[10px] uppercase tracking-widest text-muted-foreground">
+          <label className="mt-5 block text-[11px] uppercase tracking-widest text-muted-foreground">
             What happened?
             <Textarea
               value={message}
@@ -193,12 +193,12 @@ function SupportPage() {
               placeholder="Steps you took, what you expected, what you saw..."
               className="mt-2 min-h-[150px] resize-none rounded-xl bg-background text-base"
             />
-            <span className="mt-1 block text-[10px] text-muted-foreground">
+            <span className="mt-1 block text-[11px] text-muted-foreground">
               {message.length}/3000
             </span>
           </label>
 
-          <label className="mt-4 block text-[10px] uppercase tracking-widest text-muted-foreground">
+          <label className="mt-4 block text-[11px] uppercase tracking-widest text-muted-foreground">
             Email for our reply
             <Input
               type="email"
@@ -212,7 +212,7 @@ function SupportPage() {
           </label>
 
           <div className="mt-5">
-            <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+            <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
               Screenshot (optional)
             </p>
             <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-border px-4 py-3 text-sm text-muted-foreground hover:text-foreground">

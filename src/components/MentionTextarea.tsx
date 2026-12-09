@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Textarea } from "@/components/ui/textarea";
 import { suggestMentions } from "@/lib/api/mentions.functions";
 import { ProfileGlyph } from "@/components/ProfileGlyph";
+import { USERNAME_BODY, USERNAME_MAX, USERNAME_MIN, extractUsernames } from "@/lib/username";
 
 type Props = {
   value: string;
@@ -59,7 +60,7 @@ export function MentionTextarea({
 
   const detectQuery = (text: string, caret: number) => {
     const before = text.slice(0, caret);
-    const m = before.match(/(?:^|\s)@([a-z0-9_]{0,24})$/i);
+    const m = before.match(/(?:^|\s)@([a-z0-9_.]{0,24})$/i);
     return m ? m[1] : null;
   };
 
@@ -76,7 +77,7 @@ export function MentionTextarea({
     const caret = el.selectionStart ?? value.length;
     const before = value.slice(0, caret);
     const after = value.slice(caret);
-    const replaced = before.replace(/@([a-z0-9_]{0,24})$/i, `@${uname} `);
+    const replaced = before.replace(/@([a-z0-9_.]{0,24})$/i, `@${uname} `);
     const next = replaced + after;
     onChange(next.slice(0, maxLength));
     setQuery(null);
@@ -127,7 +128,7 @@ export function MentionTextarea({
               }}
               className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${i === active ? "bg-accent/15 text-foreground" : "text-muted-foreground hover:bg-secondary/40"}`}
             >
-              <span className="grid h-6 w-6 place-items-center rounded-full border border-border bg-background/60 text-[13px]">
+              <span className="grid h-6 w-6 place-items-center rounded-full border border-border bg-background/60 text-sm">
                 <ProfileGlyph
                   value={u.emoji}
                   photoUrl={u.avatar_url}
@@ -146,11 +147,7 @@ export function MentionTextarea({
 
 /** Extract unique lowercase @usernames from text. */
 export function extractMentions(text: string): string[] {
-  const re = /@([a-z0-9_]{2,24})/gi;
-  const out = new Set<string>();
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text)) !== null) out.add(m[1].toLowerCase());
-  return Array.from(out);
+  return extractUsernames(text);
 }
 
 const SPECIAL_TERM_CLASS = "rounded bg-accent/10 px-1 text-accent";
@@ -183,10 +180,11 @@ export function renderSpecialTerms(text: string) {
 /** Render text with @mentions. Only linkify if username is in `validUsernames`. */
 export function renderWithMentions(text: string, validUsernames?: Set<string>) {
   const parts: Array<string | { u: string } | { tag: string }> = [];
-  const re = /@([a-z0-9_]{2,24})|#([a-z0-9_-]{1,24})/gi;
+  const re = new RegExp(`@(${USERNAME_BODY})|#([a-z0-9_-]{1,24})`, "gi");
   let last = 0;
   let match: RegExpExecArray | null;
   while ((match = re.exec(text)) !== null) {
+    if (match[1] && (match[1].length < USERNAME_MIN || match[1].length > USERNAME_MAX)) continue;
     if (match.index > last) parts.push(text.slice(last, match.index));
     if (match[1]) parts.push({ u: match[1] });
     else if (match[2]) parts.push({ tag: match[2] });

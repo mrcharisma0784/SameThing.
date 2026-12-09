@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { getPausedUserIds } from "@/lib/account-lifecycle.server";
 
 export type VisibilityTargetType = "thing" | "quote" | "comment" | "user";
 
@@ -11,6 +12,7 @@ export type VisibilityTarget = {
 type VisibilityContext = {
   hiddenKeys: Set<string>;
   blockedUserIds: Set<string>;
+  pausedUserIds: Set<string>;
 };
 
 function key(type: VisibilityTargetType, id: string) {
@@ -25,8 +27,19 @@ export async function getVisibilityContext(
   viewerId: string | null,
   targets: VisibilityTarget[],
 ): Promise<VisibilityContext> {
-  if (!viewerId || targets.length === 0) {
-    return { hiddenKeys: new Set(), blockedUserIds: new Set() };
+  if (targets.length === 0)
+    return { hiddenKeys: new Set(), blockedUserIds: new Set(), pausedUserIds: new Set() };
+
+  const authorIds = Array.from(
+    new Set(targets.map((target) => target.authorId).filter((id): id is string => Boolean(id))),
+  );
+  const pausedUserIdsPromise = getPausedUserIds(authorIds);
+  if (!viewerId) {
+    return {
+      hiddenKeys: new Set(),
+      blockedUserIds: new Set(),
+      pausedUserIds: await pausedUserIdsPromise,
+    };
   }
 
   const idsByType = new Map<VisibilityTargetType, string[]>();
@@ -46,12 +59,13 @@ export async function getVisibilityContext(
     return (data ?? []) as Array<{ target_type: VisibilityTargetType; target_id: string }>;
   });
 
-  const [reportRows, { data: blockRows }] = await Promise.all([
+  const [reportRows, { data: blockRows }, pausedUserIds] = await Promise.all([
     Promise.all(reportReads).then((groups) => groups.flat()),
     supabaseAdmin
       .from("blocks" as never)
       .select("blocker_id, blocked_id")
       .or(`blocker_id.eq.${viewerId},blocked_id.eq.${viewerId}`),
+    pausedUserIdsPromise,
   ]);
 
   const hiddenKeys = new Set(reportRows.map((report) => key(report.target_type, report.target_id)));
@@ -64,11 +78,12 @@ export async function getVisibilityContext(
     if (block.blocked_id === viewerId) blockedUserIds.add(block.blocker_id);
   }
 
-  return { hiddenKeys, blockedUserIds };
+  return { hiddenKeys, blockedUserIds, pausedUserIds };
 }
 
 export function isVisibleTarget(context: VisibilityContext, target: VisibilityTarget) {
   if (context.hiddenKeys.has(key(target.type, target.id))) return false;
+  if (target.authorId && context.pausedUserIds.has(target.authorId)) return false;
   if (target.authorId && context.blockedUserIds.has(target.authorId)) return false;
   return true;
 }

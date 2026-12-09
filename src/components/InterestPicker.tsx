@@ -84,7 +84,7 @@ export function InterestPicker({
       <button
         type="button"
         onClick={onBack}
-        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[10px] uppercase tracking-widest text-muted-foreground hover:bg-secondary"
+        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[11px] uppercase tracking-widest text-muted-foreground hover:bg-secondary"
       >
         <ChevronLeft className="h-3.5 w-3.5" />
         {negative ? "Not interested in…" : "Interested in…"}
@@ -106,7 +106,7 @@ export function InterestPicker({
               <span className="block truncate">{target.title}</span>
               <span
                 className={cn(
-                  "block text-[11px] leading-4",
+                  "block text-[12px] leading-4",
                   opposite ? "text-accent" : "text-muted-foreground",
                 )}
               >

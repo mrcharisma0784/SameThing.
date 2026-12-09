@@ -466,7 +466,7 @@ function DropPage() {
                 className="mt-1 min-h-[140px] resize-none bg-card font-serif text-lg italic placeholder:not-italic placeholder:font-sans placeholder:text-base placeholder:text-muted-foreground"
               />
             </div>
-            <div className="mt-1 flex justify-between text-[10px] uppercase tracking-widest text-muted-foreground">
+            <div className="mt-1 flex justify-between text-[11px] uppercase tracking-widest text-muted-foreground">
               <span>{charCount}/1000</span>
               {thinking && (
                 <span className="flex items-center gap-1">
@@ -524,7 +524,7 @@ function DropPage() {
                     {forbiddenWords.map((word) => (
                       <span
                         key={word}
-                        className="ml-1 inline-flex rounded-md border border-destructive/40 bg-destructive/10 px-1.5 py-0.5 font-mono text-[11px] text-destructive"
+                        className="ml-1 inline-flex rounded-md border border-destructive/40 bg-destructive/10 px-1.5 py-0.5 font-mono text-[12px] text-destructive"
                       >
                         @{word}
                       </span>
@@ -542,11 +542,11 @@ function DropPage() {
               <Label className="text-xs uppercase tracking-widest text-muted-foreground">
                 Tags
               </Label>
-              <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+              <span className="text-[11px] uppercase tracking-widest text-muted-foreground">
                 {tags.length}/3
               </span>
             </div>
-            <div className="mb-2 flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-widest text-muted-foreground">
+            <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-widest text-muted-foreground">
               {isPremium && suggested.length > 0 && (
                 <span className="flex items-center gap-1 text-accent">
                   <Sparkles className="h-3 w-3" /> ai suggestions ready — tap to accept
@@ -628,12 +628,12 @@ function DropPage() {
               <Label className="text-xs uppercase tracking-widest text-muted-foreground">
                 Custom tags
               </Label>
-              <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+              <span className="text-[11px] uppercase tracking-widest text-muted-foreground">
                 {customTags.length}/{tagLimit}
               </span>
             </div>
             {!isPremium && (
-              <Link to="/premium" className="mt-1 block text-[10px] text-accent hover:underline">
+              <Link to="/premium" className="mt-1 block text-[11px] text-accent hover:underline">
                 ✦ Premium: 15 tags
               </Link>
             )}
@@ -660,7 +660,7 @@ function DropPage() {
                 <Label className="text-xs uppercase tracking-widest text-muted-foreground">
                   Drafts
                 </Label>
-                <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                <span className="text-[11px] uppercase tracking-widest text-muted-foreground">
                   {drafts.length}
                 </span>
               </div>
@@ -686,7 +686,7 @@ function DropPage() {
                         <span className="line-clamp-2 block text-sm leading-5 text-foreground">
                           {draft.raw.trim()}
                         </span>
-                        <span className="mt-1 block truncate text-[10px] uppercase tracking-widest text-muted-foreground">
+                        <span className="mt-1 block truncate text-[11px] uppercase tracking-widest text-muted-foreground">
                           {draft.tags.length ? draft.tags.join(" · ") + " · " : ""}
                           {formatDraftTime(draft.savedAt)}
                         </span>
@@ -747,15 +747,15 @@ function DropPage() {
             </p>
           )}
 
-          <div className="grid grid-cols-[auto_1fr] gap-3">
+          <div className="grid grid-cols-[auto_1fr] gap-2">
             <Button
               type="button"
               variant="outline"
               onClick={saveAsDraft}
               disabled={m.isPending || dropComplete || !raw.trim()}
-              className="pressable h-auto gap-2 rounded-full border-border bg-card px-5 py-6 text-sm font-medium text-foreground hover:border-accent hover:bg-card disabled:opacity-40"
+              className="pressable h-10 gap-1.5 rounded-full border-border bg-transparent px-4 text-xs font-medium text-muted-foreground hover:border-accent hover:bg-transparent hover:text-foreground disabled:opacity-40"
             >
-              <Save className="h-4 w-4" aria-hidden="true" /> Save as Draft
+              <Save className="h-3.5 w-3.5" aria-hidden="true" /> Save as Draft
             </Button>
             <Button
               onClick={() => {
@@ -805,7 +805,7 @@ function DropPage() {
                   : undefined
               }
               className={cn(
-                "pressable drop-action h-auto w-full rounded-full bg-accent py-6 text-base font-medium text-accent-foreground hover:bg-accent/90 data-[inactive=true]:bg-muted data-[inactive=true]:text-muted-foreground data-[inactive=true]:hover:bg-muted",
+                "pressable drop-action h-10 w-full rounded-full bg-accent py-0 text-sm font-medium text-accent-foreground hover:bg-accent/90 data-[inactive=true]:bg-muted data-[inactive=true]:text-muted-foreground data-[inactive=true]:hover:bg-muted",
                 dropComplete && "drop-action-success",
               )}
             >

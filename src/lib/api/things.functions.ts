@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { scanBannedWords, sendBannedWordWarning } from "@/lib/moderation.server";
 import { getVisibilityContext, isVisibleTarget } from "@/lib/content-visibility.server";
+import { maskHiddenThingCounts } from "@/lib/thing-count-privacy";
 import { reviewThingContent } from "@/lib/ai/content-review.server";
 import { BOOST_CREDIT_COSTS } from "@/lib/api/credits.functions";
 import {
@@ -15,6 +16,7 @@ import {
   markComment,
   markInteraction,
 } from "@/lib/anti-spam.server";
+import { USERNAME_HINT, USERNAME_REGEX, extractUsernames } from "@/lib/username";
 const MAX_RAW = 1000;
 const MAX_TITLE = 80;
 
@@ -33,6 +35,17 @@ async function getVisibleThing(viewerId: string, thingId: string) {
   return isVisibleTarget(visibility, { type: "thing", id: thing.id, authorId: thing.user_id })
     ? thing
     : null;
+}
+
+async function getVoteSnapshot(thingId: string, viewerId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await (supabaseAdmin as any)
+    .from("things")
+    .select("id, user_id, same_count, nah_count, total_votes, similarity_score, hide_votes")
+    .eq("id", thingId)
+    .maybeSingle();
+  if (error || !data) return null;
+  return maskHiddenThingCounts({ ...data, is_mine: data.user_id === viewerId });
 }
 
 const ShareThingInput = z.object({ thing_id: z.string().uuid() });
@@ -71,8 +84,7 @@ async function checkMentionsAllowed(
   text: string,
   authorId: string,
 ): Promise<{ ok: true } | { ok: false; blocked: string[] }> {
-  const raw = text.match(/@([a-z0-9_]{2,24})/gi) ?? [];
-  const usernames = Array.from(new Set(raw.map((m) => m.slice(1).toLowerCase())));
+  const usernames = extractUsernames(text);
   if (!usernames.length) return { ok: true };
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: users } = await supabaseAdmin
@@ -91,8 +103,7 @@ async function persistMentions(
   text: string,
   opts: { authorId: string; thingId: string; commentId: string | null },
 ) {
-  const raw = text.match(/@([a-z0-9_]{2,24})/gi) ?? [];
-  const usernames = Array.from(new Set(raw.map((m) => m.slice(1).toLowerCase())));
+  const usernames = extractUsernames(text);
   if (!usernames.length) return;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: users } = await supabaseAdmin
@@ -330,11 +341,7 @@ export const voteOnThing = createServerFn({ method: "POST" })
       .eq("user_id", userId)
       .maybeSingle();
     if (existingVote?.vote_type === data.vote_type) {
-      const { data: current } = await supabase
-        .from("things")
-        .select("id, same_count, nah_count, total_votes, similarity_score")
-        .eq("id", data.thing_id)
-        .maybeSingle();
+      const current = await getVoteSnapshot(data.thing_id, userId);
       return { error: null as string | null, thing: current };
     }
 
@@ -352,11 +359,7 @@ export const voteOnThing = createServerFn({ method: "POST" })
       return { error: `Vote failed: ${error.message}` as string | null, thing: null };
     }
 
-    const { data: thing } = await supabase
-      .from("things")
-      .select("id, same_count, nah_count, total_votes, similarity_score")
-      .eq("id", data.thing_id)
-      .maybeSingle();
+    const thing = await getVoteSnapshot(data.thing_id, userId);
     await markInteraction(supabase, userId);
 
     return { error: null as string | null, thing };
@@ -543,11 +546,7 @@ export const pinComment = createServerFn({ method: "POST" })
 
 // ---- Onboarding update -------------------------------------------
 const OnboardInput = z.object({
-  username: z
-    .string()
-    .min(2)
-    .max(24)
-    .regex(/^[a-z0-9_]+$/, "lowercase letters, numbers, underscores"),
+  username: z.string().min(2).max(24).regex(USERNAME_REGEX, `Use ${USERNAME_HINT}`),
   emoji: z.string().min(1).max(4),
   language: z.enum(["en", "tr"]),
 });
@@ -657,6 +656,8 @@ const ThingOwnerUpdateInput = z.object({
   id: z.string().uuid(),
   is_anonymous: z.boolean().optional(),
   comments_closed: z.boolean().optional(),
+  hide_likes: z.boolean().optional(),
+  hide_votes: z.boolean().optional(),
 });
 const ThingBoostInput = z.object({
   id: z.string().uuid(),
@@ -671,13 +672,15 @@ export const updateThing = createServerFn({ method: "POST" })
     const update: Record<string, boolean> = {};
     if (data.is_anonymous !== undefined) update.is_anonymous = data.is_anonymous;
     if (data.comments_closed !== undefined) update.comments_closed = data.comments_closed;
+    if (data.hide_likes !== undefined) update.hide_likes = data.hide_likes;
+    if (data.hide_votes !== undefined) update.hide_votes = data.hide_votes;
     if (Object.keys(update).length === 0) return { error: "Nothing to update." };
     const { data: row, error } = await supabaseAdmin
       .from("things")
       .update(update as never)
       .eq("id", data.id)
       .eq("user_id", context.userId)
-      .select("id, is_anonymous, comments_closed")
+      .select("id, is_anonymous, comments_closed, hide_likes, hide_votes")
       .maybeSingle();
     if (error || !row) return { error: "Could not update your Thing." };
     return { error: null as string | null, thing: row };

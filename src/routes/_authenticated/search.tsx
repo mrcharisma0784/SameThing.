@@ -229,8 +229,8 @@ function SearchPage() {
                           key={tag}
                           className={
                             tag === "PremiumThing." || tag === "LabThing."
-                              ? "rounded-full bg-accent/15 px-1.5 py-0.5 text-[9px] uppercase tracking-widest text-accent"
-                              : "rounded-full border border-border px-1.5 py-0.5 text-[9px] uppercase tracking-widest text-muted-foreground"
+                              ? "rounded-full bg-accent/15 px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-accent"
+                              : "rounded-full border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground"
                           }
                         >
                           {tag}

@@ -13,6 +13,8 @@ type ThingRow = {
   total_votes: number | null;
   like_count: number | null;
   comment_count: number | null;
+  hide_likes?: boolean | null;
+  hide_votes?: boolean | null;
   created_at: string;
   is_rare_thing: boolean | null;
 };
@@ -174,7 +176,7 @@ export const getLeaderboard = createServerFn({ method: "GET" })
       supabaseAdmin
         .from("things")
         .select(
-          "id, user_id, simplified_text, same_count, nah_count, total_votes, like_count, comment_count, created_at, is_rare_thing",
+          "id, user_id, simplified_text, same_count, nah_count, total_votes, like_count, comment_count, hide_likes, hide_votes, created_at, is_rare_thing",
         )
         .gte("created_at", weekStart)
         .lt("created_at", weekEnd)
@@ -197,8 +199,19 @@ export const getLeaderboard = createServerFn({ method: "GET" })
     if (thingsResult.error) console.error("leaderboard things error", thingsResult.error);
     if (quotesResult.error) console.error("leaderboard quotes error", quotesResult.error);
 
-    const things = (thingsResult.data ?? []) as ThingRow[];
-    const quotes = (quotesResult.data ?? []) as QuoteRow[];
+    const rawThings = (thingsResult.data ?? []) as ThingRow[];
+    const rawQuotes = (quotesResult.data ?? []) as QuoteRow[];
+    const { getPausedUserIds } = await import("@/lib/account-lifecycle.server");
+    const pausedUserIds = await getPausedUserIds(
+      Array.from(
+        new Set([
+          ...rawThings.map((thing) => thing.user_id),
+          ...rawQuotes.map((quote) => quote.user_id),
+        ]),
+      ).filter((id): id is string => Boolean(id)),
+    );
+    const things = rawThings.filter((thing) => !thing.user_id || !pausedUserIds.has(thing.user_id));
+    const quotes = rawQuotes.filter((quote) => !quote.user_id || !pausedUserIds.has(quote.user_id));
     const thingIds = things.map((thing) => thing.id);
     const quoteIds = quotes.map((quote) => quote.id);
     const authorIds = Array.from(
@@ -338,11 +351,11 @@ export const getLeaderboard = createServerFn({ method: "GET" })
     const thingEngagement = (thing: ThingRow) => {
       const activity = thingActivity.get(thing.id);
       return (
-        (activity?.likes ?? 0) * 3 +
-        (activity?.same ?? 0) * 2 +
+        (thing.hide_likes ? 0 : (activity?.likes ?? 0) * 3) +
+        (thing.hide_votes ? 0 : (activity?.same ?? 0) * 2) +
         (activity?.comments ?? 0) * 4 +
         (activity?.shares ?? 0) * 5 +
-        (activity?.votes ?? 0)
+        (thing.hide_votes ? 0 : (activity?.votes ?? 0))
       );
     };
 
@@ -389,7 +402,9 @@ export const getLeaderboard = createServerFn({ method: "GET" })
     ): LeaderboardEntry => {
       const score =
         metric === "same"
-          ? (thingActivity.get(thing.id)?.same ?? 0)
+          ? thing.hide_votes
+            ? 0
+            : (thingActivity.get(thing.id)?.same ?? 0)
           : metric === "discussion"
             ? (thingActivity.get(thing.id)?.comments ?? 0)
             : metric === "shared"
@@ -397,12 +412,16 @@ export const getLeaderboard = createServerFn({ method: "GET" })
               : thingEngagement(thing);
       const secondary =
         metric === "same"
-          ? `${scoreLabel(thingActivity.get(thing.id)?.votes ?? 0)} votes`
+          ? thing.hide_votes
+            ? "Votes hidden"
+            : `${scoreLabel(thingActivity.get(thing.id)?.votes ?? 0)} votes`
           : metric === "discussion"
-            ? `${scoreLabel(thingActivity.get(thing.id)?.likes ?? 0)} likes`
+            ? thing.hide_likes
+              ? "Likes hidden"
+              : `${scoreLabel(thingActivity.get(thing.id)?.likes ?? 0)} likes`
             : metric === "shared"
-              ? `${scoreLabel(thingActivity.get(thing.id)?.likes ?? 0)} likes · ${scoreLabel(thingActivity.get(thing.id)?.comments ?? 0)} comments`
-              : `${scoreLabel(thingActivity.get(thing.id)?.same ?? 0)} Same · ${scoreLabel(thingActivity.get(thing.id)?.comments ?? 0)} comments`;
+              ? `${thing.hide_likes ? "Likes hidden" : `${scoreLabel(thingActivity.get(thing.id)?.likes ?? 0)} likes`} · ${scoreLabel(thingActivity.get(thing.id)?.comments ?? 0)} comments`
+              : `${thing.hide_votes ? "Votes hidden" : `${scoreLabel(thingActivity.get(thing.id)?.same ?? 0)} Same`} · ${scoreLabel(thingActivity.get(thing.id)?.comments ?? 0)} comments`;
       return {
         rank: 0,
         id: thing.id,
@@ -411,7 +430,9 @@ export const getLeaderboard = createServerFn({ method: "GET" })
         score,
         scoreLabel:
           metric === "same"
-            ? `${scoreLabel(score)} Same`
+            ? thing.hide_votes
+              ? "Votes hidden"
+              : `${scoreLabel(score)} Same`
             : metric === "discussion"
               ? `${scoreLabel(score)} comments`
               : metric === "shared"
