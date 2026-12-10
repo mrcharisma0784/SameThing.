@@ -5,7 +5,6 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { scanBannedWords, sendBannedWordWarning } from "@/lib/moderation.server";
 import { getVisibilityContext, isVisibleTarget } from "@/lib/content-visibility.server";
 import { maskHiddenThingCounts } from "@/lib/thing-count-privacy";
-import { reviewThingContent } from "@/lib/ai/content-review.server";
 import { BOOST_CREDIT_COSTS } from "@/lib/api/credits.functions";
 import {
   POST_COOLDOWN_SECONDS,
@@ -76,7 +75,6 @@ const DropInput = z.object({
   tags: z.array(z.string().min(1).max(40)).min(1, "Pick at least 1 tag.").max(3, "Up to 3 tags."),
   is_anonymous: z.boolean().default(false),
   comments_closed: z.boolean().default(false),
-  ai_review: z.enum(["safe", "review"]).default("review"),
   // One random id per post attempt. A retry with the same id returns the stored Thing.
   client_request_id: z.string().uuid().optional(),
 });
@@ -123,57 +121,6 @@ async function persistMentions(
     }));
   if (rows.length) {
     await supabaseAdmin.from("mentions" as never).insert(rows as never);
-  }
-}
-
-async function queueThingForAiReview(thingId: string, userId: string, text: string) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const db = supabaseAdmin as any;
-  const { data: review, error } = await db
-    .from("ai_safety_reviews")
-    .insert({
-      thing_id: thingId,
-      user_id: userId,
-      outcome: "unavailable",
-      label: "It should be checked.",
-      reason: "AI review was inconclusive at publish time.",
-    })
-    .select("id")
-    .single();
-  if (error || !review) {
-    console.error("queueThingForAiReview insert", error);
-    return;
-  }
-
-  void runFollowUpAiReview(review.id, text);
-}
-
-async function runFollowUpAiReview(reviewId: string, text: string) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const db = supabaseAdmin as any;
-  try {
-    const result = await reviewThingContent(text);
-    if (result.ok) {
-      await db
-        .from("ai_safety_reviews")
-        .update({
-          status: "dismissed",
-          reason: "Follow-up AI review passed.",
-          reviewed_at: new Date().toISOString(),
-        })
-        .eq("id", reviewId);
-      return;
-    }
-    await db
-      .from("ai_safety_reviews")
-      .update({
-        outcome: result.reason,
-        reason: result.message,
-        last_attempt_at: new Date().toISOString(),
-      })
-      .eq("id", reviewId);
-  } catch (error) {
-    console.error("queueThingForAiReview retry", error);
   }
 }
 
@@ -244,9 +191,6 @@ export const dropThing = createServerFn({ method: "POST" })
       };
     }
 
-    // AI is advisory at publish time. Deterministic platform policy checks above
-    // remain blocking; a suspicious/unavailable model result is queued after the
-    // Thing is created so the user never loses their post to a model timeout.
     const simplified_text = data.raw_text.trim();
     const language = prof?.language || "en";
 
@@ -304,10 +248,6 @@ export const dropThing = createServerFn({ method: "POST" })
       });
     } catch (e) {
       console.error("thing mention persist failed", e);
-    }
-
-    if (data.ai_review === "review") {
-      await queueThingForAiReview(inserted.id, userId, data.raw_text);
     }
 
     return { error: null as string | null, thing: inserted };

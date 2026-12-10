@@ -10,7 +10,8 @@ import { Switch } from "@/components/ui/switch";
 import { MentionTextarea } from "@/components/MentionTextarea";
 import { dropThing } from "@/lib/api/things.functions";
 import { addCustomTag, getMyProfile } from "@/lib/api/me.functions";
-import { suggestTags, scanContent } from "@/lib/api/ai.functions";
+import { suggestTags } from "@/lib/api/ai.functions";
+import { scanContent } from "@/lib/api/moderation.functions";
 import { TAGS } from "@/lib/thing-helpers";
 import { cn } from "@/lib/utils";
 import { effectivePlan } from "@/lib/premium";
@@ -144,9 +145,7 @@ function DropPage() {
   const [tags, setTags] = useState<string[]>([]);
   const [suggested, setSuggested] = useState<string[]>([]);
   const [thinking, setThinking] = useState(false);
-  const [safetyStatus, setSafetyStatus] = useState<
-    "idle" | "scanning" | "safe" | "blocked" | "review"
-  >("idle");
+  const [safetyStatus, setSafetyStatus] = useState<"idle" | "scanning" | "blocked">("idle");
   const [anonymous, setAnonymous] = useState(false);
   const [commentsClosed, setCommentsClosed] = useState(false);
   const [newTag, setNewTag] = useState("");
@@ -265,7 +264,7 @@ function DropPage() {
     }
   };
 
-  // Debounced AI tag suggestion (premium) + content scan
+  // Debounced Premium tag suggestions + deterministic content checks
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     const runId = ++scanRunRef.current;
@@ -298,7 +297,7 @@ function DropPage() {
         if (signature && signature !== forbiddenSignatureRef.current) pulseHaptic(12);
         forbiddenSignatureRef.current = signature;
         setForbiddenWords(nextForbiddenWords);
-        setSafetyStatus(scanRes.safety ?? (scanRes.block ? "blocked" : "safe"));
+        setSafetyStatus(scanRes.block ? "blocked" : "idle");
       } catch {
         if (runId !== scanRunRef.current) return;
         setSuggested([]);
@@ -306,7 +305,7 @@ function DropPage() {
         setBlocked(false);
         setForbiddenWords([]);
         forbiddenSignatureRef.current = "";
-        setSafetyStatus("review");
+        setSafetyStatus("idle");
       } finally {
         if (runId === scanRunRef.current) setThinking(false);
       }
@@ -404,7 +403,6 @@ function DropPage() {
             tags,
             is_anonymous: anonymous,
             comments_closed: commentsClosed,
-            ai_review: safetyStatus === "safe" ? "safe" : "review",
             client_request_id: pending.id,
           },
         }),
@@ -490,10 +488,9 @@ function DropPage() {
                     Before you share
                   </AlertDialogTitle>
                   <AlertDialogDescription className="text-left text-sm leading-relaxed">
-                    Your Thing text is sent to Cloudflare for a safety review after posting. For
-                    Premium accounts, text of 8 or more characters is also sent as you type to
-                    suggest tags; using a suggestion is optional. Your post may include personal or
-                    sensitive details. Read our{" "}
+                    For Premium tag suggestions, text of 8 or more characters and the available tag
+                    choices are sent to Cloudflare as you type; using a suggestion is optional. Your
+                    text may include personal or sensitive details. Read our{" "}
                     <Link to="/privacy" className="underline underline-offset-2">
                       Privacy Policy
                     </Link>

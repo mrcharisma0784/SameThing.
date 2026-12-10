@@ -138,7 +138,7 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "How does AI help?",
-    a: "Cloudflare Workers AI generates optional tag suggestions for Premium users as they type and runs a safety review after a Thing is posted. A flagged or unclear result may go to an authorised human moderator; the AI result alone does not hide a post or restrict an account. AI can be wrong, and using a suggested tag is your choice. See the Privacy Policy for what text is processed and how it is handled.",
+    a: "Cloudflare Workers AI offers optional tag suggestions for Premium users as they type. Published Things are not automatically classified by AI. Suggestions can be wrong, and using one is your choice. See the Privacy Policy for what text is processed and how it is handled.",
   },
   {
     q: "What triggers a warning or suspension?",

@@ -163,7 +163,7 @@ const DOC_GROUPS: DocGroup[] = [
           {
             heading: "Writing a Thing",
             paragraphs: [
-              "The Drop a Thing flow gives you a text area, tags and controls for anonymity and comments. A short display label is derived from the submitted text; there is no separate Title field. Deterministic platform checks run before publication. After a Thing is posted, Cloudflare AI may classify it for safety; a flagged or unclear result can go to an authorised human moderator. The AI result alone does not hide the post or restrict an account.",
+              "The Drop a Thing flow gives you a text area, tags and controls for anonymity and comments. A short display label is derived from the submitted text; there is no separate Title field. Deterministic platform checks run before publication. Premium users may also request optional AI tag suggestions while they type; published Things are not automatically classified by AI.",
               "You remain the owner of your Thing. Your owner menu can include edit, share, report and delete actions according to ownership and the state of the content.",
             ],
           },

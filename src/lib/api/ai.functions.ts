@@ -7,7 +7,6 @@ import {
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { TAGS } from "@/lib/thing-helpers";
 import { effectivePlan } from "@/lib/premium";
-import { extractUsernames } from "@/lib/username";
 
 const Input = z.object({
   text: z.string().min(4).max(1000),
@@ -76,55 +75,4 @@ export const suggestTags = createServerFn({ method: "POST" })
         error: message.includes("not configured") ? "AI not configured." : (null as string | null),
       };
     }
-  });
-
-// ---- Pre-flight content scanner (banned words + blocked-mention check) --
-const ScanInput = z.object({
-  text: z.string().min(0).max(2000),
-});
-export const scanContent = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((i) => ScanInput.parse(i))
-  .handler(async ({ data, context }) => {
-    const { userId } = context;
-    const { scanBannedWords } = await import("@/lib/moderation.server");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const text = data.text;
-    const hits = await scanBannedWords(text);
-
-    const usernames = extractUsernames(text);
-    const blockedMentions: string[] = [];
-    if (usernames.length) {
-      const { data: users } = await supabaseAdmin
-        .from("profiles")
-        .select("id, username, allow_mentions")
-        .in("username", usernames);
-      for (const u of (users as unknown as Array<{
-        id: string;
-        username: string;
-        allow_mentions?: boolean;
-      }>) ?? []) {
-        if (u.allow_mentions === false && u.id !== userId) blockedMentions.push(u.username);
-      }
-    }
-    const warnings: string[] = [];
-    if (hits.length)
-      warnings.push(
-        `Forbidden word(s): ${hits.map((hit) => `"${hit.word}"`).join(", ")}. Please change the text before posting.`,
-      );
-    if (blockedMentions.length) warnings.push(`@${blockedMentions[0]} doesn't accept mentions.`);
-
-    // Every configured Forbidden Word is a hard pre-publish stop. The former
-    // warn/block distinction allowed a configured word through, which made the
-    // editor and the publish endpoint disagree.
-    const deterministicBlock = hits.length > 0 || blockedMentions.length > 0;
-    // Model review is intentionally deferred until after publish. This preflight
-    // remains fast and only enforces deterministic platform rules.
-    const safety: "safe" | "blocked" | "review" = deterministicBlock ? "blocked" : "review";
-    return {
-      warnings,
-      forbiddenWords: hits.map((hit) => hit.word),
-      block: deterministicBlock,
-      safety,
-    };
   });

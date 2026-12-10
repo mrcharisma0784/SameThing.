@@ -704,43 +704,6 @@ export const adminResolveSuspicious = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-export const adminRetrySuspicious = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ review_id: z.string().uuid() }).parse(input))
-  .handler(async ({ data }) => {
-    const actor = await assertAdmin("reports:write");
-    await recordAdminAction("adminRetrySuspicious", "reports:write");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const db = supabaseAdmin as any;
-    const { data: review, error } = await db
-      .from("ai_safety_reviews")
-      .select("id, thing_id, attempts")
-      .eq("id", data.review_id)
-      .maybeSingle();
-    if (error || !review) return { ok: false as const, error: "Suspicious review not found." };
-    const { data: thing } = await db
-      .from("things")
-      .select("simplified_text")
-      .eq("id", review.thing_id)
-      .maybeSingle();
-    if (!thing) return { ok: false as const, error: "Thing is no longer available." };
-    const { reviewThingContent } = await import("@/lib/ai/content-review.server");
-    const result = await reviewThingContent(thing.simplified_text);
-    const { error: updateError } = await db
-      .from("ai_safety_reviews")
-      .update({
-        status: result.ok ? "dismissed" : "pending",
-        outcome: result.ok ? "unavailable" : result.reason,
-        reason: result.ok ? "Follow-up AI review passed." : result.message,
-        attempts: Number(review.attempts ?? 1) + 1,
-        last_attempt_at: new Date().toISOString(),
-        reviewed_at: result.ok ? new Date().toISOString() : null,
-        reviewed_by: result.ok ? actor.userId : null,
-      })
-      .eq("id", data.review_id);
-    if (updateError) return { ok: false as const, error: userErrorMessage(updateError) };
-    return { ok: true as const, status: result.ok ? ("dismissed" as const) : ("pending" as const) };
-  });
-
 const ReportActionInput = z.object({
   report_id: z.string().uuid(),
   status: z.enum(["in_review", "resolved", "dismissed"]),

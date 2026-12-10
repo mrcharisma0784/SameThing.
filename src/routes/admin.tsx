@@ -25,7 +25,6 @@ import {
   adminSendReportMessage,
   adminListSuspicious,
   adminResolveSuspicious,
-  adminRetrySuspicious,
   adminClearAccountDataRequests,
   adminListSupportRequests,
   adminUpdateSupportRequest,
@@ -1577,7 +1576,6 @@ type SuspiciousItem = {
 function SuspiciousPanel() {
   const list = useServerFn(adminListSuspicious);
   const resolve = useServerFn(adminResolveSuspicious);
-  const retry = useServerFn(adminRetrySuspicious);
   const [items, setItems] = useState<SuspiciousItem[]>([]);
   const [status, setStatus] = useState<"pending" | "all">("pending");
   const [busy, setBusy] = useState<string | null>(null);
@@ -1612,24 +1610,12 @@ function SuspiciousPanel() {
     await reload();
   };
 
-  const retryOne = async (item: SuspiciousItem) => {
-    setBusy(item.id);
-    const result = await retry({ data: { review_id: item.id } });
-    setBusy(null);
-    if (!result.ok) toast.error(result.error);
-    else
-      toast.success(
-        result.status === "pending" ? "Still needs review." : "Follow-up AI review passed.",
-      );
-    await reload();
-  };
-
   return (
     <Card title={`Suspicious · ${items.length}${status === "pending" ? " pending" : " total"}`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-          AI review is advisory at publish time. These Things were published but need a human check
-          when the model was uncertain, unavailable, or suspicious.
+          These are historical records from the former automated review. New Things are no longer
+          sent for AI safety classification; use the manual controls for any outstanding items.
         </p>
         <div className="flex gap-2">
           {(["pending", "all"] as const).map((value) => (
@@ -1668,7 +1654,9 @@ function SuspiciousPanel() {
                     {new Date(item.created_at).toLocaleString()}
                   </p>
                   {item.reason && (
-                    <p className="mt-1 text-xs text-muted-foreground">AI note: {item.reason}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Historical AI note: {item.reason}
+                    </p>
                   )}
                 </div>
                 {item.thing?.id && !item.thing.deleted_at && (
@@ -1683,14 +1671,6 @@ function SuspiciousPanel() {
                 )}
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={busy === item.id}
-                  onClick={() => void retryOne(item)}
-                  className="rounded-full border border-accent/50 px-3 py-1.5 text-xs text-accent disabled:opacity-50"
-                >
-                  Retry AI
-                </button>
                 <button
                   type="button"
                   disabled={busy === item.id}

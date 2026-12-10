@@ -153,23 +153,18 @@ function TermsPage() {
           </p>
         </Section>
 
-        <Section title="7. AI features and content review">
+        <Section title="7. AI tag suggestions">
           <p className="text-muted-foreground">
-            SameThing. currently uses Cloudflare Workers AI for two Thing-related tasks. For Premium
-            users, tag suggestions are generated automatically while they type, but applying a
-            suggestion is optional. After a Thing is published, its text is sent for a safety
-            classification. A flagged or inconclusive result may be placed in an authorised Admin
-            review queue. The AI result does not by itself hide or remove a Thing or restrict an
-            account; a human moderator may separately review the content and take action under these
-            Terms. AI can be wrong, and its output is not professional, legal, medical or crisis
-            advice. We do not currently offer an AI writing or rewriting feature through the
-            product.
+            SameThing. uses Cloudflare Workers AI only for optional tag suggestions for Premium
+            users while they type. Applying a suggestion is your choice. We do not use AI to
+            classify Things after publication or to write or rewrite your content. AI suggestions
+            can be wrong and are not professional, legal, medical or crisis advice.
           </p>
           <p className="text-muted-foreground">
-            These AI features process the text you enter, which may contain personal or sensitive
-            details. The tag suggestion request also includes the permitted tag choices. We do not
-            intentionally include your account email or user ID in the model prompt. See the Privacy
-            Policy for provider, location and retention details.
+            For a Premium tag suggestion, your draft text and the permitted tag choices are sent to
+            the model. The text may contain personal or sensitive details. We do not intentionally
+            include your account email or user ID in the model prompt. See the Privacy Policy for
+            provider, location and retention details.
           </p>
         </Section>
 

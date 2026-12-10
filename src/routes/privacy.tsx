@@ -198,20 +198,16 @@ function PrivacyPage() {
             inference stays within your country or the EEA.
           </p>
           <p className="text-muted-foreground">
-            We use this service for Premium tag suggestions and for safety classification of Thing
-            text after it is posted. For Premium members, a draft with at least eight characters is
-            sent automatically for tag suggestions along with the available tag choices; applying a
-            suggestion is optional. The post-publication safety review also sends the Thing text. We
-            do not intentionally include your account email or user ID in the model prompt.
-            Free-form Things can contain personal or sensitive details, so please consider that
-            before typing or posting them.
+            We use this service only for Premium tag suggestions. For Premium members, draft text
+            with at least eight characters is sent automatically as they type, together with the
+            available built-in and custom tag choices; applying a suggestion is optional. We do not
+            intentionally include your account email or user ID in the model prompt. Draft text can
+            contain personal or sensitive details, so please consider that before using suggestions.
           </p>
           <p className="text-muted-foreground">
-            A flagged or inconclusive safety result may be placed in an authorised Admin review
-            queue. The AI result alone does not hide or remove content or restrict an account. A
-            human moderator may review it and take a separate action under the moderation rules. AI
-            results can be wrong. We do not use this classification alone to make a legal or
-            similarly significant decision about you.
+            Published Things are not automatically classified by AI. Separate deterministic platform
+            rules and human moderation processes may still apply under the community rules.
+            Suggested tags can be wrong, and using one is your choice.
           </p>
           <p className="text-muted-foreground">
             Cloudflare says it processes standard Workers AI prompts and outputs only as long as
@@ -276,8 +272,9 @@ function PrivacyPage() {
               AI prompts and responses: not stored by SameThing. as AI transcripts or content logs.
               Cloudflare says standard inference content is not retained after processing.
               Cloudflare operational metadata has no fixed retention period stated in its public
-              Workers AI notice. Safety-review status and related moderation records are retained
-              indefinitely as moderation records.
+              Workers AI notice. Historical safety-review status and related moderation records
+              created before that workflow was removed are retained indefinitely as moderation
+              records.
             </li>
             <li>
               Application runtime logs: the current Vercel Hobby plan retains them for one hour.
