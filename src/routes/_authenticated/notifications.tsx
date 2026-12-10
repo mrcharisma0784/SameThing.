@@ -24,7 +24,9 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { relativeTime } from "@/lib/thing-helpers";
+import { commentAnchor, notificationTarget } from "@/lib/notification-links";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/notifications")({
   head: () => ({ meta: [{ title: "Inbox · SameThing." }] }),
@@ -73,6 +75,39 @@ function labelFor(n: NotificationItem) {
   if (n.kind === "follow") return "People you watch";
   if (n.kind === "system") return "System message";
   return "You were mentioned";
+}
+
+/** One tap: ends every session except this one. */
+function SignOutOthersButton() {
+  const [state, setState] = useState<"idle" | "busy" | "done">("idle");
+  const stop = (event: React.SyntheticEvent) => event.stopPropagation();
+  return (
+    <button
+      type="button"
+      disabled={state !== "idle"}
+      onPointerDown={stop}
+      onTouchStart={stop}
+      onClick={async (event) => {
+        event.stopPropagation();
+        setState("busy");
+        const { error } = await supabase.auth.signOut({ scope: "others" });
+        if (error) {
+          setState("idle");
+          toast.error("Couldn't sign out other devices. Please try again.");
+          return;
+        }
+        setState("done");
+        toast.success("Signed out on every other device. Consider changing your password.");
+      }}
+      className="mt-2 inline-flex items-center rounded-full border border-destructive/40 px-3 py-1.5 text-xs text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60"
+    >
+      {state === "done"
+        ? "Other devices signed out"
+        : state === "busy"
+          ? "Signing out…"
+          : "Not me — sign out other devices"}
+    </button>
+  );
 }
 
 function Row({
@@ -186,6 +221,7 @@ function Row({
             {n.preview && (
               <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">“{n.preview}”</p>
             )}
+            {n.security_alert && !selectMode && <SignOutOthersButton />}
           </div>
         </div>
       </div>
@@ -407,16 +443,19 @@ function NotificationsPage() {
   };
 
   const goTo = (n: NotificationItem) => {
-    if (n.link) {
-      window.location.href = n.link;
+    const target = notificationTarget(n);
+    if (!target) return;
+    if (target.type === "link") {
+      window.location.href = target.href;
       return;
     }
-    if (n.kind === "system" || n.kind === "follow") return;
-    navigate({
-      to: "/thing/$id",
-      params: { id: n.thing_id },
-      hash: n.comment_id ? `c-${n.comment_id}` : undefined,
-    });
+    // Comment notifications carry the comment in the hash; the page scrolls to it and highlights it.
+    const hash = target.commentId ? commentAnchor(target.commentId) : undefined;
+    if (target.type === "quote") {
+      navigate({ to: "/quote/$id", params: { id: target.id }, hash });
+    } else {
+      navigate({ to: "/thing/$id", params: { id: target.id }, hash });
+    }
   };
 
   return (

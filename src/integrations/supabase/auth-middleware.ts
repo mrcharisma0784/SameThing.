@@ -12,7 +12,7 @@ type AuthProfile = {
   paused_at?: string | null;
 };
 
-function createSupabaseAuthMiddleware(allowPausedProfileLoad: boolean) {
+function createSupabaseAuthMiddleware(allowPausedProfileLoad: boolean, allowSuspended = false) {
   return createMiddleware({ type: "function" }).server(async ({ next }) => {
     const supabaseUrl = process.env.SUPABASE_URL;
     const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -83,7 +83,11 @@ function createSupabaseAuthMiddleware(allowPausedProfileLoad: boolean) {
       optionalColumns.delete(missingColumn);
     }
     if (profileError) throw new Error("Could not verify account access.");
-    if (profile?.suspended_until && new Date(profile.suspended_until).getTime() > Date.now()) {
+    if (
+      !allowSuspended &&
+      profile?.suspended_until &&
+      new Date(profile.suspended_until).getTime() > Date.now()
+    ) {
       throw new Error(`ACCOUNT_SUSPENDED:${profile.suspended_until}`);
     }
     if (!allowPausedProfileLoad && profile?.paused_at) {
@@ -116,3 +120,9 @@ export const requireSupabaseAuth = createSupabaseAuthMiddleware(false);
 
 /** Used only by getMyProfile, which must be able to restore a pause after a fresh sign-in. */
 export const requireSupabaseAuthAllowPausedProfile = createSupabaseAuthMiddleware(true);
+
+/**
+ * Only for the suspension status and appeal functions: a suspended person must be able to see
+ * why they are suspended and to appeal. Every other function keeps rejecting suspended accounts.
+ */
+export const requireSupabaseAuthAllowSuspended = createSupabaseAuthMiddleware(true, true);

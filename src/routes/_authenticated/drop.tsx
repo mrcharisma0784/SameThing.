@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { VisibilityPicker, type ThingVisibility } from "@/components/VisibilityPicker";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -145,8 +146,8 @@ function DropPage() {
   const [tags, setTags] = useState<string[]>([]);
   const [suggested, setSuggested] = useState<string[]>([]);
   const [thinking, setThinking] = useState(false);
-  const [safetyStatus, setSafetyStatus] = useState<"idle" | "scanning" | "blocked">("idle");
   const [anonymous, setAnonymous] = useState(false);
+  const [visibility, setVisibility] = useState<ThingVisibility>("public");
   const [commentsClosed, setCommentsClosed] = useState(false);
   const [newTag, setNewTag] = useState("");
   const [addingTag, setAddingTag] = useState(false);
@@ -264,14 +265,13 @@ function DropPage() {
     }
   };
 
-  // Debounced Premium tag suggestions + deterministic content checks
+  // Debounced deterministic draft checks plus optional Premium AI tag suggestions.
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     const runId = ++scanRunRef.current;
     if (raw.trim().length < 3) {
       setSuggested([]);
       setThinking(false);
-      setSafetyStatus("idle");
       setWarnings([]);
       setBlocked(false);
       setForbiddenWords([]);
@@ -279,7 +279,6 @@ function DropPage() {
       return;
     }
     setThinking(true);
-    setSafetyStatus("scanning");
     debounceRef.current = setTimeout(async () => {
       try {
         const [tagRes, scanRes] = await Promise.all([
@@ -297,7 +296,6 @@ function DropPage() {
         if (signature && signature !== forbiddenSignatureRef.current) pulseHaptic(12);
         forbiddenSignatureRef.current = signature;
         setForbiddenWords(nextForbiddenWords);
-        setSafetyStatus(scanRes.block ? "blocked" : "idle");
       } catch {
         if (runId !== scanRunRef.current) return;
         setSuggested([]);
@@ -305,7 +303,6 @@ function DropPage() {
         setBlocked(false);
         setForbiddenWords([]);
         forbiddenSignatureRef.current = "";
-        setSafetyStatus("idle");
       } finally {
         if (runId === scanRunRef.current) setThinking(false);
       }
@@ -387,7 +384,7 @@ function DropPage() {
       // One id per attempt. It is reused for retries of the same content, so if the first
       // request reached the server but its answer was lost, the retry returns that Thing
       // instead of creating a second one.
-      const signature = JSON.stringify([raw, tags, anonymous, commentsClosed]);
+      const signature = JSON.stringify([raw, tags, anonymous, commentsClosed, visibility]);
       let pending =
         pendingRequestRef.current ?? (userId ? pendingRequestStore.read(pendingKey(userId)) : null);
       if (!pending || pending.signature !== signature) {
@@ -403,6 +400,7 @@ function DropPage() {
             tags,
             is_anonymous: anonymous,
             comments_closed: commentsClosed,
+            visibility,
             client_request_id: pending.id,
           },
         }),
@@ -488,9 +486,10 @@ function DropPage() {
                     Before you share
                   </AlertDialogTitle>
                   <AlertDialogDescription className="text-left text-sm leading-relaxed">
-                    For Premium tag suggestions, text of 8 or more characters and the available tag
-                    choices are sent to Cloudflare as you type; using a suggestion is optional. Your
-                    text may include personal or sensitive details. Read our{" "}
+                    For Premium accounts, text of 8 or more characters is sent to Cloudflare while
+                    you type to suggest tags; using a suggestion is optional. We don’t use AI to
+                    classify posted Things. Your post may include personal or sensitive details.
+                    Read our{" "}
                     <Link to="/privacy" className="underline underline-offset-2">
                       Privacy Policy
                     </Link>
@@ -638,6 +637,14 @@ function DropPage() {
           </div>
 
           <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
+            <div>
+              <Label className="text-xs uppercase tracking-widest text-muted-foreground">
+                Who can see this
+              </Label>
+              <div className="mt-2">
+                <VisibilityPicker value={visibility} onChange={setVisibility} />
+              </div>
+            </div>
             <ToggleRow
               label="Post anonymously"
               hint="Your username stays hidden."
@@ -770,11 +777,7 @@ function DropPage() {
                   toast.error("Up to 3 tags only.");
                   return;
                 }
-                if (safetyStatus === "scanning") {
-                  toast.error("Wait for the safety check to finish.");
-                  return;
-                }
-                if (safetyStatus === "blocked") {
+                if (blocked) {
                   toast.error(warnings[0] ?? "Please fix the highlighted issue.");
                   return;
                 }
@@ -783,8 +786,6 @@ function DropPage() {
               disabled={
                 m.isPending ||
                 thinking ||
-                safetyStatus === "scanning" ||
-                safetyStatus === "blocked" ||
                 raw.trim().length < 3 ||
                 tags.length < 1 ||
                 tags.length > 3 ||
@@ -793,8 +794,6 @@ function DropPage() {
               data-inactive={
                 m.isPending ||
                 thinking ||
-                safetyStatus === "scanning" ||
-                safetyStatus === "blocked" ||
                 raw.trim().length < 3 ||
                 tags.length < 1 ||
                 tags.length > 3 ||
@@ -817,8 +816,8 @@ function DropPage() {
                 )
               ) : delivery === "unconfirmed" ? (
                 "Retry safely"
-              ) : thinking || safetyStatus === "scanning" ? (
-                "Reading safety…"
+              ) : thinking ? (
+                "Checking…"
               ) : blocked ? (
                 "Fix issues to drop"
               ) : (

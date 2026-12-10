@@ -24,12 +24,16 @@ import {
   Trophy,
   Coins,
   FlaskConical,
+  Archive,
 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { sendFeedback } from "@/lib/api/feedback.functions";
 import { getAchievementOverview } from "@/lib/api/achievements.functions";
 import { getSiteUrl } from "@/lib/site-url";
 import { getMaintenanceStatus } from "@/lib/api/maintenance.functions";
+
+/** Early access (Test Users) is hidden for now; set to true to bring it back. */
+const SHOW_EARLY_ACCESS = false;
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
@@ -222,6 +226,12 @@ function SettingsPage() {
               onClick={() => navigate({ to: "/subscription" })}
             />
             <Row
+              icon={<Archive className="h-4 w-4" />}
+              label="My activity"
+              hint="Archived Things · restore or delete"
+              onClick={() => navigate({ to: "/my-activity" })}
+            />
+            <Row
               icon={<Coins className="h-4 w-4" />}
               label="Credit"
               hint="Balance, activity & ways to spend"
@@ -347,15 +357,17 @@ function SettingsPage() {
             )}
           </SettingsGroup>
 
-          <SettingsGroup title="Early access">
-            <Row
-              icon={<FlaskConical className="h-4 w-4" />}
-              label="Test Users"
-              hint="Early access trials and feedback"
-              disabled={true}
-              onClick={() => {}}
-            />
-          </SettingsGroup>
+          {SHOW_EARLY_ACCESS && (
+            <SettingsGroup title="Early access">
+              <Row
+                icon={<FlaskConical className="h-4 w-4" />}
+                label="Test Users"
+                hint="Early access trials and feedback"
+                disabled={true}
+                onClick={() => {}}
+              />
+            </SettingsGroup>
+          )}
 
           <SettingsGroup title="Record status">
             <div className="rounded-2xl border border-border bg-card p-5">

@@ -20,6 +20,7 @@ import { Route as PremiumRouteImport } from './routes/premium'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResearchApiRouteImport } from './routes/research-api'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as SuspendedRouteImport } from './routes/suspended'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAchievementsRouteImport } from './routes/_authenticated/achievements'
@@ -31,6 +32,7 @@ import { Route as AuthenticatedDropRouteImport } from './routes/_authenticated/d
 import { Route as AuthenticatedFeedPrefsRouteImport } from './routes/_authenticated/feed-prefs'
 import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated/leaderboard'
 import { Route as AuthenticatedMeRouteImport } from './routes/_authenticated/me'
+import { Route as AuthenticatedMyActivityRouteImport } from './routes/_authenticated/my-activity'
 import { Route as AuthenticatedNotifPrefsRouteImport } from './routes/_authenticated/notif-prefs'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedReferenceRouteImport } from './routes/_authenticated/reference'
@@ -110,6 +112,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SuspendedRoute = SuspendedRouteImport.update({
+  id: '/suspended',
+  path: '/suspended',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -166,6 +173,11 @@ const AuthenticatedLeaderboardRoute =
 const AuthenticatedMeRoute = AuthenticatedMeRouteImport.update({
   id: '/me',
   path: '/me',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMyActivityRoute = AuthenticatedMyActivityRouteImport.update({
+  id: '/my-activity',
+  path: '/my-activity',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedNotifPrefsRoute = AuthenticatedNotifPrefsRouteImport.update({
@@ -302,6 +314,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/research-api': typeof ResearchApiRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/suspended': typeof SuspendedRoute
   '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRoute
   '/achievements': typeof AuthenticatedAchievementsRoute
@@ -313,6 +326,7 @@ export interface FileRoutesByFullPath {
   '/feed-prefs': typeof AuthenticatedFeedPrefsRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/me': typeof AuthenticatedMeRoute
+  '/my-activity': typeof AuthenticatedMyActivityRoute
   '/notif-prefs': typeof AuthenticatedNotifPrefsRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/reference': typeof AuthenticatedReferenceRoute
@@ -349,6 +363,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/research-api': typeof ResearchApiRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/suspended': typeof SuspendedRoute
   '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRoute
   '/achievements': typeof AuthenticatedAchievementsRoute
@@ -360,6 +375,7 @@ export interface FileRoutesByTo {
   '/feed-prefs': typeof AuthenticatedFeedPrefsRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/me': typeof AuthenticatedMeRoute
+  '/my-activity': typeof AuthenticatedMyActivityRoute
   '/notif-prefs': typeof AuthenticatedNotifPrefsRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/reference': typeof AuthenticatedReferenceRoute
@@ -398,6 +414,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/research-api': typeof ResearchApiRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/suspended': typeof SuspendedRoute
   '/terms': typeof TermsRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/achievements': typeof AuthenticatedAchievementsRoute
@@ -409,6 +426,7 @@ export interface FileRoutesById {
   '/_authenticated/feed-prefs': typeof AuthenticatedFeedPrefsRoute
   '/_authenticated/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/_authenticated/me': typeof AuthenticatedMeRoute
+  '/_authenticated/my-activity': typeof AuthenticatedMyActivityRoute
   '/_authenticated/notif-prefs': typeof AuthenticatedNotifPrefsRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/reference': typeof AuthenticatedReferenceRoute
@@ -447,6 +465,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/research-api'
     | '/sitemap.xml'
+    | '/suspended'
     | '/terms'
     | '/account'
     | '/achievements'
@@ -458,6 +477,7 @@ export interface FileRouteTypes {
     | '/feed-prefs'
     | '/leaderboard'
     | '/me'
+    | '/my-activity'
     | '/notif-prefs'
     | '/notifications'
     | '/reference'
@@ -494,6 +514,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/research-api'
     | '/sitemap.xml'
+    | '/suspended'
     | '/terms'
     | '/account'
     | '/achievements'
@@ -505,6 +526,7 @@ export interface FileRouteTypes {
     | '/feed-prefs'
     | '/leaderboard'
     | '/me'
+    | '/my-activity'
     | '/notif-prefs'
     | '/notifications'
     | '/reference'
@@ -542,6 +564,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/research-api'
     | '/sitemap.xml'
+    | '/suspended'
     | '/terms'
     | '/_authenticated/account'
     | '/_authenticated/achievements'
@@ -553,6 +576,7 @@ export interface FileRouteTypes {
     | '/_authenticated/feed-prefs'
     | '/_authenticated/leaderboard'
     | '/_authenticated/me'
+    | '/_authenticated/my-activity'
     | '/_authenticated/notif-prefs'
     | '/_authenticated/notifications'
     | '/_authenticated/reference'
@@ -591,6 +615,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ResearchApiRoute: typeof ResearchApiRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SuspendedRoute: typeof SuspendedRoute
   TermsRoute: typeof TermsRoute
   ConnectionsUsernameRoute: typeof ConnectionsUsernameRoute
   QuoteIdRoute: typeof QuoteIdRoute
@@ -685,6 +710,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/suspended': {
+      id: '/suspended'
+      path: '/suspended'
+      fullPath: '/suspended'
+      preLoaderRoute: typeof SuspendedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
@@ -760,6 +792,13 @@ declare module '@tanstack/react-router' {
       path: '/me'
       fullPath: '/me'
       preLoaderRoute: typeof AuthenticatedMeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/my-activity': {
+      id: '/_authenticated/my-activity'
+      path: '/my-activity'
+      fullPath: '/my-activity'
+      preLoaderRoute: typeof AuthenticatedMyActivityRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/notif-prefs': {
@@ -944,6 +983,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedFeedPrefsRoute: typeof AuthenticatedFeedPrefsRoute
   AuthenticatedLeaderboardRoute: typeof AuthenticatedLeaderboardRoute
   AuthenticatedMeRoute: typeof AuthenticatedMeRoute
+  AuthenticatedMyActivityRoute: typeof AuthenticatedMyActivityRoute
   AuthenticatedNotifPrefsRoute: typeof AuthenticatedNotifPrefsRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedReferenceRoute: typeof AuthenticatedReferenceRoute
@@ -967,6 +1007,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedFeedPrefsRoute: AuthenticatedFeedPrefsRoute,
   AuthenticatedLeaderboardRoute: AuthenticatedLeaderboardRoute,
   AuthenticatedMeRoute: AuthenticatedMeRoute,
+  AuthenticatedMyActivityRoute: AuthenticatedMyActivityRoute,
   AuthenticatedNotifPrefsRoute: AuthenticatedNotifPrefsRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedReferenceRoute: AuthenticatedReferenceRoute,
@@ -1018,6 +1059,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ResearchApiRoute: ResearchApiRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SuspendedRoute: SuspendedRoute,
   TermsRoute: TermsRoute,
   ConnectionsUsernameRoute: ConnectionsUsernameRoute,
   QuoteIdRoute: QuoteIdRoute,

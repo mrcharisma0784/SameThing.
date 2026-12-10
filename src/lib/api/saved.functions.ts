@@ -11,9 +11,10 @@ export const MAX_SAVED_THINGS = 500;
 const ThingIdInput = z.object({ thing_id: z.string().uuid() });
 
 const SAVED_THING_COLUMNS =
-  "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, boosted_at, boosted_until, boost_duration_hours, share_palette, share_font, created_at, user_id";
+  "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, boosted_at, boosted_until, boost_duration_hours, share_palette, share_font, created_at, user_id, visibility";
 
 type SavedThingRow = {
+  visibility?: string | null;
   id: string;
   user_id: string | null;
   is_anonymous?: boolean | null;
@@ -35,7 +36,7 @@ export const saveThing = createServerFn({ method: "POST" })
     const db = supabaseAdmin as any;
     const { data: thing } = await db
       .from("things")
-      .select("id, user_id, hidden, safety_flag, deleted_at")
+      .select("id, user_id, hidden, safety_flag, deleted_at, visibility")
       .eq("id", data.thing_id)
       .is("deleted_at", null)
       .maybeSingle();
@@ -43,9 +44,16 @@ export const saveThing = createServerFn({ method: "POST" })
       return { error: "This Thing is not available to save." };
     }
     const visibility = await getVisibilityContext(context.userId, [
-      { type: "thing", id: thing.id, authorId: thing.user_id },
+      { type: "thing", id: thing.id, authorId: thing.user_id, audience: thing.visibility },
     ]);
-    if (!isVisibleTarget(visibility, { type: "thing", id: thing.id, authorId: thing.user_id })) {
+    if (
+      !isVisibleTarget(visibility, {
+        type: "thing",
+        id: thing.id,
+        authorId: thing.user_id,
+        audience: thing.visibility,
+      })
+    ) {
       return { error: "This Thing is not available to save." };
     }
     const { count } = await db
@@ -130,10 +138,20 @@ export const getMySavedThings = createServerFn({ method: "GET" })
     const things = (rows ?? []) as SavedThingRow[];
     const visibility = await getVisibilityContext(
       context.userId,
-      things.map((thing) => ({ type: "thing" as const, id: thing.id, authorId: thing.user_id })),
+      things.map((thing) => ({
+        type: "thing" as const,
+        id: thing.id,
+        authorId: thing.user_id,
+        audience: thing.visibility,
+      })),
     );
     const visible = things.filter((thing) =>
-      isVisibleTarget(visibility, { type: "thing", id: thing.id, authorId: thing.user_id }),
+      isVisibleTarget(visibility, {
+        type: "thing",
+        id: thing.id,
+        authorId: thing.user_id,
+        audience: thing.visibility,
+      }),
     );
 
     const authorIds = Array.from(

@@ -118,7 +118,10 @@ export function SessionSecurity({ isEmailAuth }: { isEmailAuth: boolean }) {
   };
 
   return (
-    <section className="mt-6 rounded-2xl border border-border bg-card p-4">
+    <section
+      id="sessions"
+      className="mt-6 scroll-mt-20 rounded-2xl border border-border bg-card p-4"
+    >
       <div className="flex items-start gap-3">
         <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-background text-muted-foreground">
           <ShieldAlert className="h-4 w-4" />

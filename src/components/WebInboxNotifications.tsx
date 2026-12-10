@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { getMyNotifications, type NotificationItem } from "@/lib/api/notifications.functions";
+import { notificationPath } from "@/lib/notification-links";
+import { isQuietNow } from "@/lib/quiet-hours";
 
 const SEEN_KEY_PREFIX = "samething:web-inbox-notifications:";
 const MAX_LOCAL_IDS = 240;
@@ -50,6 +52,9 @@ export function WebInboxNotifications() {
     const nextIds = new Set([...previous, ...currentIds]);
     writeIds(storageKey, Array.from(nextIds));
     if (data.silent) return;
+    // Quiet hours follow the device clock. Items that arrive meanwhile are already marked as
+    // seen above, so they wait in the Inbox instead of popping up when the window ends.
+    if (isQuietNow(data.quietHours)) return;
 
     const silentOffAt = data.silentOffAt ? new Date(data.silentOffAt).getTime() : 0;
     const fresh = data.items.filter(
@@ -88,7 +93,7 @@ async function showInboxNotification(item: NotificationItem) {
   const payload = {
     title: notificationTitle(item),
     body: notificationBody(item),
-    url: item.link || `/thing/${item.thing_id}`,
+    url: notificationPath(item) ?? "/notifications",
     icon: "/pwa-icon-192.png",
     badge: "/pwa-icon-192.png",
     tag: `samething-inbox-${item.id}`,

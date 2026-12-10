@@ -83,6 +83,8 @@ function AchievementsPage() {
     (a, b) => Number(a.completed) - Number(b.completed),
   );
 
+  const cycleKeys = currentCycleKeys();
+
   return (
     <OnboardingGate>
       <AppShell>
@@ -112,12 +114,14 @@ function AchievementsPage() {
               onClaimed={refreshAchievements}
             />
             <AchievementSection
+              key={`daily-${cycleKeys.day}`}
               title="Every day"
               items={daily}
               onClaim={claimTask}
               onClaimed={refreshAchievements}
             />
             <AchievementSection
+              key={`weekly-${cycleKeys.week}`}
               title="This week"
               items={weekly}
               onClaim={claimTask}
@@ -131,6 +135,15 @@ function AchievementsPage() {
       </AppShell>
     </OnboardingGate>
   );
+}
+
+/** UTC day and the Monday that starts the UTC week, matching the server's task cycles. */
+function currentCycleKeys() {
+  const now = new Date();
+  const day = now.toISOString().slice(0, 10);
+  const monday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  return { day, week: monday.toISOString().slice(0, 10) };
 }
 
 type AchievementItem = {
@@ -286,69 +299,82 @@ function AchievementSection({
   };
 
   const visibleItems = items.filter((item) => !gone.has(item.key));
+  // Repeating sections show a "complete" card once every task of the current cycle is claimed.
+  // The next day / week brings new unclaimed tasks, so the list comes back by itself.
+  const recurringComplete =
+    title !== "First times" &&
+    items.length > 0 &&
+    items.every((item) => item.claimed || gone.has(item.key));
+  const completeMessage =
+    title === "First times"
+      ? "All first-time achievements are complete."
+      : title === "Every day"
+        ? "All daily tasks are complete. New ones arrive tomorrow."
+        : "All weekly tasks are complete. New ones arrive next week.";
 
   return (
     <section className="mt-5" style={{ overflowX: "clip" }}>
       <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">{title}</p>
       <div className="mt-2 space-y-2">
-        {!visibleItems.length && (
+        {(recurringComplete || !visibleItems.length) && (
           <p className="rounded-2xl border border-dashed border-border bg-card/40 px-4 py-5 text-center text-sm text-muted-foreground">
-            {title === "First times"
-              ? "All first-time achievements are complete."
+            {recurringComplete || title === "First times"
+              ? completeMessage
               : "No active tasks right now."}
           </p>
         )}
-        {visibleItems.map((item) => {
-          const isAshing = ashing.has(item.key);
-          return (
-            <div
-              key={item.key}
-              className={`relative rounded-2xl ${isAshing ? "ash-collapse" : ""}`}
-            >
-              <div className="min-h-0">
-                <article
-                  className={`relative flex items-center gap-3 rounded-2xl border p-3 transition-colors ${item.claimable || isAshing ? "border-accent/50 bg-accent/5" : "border-border bg-card"} ${isAshing ? "ash-away pointer-events-none" : ""}`}
-                >
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-background font-serif text-lg text-accent">
-                    <AchievementIcon iconKey={item.iconKey} />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
-                      {item.difficulty && (
-                        <span className="shrink-0 rounded-full border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">
-                          {item.difficulty}
-                        </span>
-                      )}
+        {!recurringComplete &&
+          visibleItems.map((item) => {
+            const isAshing = ashing.has(item.key);
+            return (
+              <div
+                key={item.key}
+                className={`relative rounded-2xl ${isAshing ? "ash-collapse" : ""}`}
+              >
+                <div className="min-h-0">
+                  <article
+                    className={`relative flex items-center gap-3 rounded-2xl border p-3 transition-colors ${item.claimable || isAshing ? "border-accent/50 bg-accent/5" : "border-border bg-card"} ${isAshing ? "ash-away pointer-events-none" : ""}`}
+                  >
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-background font-serif text-lg text-accent">
+                      <AchievementIcon iconKey={item.iconKey} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
+                        {item.difficulty && (
+                          <span className="shrink-0 rounded-full border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">
+                            {item.difficulty}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-0.5 text-xs text-muted-foreground">{item.description}</p>
                     </div>
-                    <p className="mt-0.5 text-xs text-muted-foreground">{item.description}</p>
-                  </div>
-                  {item.claimed ? (
-                    <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-                      <Check className="h-3.5 w-3.5 text-accent" /> claimed
-                    </span>
-                  ) : item.claimable ? (
-                    <button
-                      type="button"
-                      disabled={isAshing}
-                      onClick={() => void handleClaim(item.key)}
-                      className="shrink-0 rounded-full bg-accent px-3 py-1.5 text-xs font-medium text-accent-foreground transition-transform active:scale-[0.97]"
-                    >
-                      +{item.reward}
-                    </button>
-                  ) : item.completed ? (
-                    <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-                      <Check className="h-3.5 w-3.5" /> done
-                    </span>
-                  ) : (
-                    <LockKeyhole className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />
-                  )}
-                </article>
+                    {item.claimed ? (
+                      <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                        <Check className="h-3.5 w-3.5 text-accent" /> claimed
+                      </span>
+                    ) : item.claimable ? (
+                      <button
+                        type="button"
+                        disabled={isAshing}
+                        onClick={() => void handleClaim(item.key)}
+                        className="shrink-0 rounded-full bg-accent px-3 py-1.5 text-xs font-medium text-accent-foreground transition-transform active:scale-[0.97]"
+                      >
+                        +{item.reward}
+                      </button>
+                    ) : item.completed ? (
+                      <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                        <Check className="h-3.5 w-3.5" /> done
+                      </span>
+                    ) : (
+                      <LockKeyhole className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />
+                    )}
+                  </article>
+                </div>
+                {isAshing && <AshParticles />}
               </div>
-              {isAshing && <AshParticles />}
-            </div>
-          );
-        })}
+            );
+          })}
       </div>
     </section>
   );

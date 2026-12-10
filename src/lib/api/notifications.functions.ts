@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 /* eslint-disable @typescript-eslint/no-explicit-any -- live Supabase notification projections are cast at this server boundary. */
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { normalizeQuietHours } from "@/lib/quiet-hours";
 
 export type NotificationItem = {
   id: string;
@@ -22,6 +23,8 @@ export type NotificationItem = {
   link?: string | null;
   system_id?: string | null;
   mandatory?: boolean;
+  /** New-device sign-in alert: shows a one-tap "sign out other devices" button. */
+  security_alert?: boolean;
 };
 
 type NotificationPrefs = {
@@ -36,6 +39,7 @@ type NotificationPrefs = {
   system: boolean;
   silent: boolean;
   silent_off_at?: string | null;
+  quiet_hours?: unknown;
 };
 
 const DEFAULT_PREFS: NotificationPrefs = {
@@ -286,7 +290,7 @@ export const getMyNotifications = createServerFn({ method: "GET" })
         preview: (comment.text ?? "").slice(0, 140),
         created_at: comment.created_at,
         comment_id: comment.id,
-        link: `/quote/${comment.quote_id}`,
+        link: `/quote/${comment.quote_id}#c-${comment.id}`,
       });
     }
     for (const like of quoteLikesRes.data ?? []) {
@@ -339,6 +343,7 @@ export const getMyNotifications = createServerFn({ method: "GET" })
         link: m.link,
         system_id: m.id,
         mandatory: ["warning", "moderation", "security", "legal"].includes(m.kind),
+        security_alert: m.kind === "security" && meta.new_device === true,
       });
     }
 
@@ -363,6 +368,7 @@ export const getMyNotifications = createServerFn({ method: "GET" })
       unread,
       silent: prefs.silent,
       silentOffAt: prefs.silent_off_at ?? null,
+      quietHours: normalizeQuietHours(prefs.quiet_hours),
     };
   });
 

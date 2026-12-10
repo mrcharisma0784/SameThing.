@@ -50,15 +50,16 @@ async function sendAdminSystemMessage(
   title: string,
   body: string,
   meta?: Record<string, unknown>,
-) {
-  if (!recipientId) return;
-  await db.from("system_messages").insert({
+): Promise<unknown | null> {
+  if (!recipientId) return null;
+  const { error } = await db.from("system_messages").insert({
     recipient_id: recipientId,
     kind: "moderation",
     title,
     body,
     meta: meta ?? {},
   });
+  return error ?? null;
 }
 
 // ---------- auth ----------
@@ -345,6 +346,15 @@ export const adminSuspendUser = createServerFn({ method: "POST" })
         `${data.reason || "Your account has been paused by SameThing moderators."} You can sign in again after ${new Date(until).toLocaleDateString("en-GB")}.`,
       );
     } else {
+      await db
+        .from("suspension_appeals")
+        .update({
+          status: "approved",
+          admin_response: "Your suspension was lifted by moderators.",
+          reviewed_at: now.toISOString(),
+        })
+        .eq("user_id", data.id)
+        .eq("status", "pending");
       await sendAdminSystemMessage(
         db,
         data.id,
@@ -353,6 +363,122 @@ export const adminSuspendUser = createServerFn({ method: "POST" })
       );
     }
     return { ok: true as const, suspendedUntil: until };
+  });
+
+export const adminListSuspensionAppeals = createServerFn({ method: "GET" })
+  .inputValidator((input) =>
+    z.object({ status: z.enum(["pending", "all"]).default("pending") }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    await assertAdmin("users:read");
+    await recordAdminAction("adminListSuspensionAppeals", "users:read");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    let query = db
+      .from("suspension_appeals")
+      .select(
+        "id, user_id, message, status, admin_response, reviewed_by, reviewed_at, created_at, suspension_started_at, suspended_until_snapshot, suspension_reason_snapshot",
+      )
+      .order("created_at", { ascending: data.status === "pending" })
+      .limit(100);
+    if (data.status === "pending") query = query.eq("status", "pending");
+    const { data: rows, error } = await query;
+    if (error) throw new Error(error.message);
+    const ids = Array.from(new Set((rows ?? []).map((row: any) => row.user_id)));
+    const { data: profiles } = ids.length
+      ? await db.from("profiles").select("id, username, emoji").in("id", ids)
+      : { data: [] };
+    const profileMap = new Map((profiles ?? []).map((profile: any) => [profile.id, profile]));
+    return {
+      items: (rows ?? []).map((row: any) => ({
+        ...row,
+        profile: profileMap.get(row.user_id) ?? null,
+      })),
+    };
+  });
+
+export const adminResolveSuspensionAppeal = createServerFn({ method: "POST" })
+  .inputValidator((i: { id: string; decision: "approved" | "denied"; response?: string }) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        decision: z.enum(["approved", "denied"]),
+        response: z.string().trim().max(1000).default(""),
+      })
+      .parse(i),
+  )
+  .handler(async ({ data }) => {
+    const actor = await assertAdmin("users:write");
+    await recordAdminAction("adminResolveSuspensionAppeal", "users:write");
+    if (data.decision === "denied" && data.response.length < 3) {
+      return { ok: false as const, error: "Write a short reason so the person understands." };
+    }
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: userId, error } = await db.rpc("admin_resolve_suspension_appeal", {
+      p_appeal_id: data.id,
+      p_decision: data.decision,
+      p_response: data.response,
+      p_reviewed_by: actor.username,
+    });
+    if (error) {
+      console.error("adminResolveSuspensionAppeal transaction failed:", error);
+      const message = error.message.toLowerCase();
+      if (message.includes("appeal_not_found"))
+        return { ok: false as const, error: "Appeal not found." };
+      if (message.includes("appeal_already_decided"))
+        return { ok: false as const, error: "This appeal was already decided." };
+      if (message.includes("appeal_stale_suspension")) {
+        return {
+          ok: false as const,
+          error: "This appeal belongs to an older suspension. Deny it or review the user directly.",
+        };
+      }
+      if (message.includes("appeal_denial_reason_required")) {
+        return { ok: false as const, error: "Write a short reason so the person understands." };
+      }
+      return {
+        ok: false as const,
+        error: "Could not confirm the appeal decision. Refresh the list before trying again.",
+      };
+    }
+    if (typeof userId !== "string") {
+      console.error("adminResolveSuspensionAppeal returned no user ID:", userId);
+      return {
+        ok: false as const,
+        error: "Could not confirm the appeal decision. Refresh the list before trying again.",
+      };
+    }
+
+    let notificationError: unknown | null = null;
+    try {
+      if (data.decision === "approved") {
+        notificationError = await sendAdminSystemMessage(
+          db,
+          userId,
+          "Your appeal was accepted",
+          `${data.response ? `${data.response} ` : ""}Your suspension was lifted. You can use SameThing again.`,
+        );
+      } else {
+        notificationError = await sendAdminSystemMessage(
+          db,
+          userId,
+          "Your appeal was reviewed",
+          `We reviewed your appeal and the suspension stays in place. ${data.response}`,
+        );
+      }
+    } catch (error) {
+      notificationError = error;
+    }
+    if (notificationError) {
+      const code = (notificationError as { code?: string }).code;
+      console.error(
+        "Suspension appeal decision committed, but inbox notification insertion failed.",
+        code ?? "unknown error",
+      );
+      return { ok: true as const, notificationSent: false as const };
+    }
+    return { ok: true as const, notificationSent: true as const };
   });
 
 export const adminSetPlan = createServerFn({ method: "POST" })
@@ -622,86 +748,6 @@ export const adminListReports = createServerFn({ method: "GET" })
       })),
       total: count ?? rows.length,
     };
-  });
-
-const SuspiciousListInput = z.object({
-  status: z.enum(["pending", "reviewed", "dismissed", "all"]).default("pending"),
-  limit: z.number().int().min(1).max(100).default(50),
-  offset: z.number().int().min(0).default(0),
-});
-
-export const adminListSuspicious = createServerFn({ method: "GET" })
-  .inputValidator((input) => SuspiciousListInput.parse(input))
-  .handler(async ({ data }) => {
-    await assertAdmin("reports:read");
-    await recordAdminAction("adminListSuspicious", "reports:read");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const db = supabaseAdmin as any;
-    let query = db
-      .from("ai_safety_reviews")
-      .select(
-        "id, thing_id, user_id, status, outcome, label, reason, attempts, last_attempt_at, reviewed_at, reviewed_by, admin_note, created_at, updated_at",
-        { count: "exact" },
-      )
-      .order("created_at", { ascending: false })
-      .range(data.offset, data.offset + data.limit - 1);
-    if (data.status !== "all") query = query.eq("status", data.status);
-    const { data: reviews, count, error } = await query;
-    if (error) throw new Error(error.message);
-    const rows = (reviews ?? []) as Array<Record<string, any>>;
-    const thingIds = rows.map((row) => row.thing_id).filter(Boolean);
-    const userIds = rows.map((row) => row.user_id).filter(Boolean);
-    const [{ data: things }, { data: profiles }] = await Promise.all([
-      thingIds.length
-        ? db
-            .from("things")
-            .select(
-              "id, user_id, title, simplified_text, raw_text, tags, hidden, deleted_at, created_at",
-            )
-            .in("id", thingIds)
-        : { data: [] },
-      userIds.length
-        ? db.from("profiles").select("id, username, emoji, plan, premium_until").in("id", userIds)
-        : { data: [] },
-    ]);
-    const thingsById = new Map((things ?? []).map((thing: any) => [thing.id, thing]));
-    const profilesById = new Map((profiles ?? []).map((profile: any) => [profile.id, profile]));
-    return {
-      items: rows.map((row) => ({
-        ...row,
-        thing: thingsById.get(row.thing_id) ?? null,
-        profile: profilesById.get(row.user_id) ?? null,
-      })),
-      total: count ?? rows.length,
-    };
-  });
-
-const SuspiciousActionInput = z.object({
-  review_id: z.string().uuid(),
-  status: z.enum(["reviewed", "dismissed"]),
-  admin_note: z.string().max(1000).default(""),
-});
-
-export const adminResolveSuspicious = createServerFn({ method: "POST" })
-  .inputValidator((input) => SuspiciousActionInput.parse(input))
-  .handler(async ({ data }) => {
-    const actor = await assertAdmin("reports:write");
-    await recordAdminAction("adminResolveSuspicious", "reports:write");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const db = supabaseAdmin as any;
-    const { data: updated, error } = await db
-      .from("ai_safety_reviews")
-      .update({
-        status: data.status,
-        admin_note: data.admin_note || null,
-        reviewed_at: new Date().toISOString(),
-        reviewed_by: actor.userId,
-      })
-      .eq("id", data.review_id)
-      .select("id")
-      .maybeSingle();
-    if (error || !updated) return { ok: false as const, error: "Suspicious review not found." };
-    return { ok: true as const };
   });
 
 const ReportActionInput = z.object({

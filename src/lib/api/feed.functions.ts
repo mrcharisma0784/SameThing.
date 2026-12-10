@@ -41,6 +41,7 @@ async function getOptionalUserId(): Promise<string | null> {
 }
 
 type ThingRow = {
+  visibility?: string | null;
   id: string;
   user_id: string | null;
   is_anonymous?: boolean | null;
@@ -229,7 +230,7 @@ async function attachMyVotes<T extends ThingRow>(rows: T[], viewerId: string | n
 }
 
 const FEED_COLUMNS =
-  "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, boosted_at, boosted_until, boost_duration_hours, share_palette, share_font, created_at, user_id";
+  "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, boosted_at, boosted_until, boost_duration_hours, share_palette, share_font, created_at, user_id, visibility";
 
 export const getFeed = createServerFn({ method: "GET" })
   .inputValidator((i) => FeedInput.parse(i))
@@ -332,7 +333,12 @@ export const getFeed = createServerFn({ method: "GET" })
 
     const visibility = await getVisibilityContext(
       viewerId,
-      pool.map((row) => ({ type: "thing" as const, id: row.id, authorId: row.user_id })),
+      pool.map((row) => ({
+        type: "thing" as const,
+        id: row.id,
+        authorId: row.user_id,
+        audience: row.visibility,
+      })),
     );
     // "Not interested" choices (post, public author, topic). In Watching only the post counts:
     // following someone is an explicit choice that wins over an account or topic preference.
@@ -345,7 +351,12 @@ export const getFeed = createServerFn({ method: "GET" })
       tags: row.tags,
     });
     const isVisible = (row: ThingRow) =>
-      isVisibleTarget(visibility, { type: "thing", id: row.id, authorId: row.user_id }) &&
+      isVisibleTarget(visibility, {
+        type: "thing",
+        id: row.id,
+        authorId: row.user_id,
+        audience: row.visibility,
+      }) &&
       !isHiddenByInterest(interests, interestTarget(row), {
         postOnly: data.filter === "watching",
       });
@@ -411,7 +422,7 @@ export const getThing = createServerFn({ method: "GET" })
     const { data: rawThing } = await supabaseAdmin
       .from("things")
       .select(
-        "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, boosted_at, boosted_until, boost_duration_hours, share_palette, share_font, created_at, user_id, hidden, safety_flag",
+        "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, boosted_at, boosted_until, boost_duration_hours, share_palette, share_font, created_at, user_id, hidden, safety_flag, visibility",
       )
       .eq("id", data.id)
       .eq("hidden", false)
@@ -421,10 +432,15 @@ export const getThing = createServerFn({ method: "GET" })
     const thing = rawThing as unknown as ThingRow | null;
     if (!thing) return { thing: null, comments: [] };
     const thingVisibility = await getVisibilityContext(viewerId, [
-      { type: "thing", id: data.id, authorId: thing.user_id },
+      { type: "thing", id: data.id, authorId: thing.user_id, audience: thing.visibility },
     ]);
     if (
-      !isVisibleTarget(thingVisibility, { type: "thing", id: data.id, authorId: thing.user_id })
+      !isVisibleTarget(thingVisibility, {
+        type: "thing",
+        id: data.id,
+        authorId: thing.user_id,
+        audience: thing.visibility,
+      })
     ) {
       return { thing: null, comments: [] };
     }

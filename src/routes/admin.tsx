@@ -1,4 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import {
+  adminBulkApply,
+  adminBulkPreview,
+  adminBulkUndo,
+  adminListBulkActions,
+} from "@/lib/api/admin-bulk.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -15,6 +21,8 @@ import {
   adminUserDetail,
   adminBanUser,
   adminSuspendUser,
+  adminListSuspensionAppeals,
+  adminResolveSuspensionAppeal,
   adminSetPremiumAccess,
   adminWarnUser,
   adminListThings,
@@ -23,8 +31,6 @@ import {
   adminListReports,
   adminResolveReport,
   adminSendReportMessage,
-  adminListSuspicious,
-  adminResolveSuspicious,
   adminClearAccountDataRequests,
   adminListSupportRequests,
   adminUpdateSupportRequest,
@@ -72,9 +78,9 @@ export const Route = createFileRoute("/admin")({
 type Tab =
   | "overview"
   | "users"
+  | "appeals"
   | "things"
   | "reports"
-  | "suspicious"
   | "support"
   | "feedback"
   | "api"
@@ -117,9 +123,9 @@ const ADMIN_PERMISSION_OPTIONS = [
 const ADMIN_TAB_REQUIREMENTS: Record<Tab, string> = {
   overview: "admin:read",
   users: "users:read",
+  appeals: "users:read",
   things: "content:read",
   reports: "reports:read",
-  suspicious: "reports:read",
   support: "support:read",
   feedback: "support:read",
   api: "api:read",
@@ -167,9 +173,9 @@ function AdminPage() {
   const allTabs: Tab[] = [
     "overview",
     "users",
+    "appeals",
     "things",
     "reports",
-    "suspicious",
     "support",
     "feedback",
     "api",
@@ -239,9 +245,9 @@ function AdminPage() {
       <main className="mx-auto max-w-6xl px-4 py-6">
         {activeTab === "overview" && <Overview />}
         {activeTab === "users" && <UsersPanel />}
+        {activeTab === "appeals" && <AppealsPanel />}
         {activeTab === "things" && <ThingsPanel />}
         {activeTab === "reports" && <ReportsPanel targetId={reportTargetId} />}
-        {activeTab === "suspicious" && <SuspiciousPanel />}
         {activeTab === "support" && <SupportPanel />}
         {activeTab === "feedback" && <FeedbackPanel />}
         {activeTab === "api" && <ApiAccessPanel />}
@@ -1389,6 +1395,14 @@ function ThingsPanel() {
     }>
   >([]);
   const [total, setTotal] = useState(0);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const toggleSelected = (id: string) =>
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const reload = () => {
     list({ data: { q: q.trim() || undefined, limit: 50, offset: 0 } }).then((r) => {
       setRows(r.items as never);
@@ -1417,13 +1431,30 @@ function ThingsPanel() {
           Search
         </button>
       </div>
+      <BulkActionsBox
+        selectedIds={Array.from(selected)}
+        onClearSelection={() => setSelected(new Set())}
+        onDone={reload}
+      />
       <ul className="grid gap-3 md:grid-cols-2">
         {rows.map((t) => (
           <li
             key={t.id}
-            className="rounded-2xl border border-border bg-background/40 p-4 transition-colors hover:border-accent/40 sm:p-5"
+            className={
+              "rounded-2xl border bg-background/40 p-4 transition-colors hover:border-accent/40 sm:p-5 " +
+              (selected.has(t.id) ? "border-accent" : "border-border")
+            }
           >
             <div className="min-w-0">
+              <label className="mb-2 flex w-fit cursor-pointer items-center gap-2 text-[11px] uppercase tracking-widest text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={selected.has(t.id)}
+                  onChange={() => toggleSelected(t.id)}
+                  className="h-4 w-4 accent-[color:var(--accent)]"
+                />
+                Select
+              </label>
               <div className="flex items-start justify-between gap-3">
                 <div
                   className={
@@ -1530,6 +1561,314 @@ function ThingsPanel() {
   );
 }
 
+// ---------- Bulk moderation ----------------------------------------
+type BulkAction = "hide" | "unhide" | "remove";
+type BulkPreview = {
+  count: number;
+  owners: number;
+  capped: boolean;
+  sample: Array<{ id: string; title: string }>;
+};
+
+const BULK_ACTION_LABEL: Record<BulkAction, string> = {
+  hide: "Hide",
+  unhide: "Unhide",
+  remove: "Remove",
+};
+
+function BulkActionsBox({
+  selectedIds,
+  onClearSelection,
+  onDone,
+}: {
+  selectedIds: string[];
+  onClearSelection: () => void;
+  onDone: () => void;
+}) {
+  const preview = useServerFn(adminBulkPreview);
+  const apply = useServerFn(adminBulkApply);
+  const undo = useServerFn(adminBulkUndo);
+  const listBatches = useServerFn(adminListBulkActions);
+  const [open, setOpen] = useState(false);
+  const [useSelection, setUseSelection] = useState(true);
+  const [username, setUsername] = useState("");
+  const [keyword, setKeyword] = useState("");
+  const [minReports, setMinReports] = useState("");
+  const [withinHours, setWithinHours] = useState("");
+  const [action, setAction] = useState<BulkAction>("hide");
+  const [result, setResult] = useState<BulkPreview | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [batches, setBatches] = useState<Awaited<ReturnType<typeof adminListBulkActions>>["items"]>(
+    [],
+  );
+  const [undoHours, setUndoHours] = useState(24);
+
+  const loadBatches = () =>
+    listBatches().then((r) => {
+      setBatches(r.items);
+      setUndoHours(r.undoHours);
+    });
+  useEffect(() => {
+    if (open) void loadBatches(); /* eslint-disable-next-line */
+  }, [open]);
+  useEffect(() => {
+    if (selectedIds.length) setOpen(true);
+    setResult(null);
+  }, [selectedIds.length]);
+
+  const scope = () => ({
+    ids: useSelection && selectedIds.length ? selectedIds : undefined,
+    username: username.trim() || undefined,
+    keyword: keyword.trim() || undefined,
+    min_reports: Number(minReports) > 0 ? Number(minReports) : undefined,
+    within_hours: Number(withinHours) > 0 ? Number(withinHours) : undefined,
+  });
+
+  const runPreview = async (nextAction = action) => {
+    setBusy(true);
+    const r = await preview({ data: { scope: scope(), action: nextAction } });
+    setBusy(false);
+    if (r.error) {
+      toast.error(r.error);
+      setResult(null);
+      return;
+    }
+    setResult(r as BulkPreview);
+  };
+
+  const undoBatch = async (id: string) => {
+    const r = await undo({ data: { batch_id: id } });
+    if (r.error) return toast.error(r.error);
+    toast.success(`Undone · ${r.count} Things restored to their previous state.`);
+    void loadBatches();
+    onDone();
+  };
+
+  const runApply = async () => {
+    if (!result?.count) return;
+    setBusy(true);
+    const r = await apply({ data: { scope: scope(), action, expected_count: result.count } });
+    setBusy(false);
+    if (r.error) {
+      toast.error(r.error);
+      return;
+    }
+    setResult(null);
+    onClearSelection();
+    onDone();
+    void loadBatches();
+    toast.success(`${BULK_ACTION_LABEL[action]} applied to ${r.count} Things.`, {
+      duration: 15000,
+      action: r.batch_id
+        ? { label: "Undo", onClick: () => void undoBatch(r.batch_id as string) }
+        : undefined,
+    });
+  };
+
+  const fieldClass = "rounded-md border border-border bg-background px-3 py-2 text-sm";
+
+  return (
+    <div className="mb-4 rounded-2xl border border-border bg-background/40 p-4">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center justify-between text-left text-sm"
+      >
+        <span className="font-semibold uppercase tracking-wide text-muted-foreground">
+          Bulk actions
+        </span>
+        <span className="text-xs text-muted-foreground">
+          {selectedIds.length ? `${selectedIds.length} selected · ` : ""}
+          {open ? "Close" : "Open"}
+        </span>
+      </button>
+
+      {open && (
+        <div className="mt-4 space-y-3">
+          {selectedIds.length > 0 && (
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={useSelection}
+                onChange={(e) => {
+                  setUseSelection(e.target.checked);
+                  setResult(null);
+                }}
+              />
+              Only the {selectedIds.length} selected Things
+              <button
+                type="button"
+                onClick={onClearSelection}
+                className="ml-auto text-xs text-muted-foreground underline-offset-2 hover:underline"
+              >
+                Clear selection
+              </button>
+            </label>
+          )}
+          <div className="grid gap-2 sm:grid-cols-2">
+            <input
+              value={username}
+              onChange={(e) => {
+                setUsername(e.target.value);
+                setResult(null);
+              }}
+              placeholder="Author @username"
+              className={fieldClass}
+            />
+            <input
+              value={keyword}
+              onChange={(e) => {
+                setKeyword(e.target.value);
+                setResult(null);
+              }}
+              placeholder="Word in title or text"
+              className={fieldClass}
+            />
+            <input
+              value={minReports}
+              onChange={(e) => {
+                setMinReports(e.target.value.replace(/\D/g, ""));
+                setResult(null);
+              }}
+              inputMode="numeric"
+              placeholder="Min. reports"
+              className={fieldClass}
+            />
+            <input
+              value={withinHours}
+              onChange={(e) => {
+                setWithinHours(e.target.value.replace(/\D/g, ""));
+                setResult(null);
+              }}
+              inputMode="numeric"
+              placeholder="Dropped in last … hours"
+              className={fieldClass}
+            />
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {(Object.keys(BULK_ACTION_LABEL) as BulkAction[]).map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => {
+                  setAction(key);
+                  setResult(null);
+                }}
+                className={
+                  "rounded-xl border px-3 py-2 text-sm transition-colors " +
+                  (action === key
+                    ? key === "remove"
+                      ? "border-destructive bg-destructive/10 text-destructive"
+                      : "border-accent bg-accent/10 text-foreground"
+                    : "border-border text-muted-foreground hover:bg-secondary")
+                }
+              >
+                {BULK_ACTION_LABEL[key]}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void runPreview()}
+            className="w-full rounded-xl border border-border px-3 py-2.5 text-sm hover:bg-secondary disabled:opacity-50"
+          >
+            {busy && !result ? "Counting…" : "Preview"}
+          </button>
+
+          {result && (
+            <div className="rounded-xl border border-border/70 bg-background/60 p-3">
+              <p className="text-sm text-foreground">
+                {result.count === 0 ? (
+                  "No Things match. Nothing will change."
+                ) : (
+                  <>
+                    <strong>{result.count}</strong> Things from <strong>{result.owners}</strong>{" "}
+                    {result.owners === 1 ? "account" : "accounts"} will be{" "}
+                    {action === "hide" ? "hidden" : action === "unhide" ? "unhidden" : "removed"}.
+                  </>
+                )}
+              </p>
+              {result.capped && (
+                <p className="mt-1 text-xs text-amber-300">
+                  Capped at {result.count}. Narrow the filter to reach the rest.
+                </p>
+              )}
+              {result.sample.length > 0 && (
+                <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+                  {result.sample.map((s) => (
+                    <li key={s.id} className="truncate">
+                      · {s.title}
+                    </li>
+                  ))}
+                  {result.count > result.sample.length && (
+                    <li>…and {result.count - result.sample.length} more</li>
+                  )}
+                </ul>
+              )}
+              {result.count > 0 && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void runApply()}
+                  className={
+                    "mt-3 w-full rounded-xl px-3 py-2.5 text-sm disabled:opacity-50 " +
+                    (action === "remove"
+                      ? "bg-destructive text-accent-foreground"
+                      : "bg-accent text-accent-foreground")
+                  }
+                >
+                  {busy ? "Applying…" : `${BULK_ACTION_LABEL[action]} ${result.count} Things`}
+                </button>
+              )}
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                Owners get one message each. You can undo for {undoHours} hours.
+              </p>
+            </div>
+          )}
+
+          {batches.length > 0 && (
+            <div className="border-t border-border/70 pt-3">
+              <p className="mb-2 text-[11px] uppercase tracking-widest text-muted-foreground">
+                Recent bulk actions
+              </p>
+              <ul className="space-y-1.5">
+                {batches.map((b) => {
+                  const canUndo =
+                    !b.undone_at &&
+                    Date.now() - new Date(b.created_at).getTime() < undoHours * 3600_000;
+                  return (
+                    <li key={b.id} className="flex items-center justify-between gap-2 text-xs">
+                      <span className="min-w-0 truncate text-muted-foreground">
+                        <span className="text-foreground">
+                          {BULK_ACTION_LABEL[b.action]} {b.item_count}
+                        </span>{" "}
+                        · {b.description || "—"} · {b.actor} ·{" "}
+                        {new Date(b.created_at).toLocaleString()}
+                      </span>
+                      {b.undone_at ? (
+                        <span className="shrink-0 text-muted-foreground">Undone</span>
+                      ) : canUndo ? (
+                        <button
+                          type="button"
+                          onClick={() => void undoBatch(b.id)}
+                          className="shrink-0 rounded-full border border-border px-2.5 py-1 hover:bg-secondary"
+                        >
+                          Undo
+                        </button>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ---------- Reports & privacy --------------------------------------
 type ReportItem = {
   id: string;
@@ -1555,149 +1894,6 @@ type ReportItem = {
   status: string;
   created_at: string;
 };
-
-type SuspiciousItem = {
-  id: string;
-  thing_id: string;
-  status: "pending" | "reviewed" | "dismissed";
-  outcome: "unsafe" | "unavailable" | "malformed";
-  label: string;
-  reason: string | null;
-  attempts: number;
-  created_at: string;
-  thing: {
-    id: string;
-    simplified_text?: string | null;
-    deleted_at?: string | null;
-  } | null;
-  profile: { username?: string; emoji?: string; plan?: string } | null;
-};
-
-function SuspiciousPanel() {
-  const list = useServerFn(adminListSuspicious);
-  const resolve = useServerFn(adminResolveSuspicious);
-  const [items, setItems] = useState<SuspiciousItem[]>([]);
-  const [status, setStatus] = useState<"pending" | "all">("pending");
-  const [busy, setBusy] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const reload = async () => {
-    setLoading(true);
-    try {
-      const result = await list({ data: { status, limit: 100, offset: 0 } });
-      setItems(result.items as SuspiciousItem[]);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not load Suspicious reviews.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void reload();
-    // reload intentionally follows the selected queue filter.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status]);
-
-  const resolveOne = async (item: SuspiciousItem, nextStatus: "reviewed" | "dismissed") => {
-    setBusy(item.id);
-    const result = await resolve({
-      data: { review_id: item.id, status: nextStatus, admin_note: "" },
-    });
-    setBusy(null);
-    if (!result.ok) toast.error(result.error);
-    else toast.success(nextStatus === "reviewed" ? "Marked reviewed." : "Review dismissed.");
-    await reload();
-  };
-
-  return (
-    <Card title={`Suspicious · ${items.length}${status === "pending" ? " pending" : " total"}`}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-          These are historical records from the former automated review. New Things are no longer
-          sent for AI safety classification; use the manual controls for any outstanding items.
-        </p>
-        <div className="flex gap-2">
-          {(["pending", "all"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setStatus(value)}
-              className={`rounded-full border px-3 py-1.5 text-xs ${status === value ? "border-accent bg-accent text-accent-foreground" : "border-border text-muted-foreground hover:bg-secondary"}`}
-            >
-              {value === "pending" ? "Pending" : "All"}
-            </button>
-          ))}
-        </div>
-      </div>
-      {loading ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">Loading…</p>
-      ) : (
-        <div className="space-y-3">
-          {items.map((item) => (
-            <article key={item.id} className="rounded-xl border border-border bg-background/40 p-3">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-widest text-muted-foreground">
-                    <span>{item.outcome}</span>
-                    <span>·</span>
-                    <span>{item.status}</span>
-                    <span className="rounded-full bg-amber-500/15 px-2 py-1 text-amber-700 dark:text-amber-300">
-                      {item.label}
-                    </span>
-                  </div>
-                  <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-foreground">
-                    {item.thing?.simplified_text ?? "Content unavailable."}
-                  </p>
-                  <p className="mt-2 text-[12px] text-muted-foreground">
-                    owner: @{item.profile?.username ?? "unknown"} · attempts: {item.attempts} ·{" "}
-                    {new Date(item.created_at).toLocaleString()}
-                  </p>
-                  {item.reason && (
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Historical AI note: {item.reason}
-                    </p>
-                  )}
-                </div>
-                {item.thing?.id && !item.thing.deleted_at && (
-                  <a
-                    href={`/thing/${item.thing.id}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="shrink-0 text-xs text-accent hover:underline"
-                  >
-                    Open Thing ↗
-                  </a>
-                )}
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={busy === item.id}
-                  onClick={() => void resolveOne(item, "reviewed")}
-                  className="rounded-full border border-border px-3 py-1.5 text-xs hover:bg-secondary disabled:opacity-50"
-                >
-                  Mark reviewed
-                </button>
-                <button
-                  type="button"
-                  disabled={busy === item.id}
-                  onClick={() => void resolveOne(item, "dismissed")}
-                  className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground hover:bg-secondary disabled:opacity-50"
-                >
-                  Dismiss
-                </button>
-              </div>
-            </article>
-          ))}
-          {!items.length && (
-            <p className="py-6 text-center text-sm text-muted-foreground">No suspicious reviews.</p>
-          )}
-        </div>
-      )}
-    </Card>
-  );
-}
 
 function ReportsPanel({ targetId }: { targetId: string | null }) {
   const list = useServerFn(adminListReports);
@@ -1920,6 +2116,144 @@ function isSupportPremium(profile?: SupportItem["profile"] | null) {
   const premiumUntil = profile.premium_until ? new Date(profile.premium_until).getTime() : 0;
   const premiumActive = profile.plan === "premium" && (!premiumUntil || premiumUntil > Date.now());
   return premiumActive;
+}
+
+// ---------- Suspension appeals ----------
+type AppealItem = {
+  id: string;
+  message: string;
+  status: "pending" | "approved" | "denied";
+  admin_response: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  suspended_until_snapshot: string | null;
+  suspension_reason_snapshot: string | null;
+  profile: { username: string; emoji: string } | null;
+};
+
+function AppealsPanel() {
+  const list = useServerFn(adminListSuspensionAppeals);
+  const resolve = useServerFn(adminResolveSuspensionAppeal);
+  const [items, setItems] = useState<AppealItem[]>([]);
+  const [status, setStatus] = useState<"pending" | "all">("pending");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [responses, setResponses] = useState<Record<string, string>>({});
+  const reload = async () => {
+    const result = await list({ data: { status } });
+    setItems(result.items as AppealItem[]);
+  };
+  useEffect(() => {
+    void reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
+
+  const decide = async (item: AppealItem, decision: "approved" | "denied") => {
+    setBusy(item.id);
+    const result = await resolve({
+      data: { id: item.id, decision, response: (responses[item.id] ?? "").trim() },
+    });
+    setBusy(null);
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
+    if (result.notificationSent === false) {
+      toast.warning("Appeal decision saved, but the user's inbox notification could not be sent.");
+    } else {
+      toast.success(
+        decision === "approved" ? "Appeal accepted, suspension lifted." : "Appeal denied.",
+      );
+    }
+    await reload();
+  };
+
+  return (
+    <Card
+      title={`Suspension appeals · ${items.length} ${status === "pending" ? "pending" : "shown"}`}
+    >
+      <div className="mb-4 flex gap-2">
+        {(["pending", "all"] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => setStatus(value)}
+            className={`rounded-full border px-3 py-1.5 text-xs ${status === value ? "border-accent text-accent" : "border-border text-muted-foreground"}`}
+          >
+            {value}
+          </button>
+        ))}
+      </div>
+      <div className="space-y-3">
+        {items.map((item) => (
+          <article key={item.id} className="rounded-xl border border-border bg-background/40 p-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <p className="text-sm text-foreground">
+                {item.profile?.emoji} @{item.profile?.username ?? "unknown"}
+              </p>
+              <span className="rounded-full bg-amber-500/10 px-2 py-1 text-[11px] uppercase tracking-widest text-amber-700 dark:text-amber-300">
+                {item.status}
+              </span>
+            </div>
+            <p className="mt-1 text-[12px] text-muted-foreground">
+              Suspended until{" "}
+              {item.suspended_until_snapshot
+                ? new Date(item.suspended_until_snapshot).toLocaleString()
+                : "—"}
+              {item.suspension_reason_snapshot ? ` · ${item.suspension_reason_snapshot}` : ""}
+            </p>
+            <p className="mt-3 whitespace-pre-wrap text-sm text-foreground">{item.message}</p>
+            <p className="mt-2 text-[12px] text-muted-foreground">
+              Sent {new Date(item.created_at).toLocaleString()}
+            </p>
+            {item.status === "pending" ? (
+              <div className="mt-3 space-y-2">
+                <textarea
+                  value={responses[item.id] ?? ""}
+                  onChange={(event) =>
+                    setResponses((current) => ({
+                      ...current,
+                      [item.id]: event.target.value.slice(0, 1000),
+                    }))
+                  }
+                  rows={2}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
+                  placeholder="Reply the user will see (required to deny)…"
+                />
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={busy === item.id}
+                    onClick={() => void decide(item, "approved")}
+                    className="rounded-full bg-accent px-3 py-1.5 text-xs text-accent-foreground disabled:opacity-50"
+                  >
+                    Accept & lift suspension
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy === item.id}
+                    onClick={() => void decide(item, "denied")}
+                    className="rounded-full border border-destructive/50 px-3 py-1.5 text-xs text-destructive disabled:opacity-50"
+                  >
+                    Deny
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-2 text-[12px] text-muted-foreground">
+                Decided by {item.reviewed_by ?? "a moderator"}
+                {item.reviewed_at ? ` · ${new Date(item.reviewed_at).toLocaleString()}` : ""}
+                {item.admin_response ? ` · “${item.admin_response}”` : ""}
+              </p>
+            )}
+          </article>
+        ))}
+        {!items.length && (
+          <p className="py-6 text-center text-sm text-muted-foreground">No appeals.</p>
+        )}
+      </div>
+    </Card>
+  );
 }
 
 function SupportPanel() {

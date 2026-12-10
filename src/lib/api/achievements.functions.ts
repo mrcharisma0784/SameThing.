@@ -926,10 +926,12 @@ export const getAchievementOverview = createServerFn({ method: "GET" })
     const today = todayKey();
     const items = ACHIEVEMENTS.filter((definition) => !definition.key.startsWith("streak_")).map(
       (definition) => {
-        const claim = claimed.find((row) =>
-          row.achievement_key === definition.key && definition.cadence === "one_time"
-            ? row.cycle_date === null
-            : row.cycle_date === (definition.cadence === "daily" ? today : weekKey()),
+        const claim = claimed.find(
+          (row) =>
+            row.achievement_key === definition.key &&
+            (definition.cadence === "one_time"
+              ? row.cycle_date === null
+              : row.cycle_date === (definition.cadence === "daily" ? today : weekKey())),
         );
         return {
           ...definition,

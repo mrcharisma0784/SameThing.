@@ -206,6 +206,7 @@ export type Database = {
           muted_until: string | null;
           notification_prefs: Json;
           notification_retention_hours: number;
+          pinned_thing_id: string | null;
           onboarded_at: string | null;
           plan: string;
           premium_until: string | null;
@@ -215,6 +216,7 @@ export type Database = {
           rare_thing_count: number;
           terms_accepted_at: string | null;
           theme: string;
+          feed_density: string | null;
           updated_at: string;
           username: string;
           username_changed_at: string | null;
@@ -245,6 +247,7 @@ export type Database = {
           muted_until?: string | null;
           notification_prefs?: Json;
           notification_retention_hours?: number;
+          pinned_thing_id?: string | null;
           onboarded_at?: string | null;
           plan?: string;
           premium_until?: string | null;
@@ -254,6 +257,7 @@ export type Database = {
           rare_thing_count?: number;
           terms_accepted_at?: string | null;
           theme?: string;
+          feed_density?: string | null;
           updated_at?: string;
           username: string;
           username_changed_at?: string | null;
@@ -281,6 +285,7 @@ export type Database = {
           muted_until?: string | null;
           notification_prefs?: Json;
           notification_retention_hours?: number;
+          pinned_thing_id?: string | null;
           onboarded_at?: string | null;
           plan?: string;
           premium_until?: string | null;
@@ -290,6 +295,7 @@ export type Database = {
           rare_thing_count?: number;
           terms_accepted_at?: string | null;
           theme?: string;
+          feed_density?: string | null;
           updated_at?: string;
           username?: string;
           username_changed_at?: string | null;
@@ -513,6 +519,7 @@ export type Database = {
           title: string;
           total_votes: number;
           updated_at: string;
+          visibility: string;
           user_id: string | null;
         };
         Insert: {
@@ -546,6 +553,7 @@ export type Database = {
           title: string;
           total_votes?: number;
           updated_at?: string;
+          visibility?: string;
           user_id?: string | null;
         };
         Update: {
@@ -579,6 +587,7 @@ export type Database = {
           title?: string;
           total_votes?: number;
           updated_at?: string;
+          visibility?: string;
           user_id?: string | null;
         };
         Relationships: [

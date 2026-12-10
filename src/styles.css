@@ -1403,3 +1403,71 @@ html[data-contrast="high"] .underline-offset-2 {
   min-height: 0;
   overflow: hidden;
 }
+
+/* A comment opened from a notification: soft accent glow that fades out. */
+@keyframes comment-focus-glow {
+  0% {
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 75%, transparent);
+    background-color: color-mix(in oklab, var(--accent) 14%, var(--card));
+  }
+  70% {
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 2px transparent;
+  }
+}
+.comment-focus {
+  animation: comment-focus-glow 2.6s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .comment-focus {
+    animation: none;
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 60%, transparent);
+  }
+}
+
+/* ── Feed density ──────────────────────────────────────────────
+   Standard is the base card. Comfortable and Compact are set on <html data-density>.
+   Featured cards keep their own layout. */
+
+/* Comfortable: one roomy column, bigger type, more air. */
+html[data-density="comfortable"] .feed-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+html[data-density="comfortable"] .thing-card:not(.thing-card--featured) {
+  gap: 1.25rem;
+  padding: 1.75rem;
+  border-radius: 1.75rem;
+}
+html[data-density="comfortable"] .thing-card:not(.thing-card--featured) .thing-title {
+  font-size: 1.5rem;
+  line-height: 1.45;
+}
+
+/* Compact: tight rows, smaller type, long text clipped, quiet chrome. */
+html[data-density="compact"] .feed-grid {
+  gap: 0.5rem;
+}
+html[data-density="compact"] .thing-card:not(.thing-card--featured) {
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+}
+html[data-density="compact"] .thing-card:not(.thing-card--featured) .thing-title {
+  font-size: 1rem;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+html[data-density="compact"] .thing-card:not(.thing-card--featured) header .h-7.w-7 {
+  height: 1.375rem;
+  width: 1.375rem;
+}
+html[data-density="compact"] .thing-card:not(.thing-card--featured) button.rounded-full {
+  padding-top: 0.35rem;
+  padding-bottom: 0.35rem;
+}

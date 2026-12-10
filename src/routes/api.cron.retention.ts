@@ -15,6 +15,19 @@ async function purgeExpiredApiRequestLogs(): Promise<number> {
   return Number(count ?? 0);
 }
 
+async function purgeExpiredArchivedThings(): Promise<number> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { ARCHIVE_RETENTION_DAYS } = await import("@/lib/api/things.functions");
+  const cutoff = new Date(Date.now() - ARCHIVE_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const { count, error } = await (supabaseAdmin as any)
+    .from("things")
+    .delete({ count: "exact" })
+    .not("deleted_at", "is", null)
+    .lt("deleted_at", cutoff);
+  if (error) throw new Error(`Archived Thing cleanup failed: ${error.message}`);
+  return Number(count ?? 0);
+}
+
 export const Route = createFileRoute("/api/cron/retention")({
   server: {
     handlers: {
@@ -35,6 +48,7 @@ export const Route = createFileRoute("/api/cron/retention")({
             purgeExpiredApiRequestLogs(),
             processPendingExports(),
             processDueDeletions(),
+            purgeExpiredArchivedThings(),
           ]);
           const failures = results.filter((result) => result.status === "rejected");
           if (failures.length) {
@@ -51,6 +65,7 @@ export const Route = createFileRoute("/api/cron/retention")({
           const apiRequestLogsDeleted = results[1].status === "fulfilled" ? results[1].value : 0;
           const exportsSent = results[2].status === "fulfilled" ? results[2].value : 0;
           const accountsDeleted = results[3].status === "fulfilled" ? results[3].value : 0;
+          const archivedThingsDeleted = results[4].status === "fulfilled" ? results[4].value : 0;
           return new Response(
             JSON.stringify({
               ok: true,
@@ -58,6 +73,7 @@ export const Route = createFileRoute("/api/cron/retention")({
               apiRequestLogsDeleted,
               exportsSent,
               accountsDeleted,
+              archivedThingsDeleted,
             }),
             {
               status: 200,

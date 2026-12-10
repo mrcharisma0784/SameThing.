@@ -156,15 +156,17 @@ function TermsPage() {
         <Section title="7. AI tag suggestions">
           <p className="text-muted-foreground">
             SameThing. uses Cloudflare Workers AI only for optional tag suggestions for Premium
-            users while they type. Applying a suggestion is your choice. We do not use AI to
-            classify Things after publication or to write or rewrite your content. AI suggestions
-            can be wrong and are not professional, legal, medical or crisis advice.
+            users while they draft a Thing. Applying a suggestion is your choice. We do not use AI
+            to classify or review posted Things, and we do not offer AI writing or rewriting through
+            the product. Reports, deterministic platform rules and human moderation remain available
+            under these Terms. AI can be wrong, and its output is not professional, legal, medical
+            or crisis advice.
           </p>
           <p className="text-muted-foreground">
-            For a Premium tag suggestion, your draft text and the permitted tag choices are sent to
-            the model. The text may contain personal or sensitive details. We do not intentionally
-            include your account email or user ID in the model prompt. See the Privacy Policy for
-            provider, location and retention details.
+            A tag suggestion request processes draft text of at least eight characters and the
+            permitted tag choices; the text may contain personal or sensitive details. We do not
+            intentionally include your account email or user ID in the model prompt. See the Privacy
+            Policy for provider, location and retention details.
           </p>
         </Section>
 

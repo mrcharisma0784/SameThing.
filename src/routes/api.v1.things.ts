@@ -34,8 +34,10 @@ export const Route = createFileRoute("/api/v1/things")({
               "id, user_id, title, simplified_text, language, tags, is_anonymous, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, created_at",
             )
             .eq("hidden", false)
+            .eq("visibility", "public")
             .eq("safety_flag", false)
             .is("deleted_at", null)
+            .is("moderation_removed_at", null)
             .order("created_at", { ascending: false })
             .order("id", { ascending: false })
             .limit(limit + 1);

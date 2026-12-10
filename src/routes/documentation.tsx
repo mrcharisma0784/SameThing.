@@ -163,7 +163,7 @@ const DOC_GROUPS: DocGroup[] = [
           {
             heading: "Writing a Thing",
             paragraphs: [
-              "The Drop a Thing flow gives you a text area, tags and controls for anonymity and comments. A short display label is derived from the submitted text; there is no separate Title field. Deterministic platform checks run before publication. Premium users may also request optional AI tag suggestions while they type; published Things are not automatically classified by AI.",
+              "The Drop a Thing flow gives you a text area, tags and controls for anonymity and comments. A short display label is derived from the submitted text; there is no separate Title field. Deterministic platform checks run before publication, and reports can be reviewed by human moderators. AI is limited to optional tag suggestions for Premium users while drafting; posted Things are not classified by AI.",
               "You remain the owner of your Thing. Your owner menu can include edit, share, report and delete actions according to ownership and the state of the content.",
             ],
           },

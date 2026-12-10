@@ -256,39 +256,13 @@ const PAUSE_TABLES = ["things", "quotes", "comments"] as const;
 
 export async function pauseProfile(userId: string) {
   const db = supabaseAdmin as any;
-  const profileRead = await db
+  const { data: profile, error: readError } = await db
     .from("profiles")
     .select("paused_at, deletion_scheduled_for")
     .eq("id", userId)
     .maybeSingle();
-  let profile = profileRead.data as {
-    paused_at?: string | null;
-    deletion_scheduled_for?: string | null;
-  } | null;
-  let readError: unknown = profileRead.error;
-  let hasScheduledDeletion = false;
-  if (isMissingPostgresColumn(readError, "deletion_scheduled_for")) {
-    // Some deployments have the pause migration but not the account-lifecycle columns yet.
-    // Fall back to the request ledger so a scheduled deletion still prevents pausing.
-    const fallback = await db.from("profiles").select("paused_at").eq("id", userId).maybeSingle();
-    if (fallback.error) return { ok: false as const, error: userErrorMessage(fallback.error) };
-    profile = fallback.data;
-    const deletionCheck = await db
-      .from("account_data_requests")
-      .select("id")
-      .eq("user_id", userId)
-      .eq("request_type", "deletion")
-      .in("status", ["pending", "scheduled", "in_progress"])
-      .limit(1)
-      .maybeSingle();
-    if (deletionCheck.error) {
-      return { ok: false as const, error: userErrorMessage(deletionCheck.error) };
-    }
-    hasScheduledDeletion = Boolean(deletionCheck.data);
-    readError = null;
-  }
   if (readError) return { ok: false as const, error: userErrorMessage(readError) };
-  if (profile?.deletion_scheduled_for || hasScheduledDeletion) {
+  if (profile?.deletion_scheduled_for) {
     return {
       ok: false as const,
       error: "Cancel the scheduled deletion before pausing your profile.",

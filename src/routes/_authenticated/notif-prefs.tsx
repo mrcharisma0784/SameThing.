@@ -2,13 +2,24 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { SettingsBackLink } from "@/components/SettingsBackLink";
 import { useEffect, useState } from "react";
-import { BellOff, ChevronLeft } from "lucide-react";
+import { BellOff, ChevronLeft, Moon } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { AppShell } from "@/components/AppShell";
 import { OnboardingGate } from "@/components/OnboardingGate";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import {
+  DEFAULT_QUIET_HOURS,
+  QUIET_HOURS_PRESETS,
+  deviceTimeZone,
+  formatClock,
+  isQuietNow,
+  normalizeQuietHours,
+  parseMinutes,
+  quietDuration,
+  type QuietHours,
+} from "@/lib/quiet-hours";
 import {
   getWebNotificationPermission,
   requestWebNotificationPermission,
@@ -42,6 +53,8 @@ type Prefs = {
   system: boolean;
   silent: boolean;
   silent_off_at?: string | null;
+  /** Daily window with no browser/app alerts; follows the device's time zone. */
+  quiet_hours?: QuietHours | null;
   /** Category choices saved when Silent mode was switched on, restored when it is switched off. */
   silent_restore?: Partial<Record<PrefKey, boolean>> | null;
 };
@@ -203,6 +216,16 @@ function NotifPrefsPage() {
     if (!ok) setPrefs(prefs);
   };
 
+  const quiet = normalizeQuietHours(prefs.quiet_hours) ?? DEFAULT_QUIET_HOURS;
+
+  const updateQuiet = async (patch: Partial<QuietHours>) => {
+    const previous = prefs;
+    const next: Prefs = { ...prefs, quiet_hours: { ...quiet, ...patch } };
+    setPrefs(next);
+    const ok = await save(next, retentionHours);
+    if (!ok) setPrefs(previous);
+  };
+
   const selectRetention = async (hours: number) => {
     const previous = retentionHours;
     setRetentionHours(hours);
@@ -279,6 +302,12 @@ function NotifPrefsPage() {
           </div>
         </section>
 
+        <QuietHoursCard
+          quiet={quiet}
+          saving={saving}
+          onChange={(patch) => void updateQuiet(patch)}
+        />
+
         <section className="mt-5 space-y-3">
           {ITEMS.map((item) => {
             const checked = item.key === "system" ? true : prefs.silent ? false : prefs[item.key];
@@ -327,5 +356,178 @@ function NotifPrefsPage() {
         </section>
       </AppShell>
     </OnboardingGate>
+  );
+}
+
+function QuietHoursCard({
+  quiet,
+  saving,
+  onChange,
+}: {
+  quiet: QuietHours;
+  saving: boolean;
+  onChange: (patch: Partial<QuietHours>) => void;
+}) {
+  const [zone, setZone] = useState("");
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    setZone(deviceTimeZone());
+    const timer = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const start = parseMinutes(quiet.start) ?? 0;
+  const end = parseMinutes(quiet.end) ?? 0;
+  const length = quietDuration(quiet);
+  const quietNow = isQuietNow(quiet, now);
+  const hours = Math.floor(length / 60);
+  const minutes = length % 60;
+  const lengthLabel = length === 0 ? "" : `${hours}h${minutes ? ` ${minutes}m` : ""} of quiet`;
+
+  // Segments of the 24h bar, in percent. A window that crosses midnight becomes two pieces.
+  const segments: Array<{ left: number; width: number }> = [];
+  if (length > 0) {
+    if (start < end)
+      segments.push({ left: (start / 1440) * 100, width: ((end - start) / 1440) * 100 });
+    else {
+      segments.push({ left: (start / 1440) * 100, width: ((1440 - start) / 1440) * 100 });
+      if (end > 0) segments.push({ left: 0, width: (end / 1440) * 100 });
+    }
+  }
+  const nowPercent = ((now.getHours() * 60 + now.getMinutes()) / 1440) * 100;
+
+  return (
+    <section className="mt-5 rounded-3xl border border-border/80 bg-card p-5">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full border border-border bg-background text-accent">
+            <Moon className="h-4 w-4" strokeWidth={1.8} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm text-foreground">Quiet hours</p>
+            <p className="text-xs text-muted-foreground">
+              No browser or app alerts in this window. Your Inbox still collects everything.
+            </p>
+          </div>
+        </div>
+        <Switch
+          checked={quiet.enabled}
+          onCheckedChange={(checked) => onChange({ enabled: checked })}
+          aria-label="Quiet hours"
+          disabled={saving}
+          className="h-5 w-9 shrink-0 border-transparent data-[state=checked]:bg-accent data-[state=unchecked]:bg-background [&[data-state=unchecked]>span]:bg-accent"
+        />
+      </div>
+
+      {quiet.enabled && (
+        <div className="mt-5">
+          <div className="flex flex-wrap gap-1.5">
+            {QUIET_HOURS_PRESETS.map((preset) => {
+              const active = preset.start === quiet.start && preset.end === quiet.end;
+              return (
+                <button
+                  key={preset.label}
+                  type="button"
+                  disabled={saving}
+                  onClick={() => onChange({ start: preset.start, end: preset.end })}
+                  className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+                    active
+                      ? "border-accent bg-accent text-accent-foreground"
+                      : "border-border bg-background text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <TimeField
+              label="From"
+              value={quiet.start}
+              disabled={saving}
+              onChange={(value) => onChange({ start: value })}
+            />
+            <TimeField
+              label="Until"
+              value={quiet.end}
+              disabled={saving}
+              onChange={(value) => onChange({ end: value })}
+            />
+          </div>
+
+          <div className="mt-5">
+            <div className="relative h-2.5 overflow-hidden rounded-full bg-background">
+              {segments.map((segment, index) => (
+                <span
+                  key={index}
+                  className="absolute inset-y-0 rounded-full bg-accent/60"
+                  style={{ left: `${segment.left}%`, width: `${segment.width}%` }}
+                />
+              ))}
+              <span
+                aria-hidden="true"
+                className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-foreground/70"
+                style={{ left: `${nowPercent}%` }}
+              />
+            </div>
+            <div className="mt-1.5 flex justify-between text-[10px] uppercase tracking-widest text-muted-foreground">
+              <span>12am</span>
+              <span>6am</span>
+              <span>12pm</span>
+              <span>6pm</span>
+              <span>12am</span>
+            </div>
+          </div>
+
+          <p className="mt-3 text-xs text-muted-foreground">
+            {length === 0 ? (
+              "Pick two different times to set a window."
+            ) : (
+              <>
+                <span className="text-foreground">
+                  {formatClock(quiet.start)} – {formatClock(quiet.end)}
+                </span>
+                {" · "}
+                {lengthLabel}
+                {quietNow ? " · quiet right now" : ""}
+              </>
+            )}
+          </p>
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            Follows your device&apos;s time zone{zone ? ` (${zone.replace(/_/g, " ")})` : ""}, so it
+            moves with you when you travel.
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function TimeField({
+  label,
+  value,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  disabled?: boolean;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="block">
+      <span className="text-[11px] uppercase tracking-widest text-muted-foreground">{label}</span>
+      <input
+        type="time"
+        value={value}
+        disabled={disabled}
+        onChange={(event) => {
+          if (parseMinutes(event.target.value) !== null) onChange(event.target.value);
+        }}
+        className="mt-1.5 w-full rounded-2xl border border-border bg-background px-3 py-2.5 text-center font-serif text-xl text-foreground outline-none transition-colors focus:border-accent disabled:opacity-60"
+      />
+    </label>
   );
 }

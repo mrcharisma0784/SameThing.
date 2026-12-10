@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Eye, X } from "lucide-react";
+import { Eye, MoreHorizontal, X } from "lucide-react";
 import { AvatarZoom } from "@/components/AvatarZoom";
 import { Brand } from "@/components/Brand";
 import { getPublicProfile } from "@/lib/api/me.functions";
@@ -12,8 +12,10 @@ import { ThingCard, type ThingCardData } from "@/components/ThingCard";
 type PreviewProfile = Parameters<typeof profileDisplayTags>[0];
 
 /**
- * Read-only view of the profile exactly as other people see it, using the
- * (possibly unsaved) username and bio from the edit form.
+ * Read-only view of the profile exactly as other people see it (same layout as the public
+ * user page, including the actions menu and the watch button), using the (possibly unsaved)
+ * username and bio from the edit form. Everything below the header is inert: nothing in the
+ * preview can be tapped, focused or activated; it only scrolls.
  */
 export function ProfilePreviewModal({
   username,
@@ -82,7 +84,11 @@ export function ProfilePreviewModal({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-md px-4 pb-16 pt-4 md:max-w-6xl md:px-8 md:pt-8">
+      <main
+        inert
+        aria-readonly="true"
+        className="pointer-events-none mx-auto w-full max-w-md select-none px-4 pb-16 pt-4 md:max-w-6xl md:px-8 md:pt-8"
+      >
         <section className="relative mb-8 rounded-2xl border border-border bg-card p-5">
           <div className="flex items-start gap-4">
             <AvatarZoom
@@ -112,12 +118,18 @@ export function ProfilePreviewModal({
               </div>
               <p className="mt-1 text-sm text-muted-foreground">{displayBio(bio)}</p>
             </div>
+            <span aria-hidden="true" className="rounded-full p-2 text-muted-foreground">
+              <MoreHorizontal className="h-5 w-5" />
+            </span>
           </div>
-          <div className="mt-5 grid grid-cols-3 gap-2 border-t border-border pt-4">
-            <PreviewStat value={publicProfile?.follower_count ?? 0} label="watchers" />
-            <PreviewStat value={publicProfile?.following_count ?? 0} label="watching" />
-            <PreviewStat value={publicProfile?.rare_thing_count ?? 0} label="rare things" />
+
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <PreviewStat value={things.length} label="Public Things" />
+            <PreviewStat value={publicProfile?.rare_thing_count ?? 0} label="Rare Things" accent />
+            <PreviewStat value={publicProfile?.follower_count ?? 0} label="Watchers" />
+            <PreviewStat value={publicProfile?.following_count ?? 0} label="Watching" />
           </div>
+
           <div
             aria-hidden="true"
             className="mt-5 flex w-full items-center justify-center gap-2 rounded-full border border-border bg-background px-4 py-3 text-sm text-foreground"
@@ -150,10 +162,18 @@ export function ProfilePreviewModal({
   );
 }
 
-function PreviewStat({ value, label }: { value: number; label: string }) {
+function PreviewStat({ value, label, accent }: { value: number; label: string; accent?: boolean }) {
   return (
     <div className="rounded-xl border border-border bg-background p-3">
-      <p className="font-serif text-2xl text-foreground">{value}</p>
+      <p
+        className={
+          accent
+            ? "font-serif text-2xl text-[color:var(--rare)]"
+            : "font-serif text-2xl text-foreground"
+        }
+      >
+        {value}
+      </p>
       <p className="text-[11px] uppercase tracking-widest text-muted-foreground">{label}</p>
     </div>
   );

@@ -38,7 +38,7 @@ export const suggestTags = createServerFn({ method: "POST" })
     }
 
     const allowed = Array.from(new Set([...TAGS, ...data.extra_tags.map((t) => t.toLowerCase())]));
-    const sys = `You classify a short personal note into 1-3 tags from a fixed list. Return one compact JSON object and no other text: {"tags":["tag1"]}. Only pick tags from the allowed list. Prefer 1-2 tags unless clearly relevant.`;
+    const sys = `Suggest 1–3 tags that fit the short personal note, using the fixed list. Return one compact JSON object and no other text: {"tags":["tag1"]}. Only pick tags from the allowed list. Prefer 1–2 tags unless clearly relevant.`;
     const user = `Allowed tags:\n${allowed.map((t) => `- ${t}`).join("\n")}\n\nNote:\n"""${data.text.trim()}"""`;
 
     try {

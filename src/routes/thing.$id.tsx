@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { commentAnchor } from "@/lib/notification-links";
+import { useFocusComment } from "@/hooks/use-focus-comment";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ChevronLeft, Flag, MessageSquare, Pin, PinOff, Pencil, Trash2 } from "lucide-react";
@@ -134,6 +136,13 @@ function ThingDetail() {
     queryKey: ["thing", id],
     queryFn: () => fetch({ data: { id } }),
   });
+
+  // Opened from a notification (#c-<commentId>): scroll to that comment and highlight it.
+  useFocusComment(
+    !isLoading && Boolean((data as { thing?: unknown } | undefined)?.thing),
+    ((data as { comments?: unknown[] } | undefined)?.comments ?? []).length,
+    () => toast.message("That comment is no longer available."),
+  );
 
   useEffect(() => {
     const ch = supabase
@@ -319,7 +328,11 @@ function ThingDetail() {
         </Link>
       );
     return (
-      <li key={c.id} className={depth > 0 ? "ml-6 mt-3" : ""}>
+      <li
+        key={c.id}
+        id={commentAnchor(c.id)}
+        className={`scroll-mt-28 ${depth > 0 ? "ml-6 mt-3" : ""}`}
+      >
         <div
           className={`rounded-2xl border bg-card p-4 ${c.pinned_at ? "border-accent/50" : "border-border"}`}
         >

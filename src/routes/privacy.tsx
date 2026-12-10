@@ -199,15 +199,11 @@ function PrivacyPage() {
           </p>
           <p className="text-muted-foreground">
             We use this service only for Premium tag suggestions. For Premium members, draft text
-            with at least eight characters is sent automatically as they type, together with the
-            available built-in and custom tag choices; applying a suggestion is optional. We do not
-            intentionally include your account email or user ID in the model prompt. Draft text can
-            contain personal or sensitive details, so please consider that before using suggestions.
-          </p>
-          <p className="text-muted-foreground">
-            Published Things are not automatically classified by AI. Separate deterministic platform
-            rules and human moderation processes may still apply under the community rules.
-            Suggested tags can be wrong, and using one is your choice.
+            with at least eight characters and the available tag choices are sent automatically
+            while typing; applying a suggestion is optional. We do not use AI to classify or review
+            posted Things. We do not intentionally include your account email or user ID in the
+            model prompt. Drafts can contain personal or sensitive details, so please consider that
+            before requesting a suggestion.
           </p>
           <p className="text-muted-foreground">
             Cloudflare says it processes standard Workers AI prompts and outputs only as long as
@@ -272,9 +268,8 @@ function PrivacyPage() {
               AI prompts and responses: not stored by SameThing. as AI transcripts or content logs.
               Cloudflare says standard inference content is not retained after processing.
               Cloudflare operational metadata has no fixed retention period stated in its public
-              Workers AI notice. Historical safety-review status and related moderation records
-              created before that workflow was removed are retained indefinitely as moderation
-              records.
+              Workers AI notice. Existing moderation records, including any safety-review data
+              already collected, are retained indefinitely as moderation records.
             </li>
             <li>
               Application runtime logs: the current Vercel Hobby plan retains them for one hour.

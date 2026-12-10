@@ -30,6 +30,7 @@ type Profile = {
   age_range?: string | null;
   demographics_completed_at?: string | null;
   theme?: string | null;
+  feed_density?: string | null;
   feed_tags?: string[] | null;
   notification_prefs?: Record<string, boolean> | null;
   is_test_user?: boolean;
@@ -85,12 +86,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const message = e instanceof Error ? e.message : "";
       const suspended = message.match(/ACCOUNT_SUSPENDED:([0-9T:.\-+Z]+)/);
       if (suspended) {
-        if (typeof window !== "undefined") {
-          window.localStorage.setItem("samething:suspend-notice", suspended[1]);
-        }
+        // Keep the session: a suspended person must be able to read the decision and appeal it.
+        // Every other server function still rejects them (see the auth middleware).
         setProfile(null);
-        await supabase.auth.signOut();
-        if (typeof window !== "undefined") window.location.assign("/auth?suspended=1");
+        if (typeof window !== "undefined" && window.location.pathname !== "/suspended") {
+          window.location.assign("/suspended");
+        }
         return;
       }
       console.error("loadProfile", e);

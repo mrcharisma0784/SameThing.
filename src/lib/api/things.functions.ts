@@ -16,7 +16,8 @@ import {
   markInteraction,
 } from "@/lib/anti-spam.server";
 import { USERNAME_HINT, USERNAME_REGEX, extractUsernames } from "@/lib/username";
-import { userErrorMessage } from "@/lib/user-errors";
+import { UserFacingError, userErrorMessage } from "@/lib/user-errors";
+import { isMissingPostgresColumn } from "@/lib/db-errors";
 const MAX_RAW = 1000;
 const MAX_TITLE = 80;
 
@@ -24,15 +25,20 @@ async function getVisibleThing(viewerId: string, thingId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: thing } = await supabaseAdmin
     .from("things")
-    .select("id, user_id, hidden, safety_flag, comments_closed, deleted_at")
+    .select("id, user_id, hidden, safety_flag, comments_closed, deleted_at, visibility")
     .eq("id", thingId)
     .is("deleted_at", null)
     .maybeSingle();
   if (!thing || thing.hidden || thing.safety_flag) return null;
   const visibility = await getVisibilityContext(viewerId, [
-    { type: "thing", id: thing.id, authorId: thing.user_id },
+    { type: "thing", id: thing.id, authorId: thing.user_id, audience: thing.visibility },
   ]);
-  return isVisibleTarget(visibility, { type: "thing", id: thing.id, authorId: thing.user_id })
+  return isVisibleTarget(visibility, {
+    type: "thing",
+    id: thing.id,
+    authorId: thing.user_id,
+    audience: thing.visibility,
+  })
     ? thing
     : null;
 }
@@ -75,6 +81,7 @@ const DropInput = z.object({
   tags: z.array(z.string().min(1).max(40)).min(1, "Pick at least 1 tag.").max(3, "Up to 3 tags."),
   is_anonymous: z.boolean().default(false),
   comments_closed: z.boolean().default(false),
+  visibility: z.enum(["public", "followers", "private"]).default("public"),
   // One random id per post attempt. A retry with the same id returns the stored Thing.
   client_request_id: z.string().uuid().optional(),
 });
@@ -212,6 +219,7 @@ export const dropThing = createServerFn({ method: "POST" })
         is_anonymous: data.is_anonymous,
         is_open_to_chat: prof?.messages_open ?? false,
         comments_closed: data.comments_closed,
+        visibility: data.visibility,
         safety_flag: false,
         hidden: false,
         ...(data.client_request_id ? { client_request_id: data.client_request_id } : {}),
@@ -599,6 +607,7 @@ const ThingOwnerUpdateInput = z.object({
   comments_closed: z.boolean().optional(),
   hide_likes: z.boolean().optional(),
   hide_votes: z.boolean().optional(),
+  visibility: z.enum(["public", "followers", "private"]).optional(),
 });
 const ThingBoostInput = z.object({
   id: z.string().uuid(),
@@ -610,29 +619,62 @@ export const updateThing = createServerFn({ method: "POST" })
   .inputValidator((input) => ThingOwnerUpdateInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const update: Record<string, boolean> = {};
+    const update: Record<string, boolean | string> = {};
     if (data.is_anonymous !== undefined) update.is_anonymous = data.is_anonymous;
     if (data.comments_closed !== undefined) update.comments_closed = data.comments_closed;
     if (data.hide_likes !== undefined) update.hide_likes = data.hide_likes;
     if (data.hide_votes !== undefined) update.hide_votes = data.hide_votes;
+    if (data.visibility !== undefined) update.visibility = data.visibility;
     if (Object.keys(update).length === 0) return { error: "Nothing to update." };
     const { data: row, error } = await supabaseAdmin
       .from("things")
       .update(update as never)
       .eq("id", data.id)
       .eq("user_id", context.userId)
-      .select("id, is_anonymous, comments_closed, hide_likes, hide_votes")
+      .select("id, is_anonymous, comments_closed, hide_likes, hide_votes, visibility")
       .maybeSingle();
     if (error || !row) return { error: "Could not update your Thing." };
+    // An anonymous Thing never shows on a profile, so it cannot stay pinned there.
+    if (data.is_anonymous === true) await clearPinIfPinned(context.userId, data.id);
+    // A Thing only you can see can't be pinned to your public profile either.
+    if (data.visibility === "private") await clearPinIfPinned(context.userId, data.id);
     return { error: null as string | null, thing: row };
   });
 
+/** Archived Things can be restored from Settings › My activity for this many days. */
+export const ARCHIVE_RETENTION_DAYS = 30;
+const ARCHIVE_RETENTION_MS = ARCHIVE_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+
 export const deleteThing = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .inputValidator((input) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        mode: z.enum(["archive", "permanent"]).default("archive"),
+      })
+      .parse(input),
+  )
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
+    if (data.mode === "permanent") {
+      // Works for live Things and for ones already sitting in the archive.
+      const { data: removed, error } = await db
+        .from("things")
+        .delete()
+        .eq("id", data.id)
+        .eq("user_id", context.userId)
+        .select("id")
+        .maybeSingle();
+      if (error || !removed) return { error: "Could not delete your Thing." };
+      await clearPinIfPinned(context.userId, data.id);
+      return {
+        error: null as string | null,
+        mode: "permanent" as const,
+        thing: { id: removed.id, deleted_at: new Date().toISOString() },
+      };
+    }
     const { data: updated, error } = await db
       .from("things")
       .update({ deleted_at: new Date().toISOString() })
@@ -641,8 +683,9 @@ export const deleteThing = createServerFn({ method: "POST" })
       .is("deleted_at", null)
       .select("id, deleted_at")
       .maybeSingle();
-    if (error || !updated) return { error: "Could not remove your Thing." };
-    return { error: null as string | null, thing: updated };
+    if (error || !updated) return { error: "Could not archive your Thing." };
+    await clearPinIfPinned(context.userId, data.id);
+    return { error: null as string | null, mode: "archive" as const, thing: updated };
   });
 
 export const restoreThing = createServerFn({ method: "POST" })
@@ -651,16 +694,53 @@ export const restoreThing = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
+    const cutoff = new Date(Date.now() - ARCHIVE_RETENTION_MS).toISOString();
     const { data: restored, error } = await db
       .from("things")
       .update({ deleted_at: null })
       .eq("id", data.id)
       .eq("user_id", context.userId)
       .not("deleted_at", "is", null)
+      .is("moderation_removed_at", null)
+      .gte("deleted_at", cutoff)
       .select("id, deleted_at")
       .maybeSingle();
     if (error || !restored) return { error: "Could not restore your Thing." };
     return { error: null as string | null, thing: restored };
+  });
+
+export const getArchivedThings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const cutoff = new Date(Date.now() - ARCHIVE_RETENTION_MS).toISOString();
+    const { data, error } = await db
+      .from("things")
+      .select("id, title, raw_text, created_at, deleted_at")
+      .eq("user_id", context.userId)
+      .not("deleted_at", "is", null)
+      .is("moderation_removed_at", null)
+      .gte("deleted_at", cutoff)
+      .order("deleted_at", { ascending: false })
+      .limit(200);
+    if (error)
+      return {
+        error: "Could not load your archive.",
+        things: [],
+        retentionDays: ARCHIVE_RETENTION_DAYS,
+      };
+    return {
+      error: null as string | null,
+      things: (data ?? []) as Array<{
+        id: string;
+        title: string | null;
+        raw_text: string | null;
+        created_at: string;
+        deleted_at: string;
+      }>,
+      retentionDays: ARCHIVE_RETENTION_DAYS,
+    };
   });
 
 export const boostThing = createServerFn({ method: "POST" })
@@ -707,4 +787,65 @@ export const boostThing = createServerFn({ method: "POST" })
       credits: payload.credits ?? 0,
       thing: payload.thing ?? null,
     };
+  });
+
+/** Clears the profile pin when it points at this Thing. Best effort: older databases lack the column. */
+async function clearPinIfPinned(userId: string, thingId: string) {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await (supabaseAdmin as any)
+      .from("profiles")
+      .update({ pinned_thing_id: null })
+      .eq("id", userId)
+      .eq("pinned_thing_id", thingId);
+  } catch (error) {
+    console.error("clearPinIfPinned", error);
+  }
+}
+
+export const getMyPinnedThing = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await (supabaseAdmin as any)
+      .from("profiles")
+      .select("pinned_thing_id")
+      .eq("id", context.userId)
+      .maybeSingle();
+    // Before the pin migration is applied there is simply nothing pinned.
+    if (error) return { pinnedThingId: null as string | null };
+    return { pinnedThingId: ((data?.pinned_thing_id as string | null) ?? null) as string | null };
+  });
+
+export const setPinnedThing = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ thing_id: z.string().uuid().nullable() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    if (data.thing_id) {
+      const { data: thing, error: thingError } = await db
+        .from("things")
+        .select("id, user_id, is_anonymous, hidden, deleted_at")
+        .eq("id", data.thing_id)
+        .maybeSingle();
+      if (thingError) throw new Error(thingError.message);
+      if (!thing || thing.user_id !== context.userId || thing.deleted_at || thing.hidden) {
+        throw new UserFacingError("You can only pin your own Things.");
+      }
+      if (thing.is_anonymous) {
+        throw new UserFacingError("Anonymous Things can't be pinned. Make it public first.");
+      }
+    }
+    const { error } = await db
+      .from("profiles")
+      .update({ pinned_thing_id: data.thing_id })
+      .eq("id", context.userId);
+    if (error) {
+      if (isMissingPostgresColumn(error, "pinned_thing_id")) {
+        throw new UserFacingError("Pinning isn't available yet. Please try again soon.");
+      }
+      throw new Error(error.message);
+    }
+    return { ok: true as const, pinnedThingId: data.thing_id };
   });

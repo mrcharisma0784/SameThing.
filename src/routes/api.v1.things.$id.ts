@@ -52,7 +52,10 @@ export const Route = createFileRoute("/api/v1/things/$id")({
             )
             .eq("id", params.id)
             .eq("hidden", false)
+            .eq("visibility", "public")
             .eq("safety_flag", false)
+            .is("deleted_at", null)
+            .is("moderation_removed_at", null)
             .maybeSingle();
           if (error) {
             console.error("research api thing", error);

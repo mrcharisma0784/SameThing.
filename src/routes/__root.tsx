@@ -15,6 +15,9 @@ import { Brand } from "@/components/Brand";
 import { HapticFeedback } from "@/components/HapticFeedback";
 import { ThemeSync, ThemedToaster } from "@/components/ThemeSync";
 import { APPEARANCE_BOOT_SCRIPT } from "@/lib/appearance";
+import { FEED_DENSITY_BOOT_SCRIPT } from "@/lib/feed-density";
+import { FeedDensitySync } from "@/hooks/use-feed-density";
+import { NewDeviceCheck } from "@/components/NewDeviceCheck";
 import { MaintenanceGuard } from "@/components/MaintenanceGuard";
 import { PostAuthRedirect } from "@/components/PostAuthRedirect";
 import { getSiteUrl } from "@/lib/site-url";
@@ -133,7 +136,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "180x180" },
     ],
     // Applies the saved Mode / High contrast before first paint (no wrong-theme flash).
-    scripts: [{ children: APPEARANCE_BOOT_SCRIPT }],
+    scripts: [{ children: APPEARANCE_BOOT_SCRIPT }, { children: FEED_DENSITY_BOOT_SCRIPT }],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -177,6 +180,8 @@ function RootComponent() {
       <AuthProvider>
         <HapticFeedback />
         <ThemeSync />
+        <FeedDensitySync />
+        <NewDeviceCheck />
         <PostAuthRedirect />
         <MaintenanceGuard>
           <Outlet />

@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { getSiteUrl } from "@/lib/site-url";
 import { LANGUAGES } from "@/lib/languages";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -88,8 +88,6 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
   const [filter, setFilter] = useState<FilterKey>(readStoredFilter);
   const [tag, setTag] = useState<string | null>(null);
   const [tagsExpanded, setTagsExpanded] = useState(false);
-  const languageSwipeStart = useRef<{ x: number; y: number } | null>(null);
-  const languageSwipeHandled = useRef(false);
   const [langScope, setLangScope] = useState<string>(() => {
     if (typeof window === "undefined") return "mine";
     const stored = localStorage.getItem("feed:langScope");
@@ -98,7 +96,6 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
       : "mine";
   });
   const [languageExpanded, setLanguageExpanded] = useState(false);
-
   useEffect(() => {
     if (typeof window !== "undefined") localStorage.setItem("feed:langScope", langScope);
   }, [langScope]);
@@ -231,92 +228,52 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
                   {quoteCount} {quoteCount === 1 ? "quote" : "quotes"}
                 </span>
               )}
-              <div
+              <button
+                type="button"
+                onClick={() => setLanguageExpanded((expanded) => !expanded)}
+                aria-expanded={languageExpanded}
+                aria-controls="feed-language-list"
+                aria-label={`Feed language: ${languageLabel}. ${languageExpanded ? "Hide languages" : "Change language"}`}
                 className={cn(
-                  "flex min-w-0 items-center gap-1.5 overflow-hidden",
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors",
                   filter === "watching" && "hidden",
+                  languageExpanded
+                    ? "border-accent bg-accent text-accent-foreground"
+                    : "border-border bg-card text-muted-foreground hover:text-foreground",
                 )}
               >
-                <button
-                  type="button"
-                  onPointerDown={(event) => {
-                    event.currentTarget.setPointerCapture(event.pointerId);
-                    languageSwipeStart.current = { x: event.clientX, y: event.clientY };
-                    languageSwipeHandled.current = false;
-                  }}
-                  onPointerUp={(event) => {
-                    const start = languageSwipeStart.current;
-                    languageSwipeStart.current = null;
-                    if (
-                      start &&
-                      event.clientX - start.x > 36 &&
-                      Math.abs(event.clientY - start.y) < 28
-                    ) {
-                      languageSwipeHandled.current = true;
-                      setLanguageExpanded(true);
-                    }
-                  }}
-                  onPointerCancel={() => {
-                    languageSwipeStart.current = null;
-                  }}
-                  onClick={() => {
-                    if (languageSwipeHandled.current) {
-                      languageSwipeHandled.current = false;
-                      return;
-                    }
-                    setLanguageExpanded((expanded) => !expanded);
-                  }}
-                  aria-expanded={languageExpanded}
-                  aria-label={`Feed language: ${languageLabel}. ${languageExpanded ? "Collapse" : "Change language"}`}
-                  className={cn(
-                    "inline-flex shrink-0 touch-pan-y items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors",
-                    languageExpanded
-                      ? "border-accent bg-accent text-accent-foreground"
-                      : "border-border bg-card text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {languageLabel}
-                  <ChevronRight className="h-3 w-3" />
-                </button>
-                <div
-                  aria-hidden={!languageExpanded}
-                  className={cn(
-                    "no-scrollbar flex shrink-0 items-center gap-1.5 overflow-x-auto overflow-y-hidden transition-[max-width,opacity,transform] duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
-                    languageExpanded
-                      ? "max-w-[calc(100vw-15rem)] translate-x-0 opacity-100 md:max-w-[34rem]"
-                      : "pointer-events-none max-w-0 -translate-x-3 opacity-0",
-                  )}
-                >
-                  {language !== "all" && (
-                    <button
-                      type="button"
-                      tabIndex={languageExpanded ? 0 : -1}
-                      onClick={() => {
-                        setLangScope("all");
-                        setLanguageExpanded(false);
-                      }}
-                      className="shrink-0 rounded-full border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                      global
-                    </button>
-                  )}
-                  {LANGUAGES.filter((item) => item.code !== language).map((item) => (
-                    <button
-                      key={item.code}
-                      type="button"
-                      tabIndex={languageExpanded ? 0 : -1}
-                      onClick={() => {
-                        setLangScope(item.code);
-                        setLanguageExpanded(false);
-                      }}
-                      className="shrink-0 rounded-full border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+                {languageLabel}
+                <ChevronDown
+                  className={cn("h-3 w-3 transition-transform", languageExpanded && "rotate-180")}
+                />
+              </button>
             </div>
+            {languageExpanded && filter !== "watching" && (
+              <div
+                id="feed-language-list"
+                className="mt-2 flex flex-wrap gap-1.5 rounded-2xl border border-border bg-card p-3"
+              >
+                {[{ code: "all", label: "global" }, ...LANGUAGES].map((item) => (
+                  <button
+                    key={item.code}
+                    type="button"
+                    onClick={() => {
+                      setLangScope(item.code);
+                      setLanguageExpanded(false);
+                    }}
+                    aria-pressed={item.code === language}
+                    className={cn(
+                      "rounded-full border px-3 py-1.5 text-xs transition-colors",
+                      item.code === language
+                        ? "border-accent bg-accent/15 text-accent"
+                        : "border-border bg-background text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </section>
 
           {/* Filter pills */}
@@ -428,7 +385,7 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
             </div>
           )}
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="feed-grid grid gap-4 md:grid-cols-2">
             {featured && (
               <div className="md:col-span-2">
                 <ThingCard thing={featured} featured showInterestControls />

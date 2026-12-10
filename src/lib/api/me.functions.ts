@@ -14,12 +14,13 @@ import { USERNAME_REGEX } from "@/lib/username";
 import { UserFacingError, userErrorMessage } from "@/lib/user-errors";
 
 const PROFILE_COLS =
-  "id, username, emoji, avatar_url, bio, language, is_anon_default, rare_thing_count, onboarded_at, last_post_at, last_comment_at, custom_tags, warnings_count, banned_at, muted_until, plan, premium_until, referral_code, same_credits, tour_completed_at, messages_open, username_changed_at, inbox_seen_at, allow_mentions, gender, age_range, demographics_completed_at, theme, feed_tags, notification_prefs, notification_retention_hours, is_test_user, test_user_until, test_user_label, same_credits_unlimited, deletion_scheduled_for, deletion_cancelled_until";
+  "id, username, emoji, avatar_url, bio, language, is_anon_default, rare_thing_count, onboarded_at, last_post_at, last_comment_at, custom_tags, warnings_count, banned_at, muted_until, plan, premium_until, referral_code, same_credits, tour_completed_at, messages_open, username_changed_at, inbox_seen_at, allow_mentions, gender, age_range, demographics_completed_at, theme, feed_tags, feed_density, notification_prefs, notification_retention_hours, is_test_user, test_user_until, test_user_label, same_credits_unlimited, deletion_scheduled_for, deletion_cancelled_until";
 const PROFILE_COLS_NO_DELETION = PROFILE_COLS.replace(
   ", deletion_scheduled_for, deletion_cancelled_until",
   "",
 );
 const PROFILE_COLS_LEGACY = PROFILE_COLS_NO_DELETION.replace(", avatar_url", "");
+const PROFILE_COLS_NO_FEED_DENSITY = PROFILE_COLS.replace(", feed_density", "");
 
 type HiddenContentItem = {
   report_id: string;
@@ -67,43 +68,43 @@ export const getMyProfile = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuthAllowPausedProfile])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const firstRead = (await supabaseAdmin
-      .from("profiles")
-      .select(PROFILE_COLS)
-      .eq("id", context.userId)
-      .maybeSingle()) as unknown as {
-      data: Record<string, unknown> | null;
-      error: { message: string } | null;
-    };
-    let data = firstRead.data;
-    const error = firstRead.error;
-    if (error) {
-      // Keep existing accounts usable while a production migration is being applied.
-      let fallback = (await supabaseAdmin
+    const readProfile = async (columns: string) =>
+      (await supabaseAdmin
         .from("profiles")
-        .select(PROFILE_COLS_NO_DELETION)
+        .select(columns)
         .eq("id", context.userId)
         .maybeSingle()) as unknown as {
         data: Record<string, unknown> | null;
         error: { message: string } | null;
       };
-      if (fallback.error) {
-        // Older deployments may also predate avatar_url. Keep this list independently correct.
-        fallback = (await supabaseAdmin
-          .from("profiles")
-          .select(PROFILE_COLS_LEGACY)
-          .eq("id", context.userId)
-          .maybeSingle()) as unknown as {
-          data: Record<string, unknown> | null;
-          error: { message: string } | null;
-        };
-      }
-      if (fallback.error) {
-        console.error("getMyProfile", { current: error, fallback: fallback.error });
-        return { profile: null };
-      }
-      data = fallback.data;
+    // Retry with each legacy-column combination so missing feed_density never prevents
+    // profile reads, while deletion/avatar compatibility remains intact.
+    const selections = [
+      PROFILE_COLS,
+      PROFILE_COLS_NO_DELETION,
+      PROFILE_COLS_LEGACY,
+      PROFILE_COLS_NO_FEED_DENSITY,
+      PROFILE_COLS_NO_FEED_DENSITY.replace(
+        ", deletion_scheduled_for, deletion_cancelled_until",
+        "",
+      ),
+      PROFILE_COLS_NO_FEED_DENSITY.replace(", avatar_url", ""),
+      PROFILE_COLS_NO_FEED_DENSITY.replace(", avatar_url", "").replace(
+        ", deletion_scheduled_for, deletion_cancelled_until",
+        "",
+      ),
+    ];
+    let result = await readProfile(selections[0]);
+    const firstError = result.error;
+    for (const columns of selections.slice(1)) {
+      if (!result.error) break;
+      result = await readProfile(columns);
     }
+    if (result.error) {
+      console.error("getMyProfile", { current: firstError, fallback: result.error });
+      return { profile: null };
+    }
+    const data = result.data;
     if (!data) return { profile: null };
     // Paused profiles come back when the owner signs in again.
     let pausedAt: string | null = null;
@@ -289,7 +290,7 @@ export const getMyThings = createServerFn({ method: "GET" })
     const { data, error } = await supabaseAdmin
       .from("things")
       .select(
-        "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, share_palette, share_font, created_at, user_id",
+        "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, share_palette, share_font, created_at, user_id, visibility",
       )
       .eq("user_id", context.userId)
       .is("deleted_at", null)
@@ -666,7 +667,7 @@ export const getPublicProfile = createServerFn({ method: "GET" })
         supabaseAdmin
           .from("things")
           .select(
-            "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, boosted_until, share_palette, share_font, created_at, user_id",
+            "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, boosted_until, share_palette, share_font, created_at, user_id, visibility",
           )
           .eq("user_id", prof.id)
           .eq("is_anonymous", false)
@@ -684,6 +685,34 @@ export const getPublicProfile = createServerFn({ method: "GET" })
           .select("followed_id", { count: "exact", head: true })
           .eq("follower_id", prof.id),
       ]);
+
+    // The pinned Thing leads the profile. Read separately so a database without the pin column
+    // (migration not applied yet) still serves profiles.
+    let pinnedId: string | null = null;
+    {
+      const { data: pinRow, error: pinError } = await (supabaseAdmin as any)
+        .from("profiles")
+        .select("pinned_thing_id")
+        .eq("id", prof.id)
+        .maybeSingle();
+      if (!pinError) pinnedId = (pinRow?.pinned_thing_id as string | null) ?? null;
+    }
+    let pinnedThing: unknown = null;
+    if (pinnedId) {
+      const { data: pinned } = await supabaseAdmin
+        .from("things")
+        .select(
+          "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, boosted_until, share_palette, share_font, created_at, user_id, visibility",
+        )
+        .eq("id", pinnedId)
+        .eq("user_id", prof.id)
+        .eq("is_anonymous", false)
+        .eq("hidden", false)
+        .eq("safety_flag", false)
+        .is("deleted_at", null)
+        .maybeSingle();
+      pinnedThing = pinned ?? null;
+    }
 
     let watching = false;
     let blocked = false;
@@ -715,6 +744,7 @@ export const getPublicProfile = createServerFn({ method: "GET" })
     const effective = effectivePlan(prof);
     type PublicThingRow = Record<string, unknown> & {
       id: string;
+      visibility?: string | null;
       user_id?: string | null;
       hide_likes?: boolean | null;
       hide_votes?: boolean | null;
@@ -724,22 +754,34 @@ export const getPublicProfile = createServerFn({ method: "GET" })
       total_votes?: number | null;
       similarity_score?: number | null;
     };
-    const publicThings = (things ?? []) as unknown as Array<
+    const listedThings = (things ?? []) as unknown as Array<
       PublicThingRow & { user_id?: string | null }
     >;
+    const publicThings = pinnedThing
+      ? [
+          pinnedThing as PublicThingRow & { user_id?: string | null },
+          ...listedThings.filter((thing) => thing.id !== (pinnedThing as { id: string }).id),
+        ]
+      : listedThings;
     const visibility = await getVisibilityContext(
       viewerId,
       publicThings.map((thing) => ({
         type: "thing" as const,
         id: thing.id,
         authorId: thing.user_id,
+        audience: thing.visibility,
       })),
     );
     const withAuthor = blocked
       ? []
       : publicThings
           .filter((thing) =>
-            isVisibleTarget(visibility, { type: "thing", id: thing.id, authorId: thing.user_id }),
+            isVisibleTarget(visibility, {
+              type: "thing",
+              id: thing.id,
+              authorId: thing.user_id,
+              audience: thing.visibility,
+            }),
           )
           .map((t) =>
             maskHiddenThingCounts({
@@ -753,6 +795,7 @@ export const getPublicProfile = createServerFn({ method: "GET" })
                 test_user_label: prof.test_user_label,
               },
               is_mine: Boolean(viewerId && viewerId === prof.id),
+              is_pinned: Boolean(pinnedThing && t.id === (pinnedThing as { id: string }).id),
             }),
           );
     return {

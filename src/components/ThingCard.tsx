@@ -1,4 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  VisibilityPicker,
+  visibilityOption,
+  type ThingVisibility,
+} from "@/components/VisibilityPicker";
 import { menuPlacementStyle, useMenuPlacement } from "@/hooks/use-menu-placement";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -15,21 +20,27 @@ import {
   MessageSquareOff,
   MoreHorizontal,
   Pencil,
+  Pin,
+  PinOff,
   Rocket,
   Share2,
   Sparkles,
   ThumbsDown,
   ThumbsUp,
   Trash2,
+  Archive,
 } from "lucide-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
   boostThing,
   deleteThing,
+  getMyPinnedThing,
   restoreThing,
+  ARCHIVE_RETENTION_DAYS,
   likeThing,
   reportTarget,
+  setPinnedThing,
   unlikeThing,
   updateThing,
   voteOnThing,
@@ -60,10 +71,13 @@ export type ThingCardData = {
   language?: string;
   tags?: string[];
   is_anonymous?: boolean;
+  /** Set by the server on a public profile when this is the person's pinned Thing. */
+  is_pinned?: boolean;
   is_open_to_chat?: boolean;
   comments_closed?: boolean;
   hide_likes?: boolean;
   hide_votes?: boolean;
+  visibility?: string | null;
   same_count: number | null;
   nah_count: number | null;
   total_votes: number | null;
@@ -111,6 +125,8 @@ export function ThingCard({
   const like = useServerFn(likeThing);
   const unlike = useServerFn(unlikeThing);
   const update = useServerFn(updateThing);
+  const pinFn = useServerFn(setPinnedThing);
+  const pinnedFn = useServerFn(getMyPinnedThing);
   const remove = useServerFn(deleteThing);
   const restore = useServerFn(restoreThing);
   const boost = useServerFn(boostThing);
@@ -156,6 +172,14 @@ export function ThingCard({
   }, [thing]);
 
   const isOwn = Boolean(local.is_mine || (user && local.user_id && local.user_id === user.id));
+  // Which of my Things is pinned to my profile. One shared request for all of my cards.
+  const { data: pinData } = useQuery({
+    queryKey: ["my-pinned-thing"],
+    queryFn: () => pinnedFn(),
+    enabled: isOwn && Boolean(user),
+    staleTime: 60_000,
+  });
+  const isPinned = isOwn && pinData ? pinData.pinnedThingId === local.id : Boolean(local.is_pinned);
 
   // Load user's existing vote (skip if it's our own thing — owners can't vote)
   useEffect(() => {
@@ -307,6 +331,7 @@ export function ThingCard({
     comments_closed?: boolean;
     hide_likes?: boolean;
     hide_votes?: boolean;
+    visibility?: ThingVisibility;
   }) => {
     if (!user || !isOwn) return;
     setOwnerActionBusy(true);
@@ -321,14 +346,34 @@ export function ThingCard({
     onUpdate?.(patch);
   };
 
+  const togglePin = async () => {
+    if (!user || !isOwn || local.is_anonymous) return;
+    setOwnerActionBusy(true);
+    try {
+      const next = isPinned ? null : local.id;
+      await pinFn({ data: { thing_id: next } });
+      qc.setQueryData(["my-pinned-thing"], { pinnedThingId: next });
+      setLocal((current) => ({ ...current, is_pinned: next !== null }));
+      void qc.invalidateQueries({ queryKey: ["public-profile"] });
+      void qc.invalidateQueries({ queryKey: ["my-pinned-thing"] });
+      toast.success(next ? "Pinned to your profile." : "Unpinned from your profile.");
+      setMenuOpen(false);
+      setEditOpen(false);
+    } catch (error) {
+      toast.error(serverErrorMessage(error, "Couldn't update your pin. Please try again."));
+    } finally {
+      setOwnerActionBusy(false);
+    }
+  };
+
   const removeOwnThing = () => {
     setMenuOpen(false);
     setConfirmDeleteOpen(true);
   };
 
-  const confirmRemoveOwnThing = async () => {
+  const confirmRemoveOwnThing = async (mode: "archive" | "permanent") => {
     setOwnerActionBusy(true);
-    const res = await remove({ data: { id: local.id } });
+    const res = await remove({ data: { id: local.id, mode } });
     setOwnerActionBusy(false);
     setConfirmDeleteOpen(false);
     if (res.error) {
@@ -339,7 +384,13 @@ export function ThingCard({
     setLocal((current) => ({ ...current, deleted_at: deletedAt }));
     onUpdate?.({ deleted_at: deletedAt });
     setMenuOpen(false);
-    const undoDelete = async () => {
+    void qc.invalidateQueries({ queryKey: ["archived-things"] });
+    if (mode === "permanent") {
+      toast.success("Thing deleted permanently.");
+      await qc.invalidateQueries({ queryKey: ["feed"] });
+      return;
+    }
+    const undoArchive = async () => {
       const restored = await restore({ data: { id: local.id } });
       if (restored.error) {
         toast.error(restored.error);
@@ -348,11 +399,12 @@ export function ThingCard({
       setLocal((current) => ({ ...current, deleted_at: null }));
       onUpdate?.({ deleted_at: null });
       toast.success("Thing restored.");
+      void qc.invalidateQueries({ queryKey: ["archived-things"] });
       await qc.invalidateQueries({ queryKey: ["feed"] });
     };
-    toast.success("Thing removed from view.", {
+    toast.success("Archived. Restore it anytime from Settings › My activity.", {
       duration: 9000,
-      action: { label: "Undo", onClick: () => void undoDelete() },
+      action: { label: "Undo", onClick: () => void undoArchive() },
     });
     await qc.invalidateQueries({ queryKey: ["feed"] });
   };
@@ -450,6 +502,7 @@ export function ThingCard({
     <article
       className={cn(
         "thing-card relative flex flex-col gap-4 rounded-2xl border border-border bg-card p-5",
+        featured && "thing-card--featured",
         featured && "border-accent/40 bg-gradient-to-b from-card to-card/60",
         isPremiumThing &&
           "border-[color:var(--rare)]/80 shadow-[0_0_24px_color-mix(in_srgb,var(--rare)_16%,transparent)]",
@@ -513,6 +566,11 @@ export function ThingCard({
           {isBoostActive && (
             <span className="flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] uppercase tracking-widest text-accent">
               <Sparkles className="h-3 w-3" /> Featured
+            </span>
+          )}
+          {isPinned && !local.is_anonymous && (
+            <span className="flex items-center gap-1 rounded-full border border-accent/40 px-2 py-0.5 text-[11px] uppercase tracking-widest text-accent">
+              <Pin className="h-3 w-3" /> Pinned
             </span>
           )}
           {mineTag && (
@@ -645,6 +703,30 @@ export function ThingCard({
                 </button>
                 <button
                   type="button"
+                  disabled={ownerActionBusy || Boolean(local.is_anonymous)}
+                  onClick={() => void togglePin()}
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-foreground hover:bg-secondary disabled:opacity-50"
+                >
+                  {isPinned ? (
+                    <>
+                      <PinOff className="h-4 w-4" /> Unpin from profile
+                    </>
+                  ) : (
+                    <>
+                      <Pin className="h-4 w-4" />
+                      <span className="min-w-0">
+                        Pin to profile
+                        {local.is_anonymous && (
+                          <span className="block text-[11px] text-muted-foreground">
+                            Make it public first
+                          </span>
+                        )}
+                      </span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
                   disabled={ownerActionBusy}
                   onClick={() => void ownerUpdate({ is_anonymous: !local.is_anonymous })}
                   className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-foreground hover:bg-secondary disabled:opacity-50"
@@ -707,6 +789,19 @@ export function ThingCard({
                     </>
                   )}
                 </button>
+                <div className="mt-1 border-t border-border px-3 pb-2 pt-2">
+                  <p className="pb-2 text-[11px] uppercase tracking-widest text-muted-foreground">
+                    Who can see this
+                  </p>
+                  <VisibilityPicker
+                    value={visibilityOption(local.visibility).value}
+                    disabled={ownerActionBusy}
+                    onChange={(next) => {
+                      if (next !== visibilityOption(local.visibility).value)
+                        void ownerUpdate({ visibility: next });
+                    }}
+                  />
+                </div>
                 <div className="mt-1 border-t border-border pt-1">
                   <p className="px-3 py-1.5 text-[11px] uppercase tracking-widest text-muted-foreground">
                     Boost MyThing. ·{" "}
@@ -745,7 +840,7 @@ export function ThingCard({
       </header>
 
       <Link to="/thing/$id" params={{ id: local.id }} className="block">
-        <h3 className={cn("font-serif italic leading-snug text-foreground", titleSize)}>
+        <h3 className={cn("thing-title font-serif italic leading-snug text-foreground", titleSize)}>
           {renderWithMentions(local.simplified_text, validMentions)}
         </h3>
       </Link>
@@ -923,28 +1018,37 @@ export function ThingCard({
               className="w-full max-w-md rounded-3xl border border-border bg-card p-6 text-foreground shadow-2xl"
             >
               <h2 id="delete-thing-title" className="font-serif text-2xl font-normal">
-                Delete this Thing?
+                Remove this Thing?
               </h2>
               <p id="delete-thing-desc" className="mt-3 text-sm leading-5 text-muted-foreground">
-                It will be removed from view. You can undo this right after.
+                Archive it to hide it from everyone — you can restore it from Settings › My activity
+                for {ARCHIVE_RETENTION_DAYS} days. Or delete it permanently.
               </p>
-              <div className="mt-5 flex justify-end gap-2">
+              <div className="mt-5 flex flex-col gap-2">
                 <button
                   type="button"
                   autoFocus
                   disabled={ownerActionBusy}
-                  onClick={() => setConfirmDeleteOpen(false)}
-                  className="rounded-full border border-border px-4 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-secondary disabled:opacity-50"
+                  onClick={() => void confirmRemoveOwnThing("archive")}
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-4 py-2.5 text-sm text-background transition-opacity hover:opacity-90 disabled:opacity-50"
                 >
-                  Cancel
+                  <Archive className="h-4 w-4" /> Archive
                 </button>
                 <button
                   type="button"
                   disabled={ownerActionBusy}
-                  onClick={() => void confirmRemoveOwnThing()}
-                  className="inline-flex items-center gap-2 rounded-full bg-destructive px-4 py-2.5 text-sm text-destructive-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+                  onClick={() => void confirmRemoveOwnThing("permanent")}
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-destructive/40 px-4 py-2.5 text-sm text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
                 >
-                  <Trash2 className="h-4 w-4" /> {ownerActionBusy ? "Deleting…" : "Delete"}
+                  <Trash2 className="h-4 w-4" /> Delete permanently
+                </button>
+                <button
+                  type="button"
+                  disabled={ownerActionBusy}
+                  onClick={() => setConfirmDeleteOpen(false)}
+                  className="rounded-full px-4 py-2 text-sm text-muted-foreground transition-colors hover:bg-secondary disabled:opacity-50"
+                >
+                  {ownerActionBusy ? "Working…" : "Cancel"}
                 </button>
               </div>
             </div>

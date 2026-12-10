@@ -21,6 +21,8 @@ import { ProfileGlyph } from "@/components/ProfileGlyph";
 import { MyQuoteShareModal } from "@/components/MyQuoteShareModal";
 import { authSearchFor } from "@/lib/auth-redirect";
 import { useAuth } from "@/hooks/use-auth";
+import { commentAnchor } from "@/lib/notification-links";
+import { useFocusComment } from "@/hooks/use-focus-comment";
 import { menuPlacementStyle, useMenuPlacement } from "@/hooks/use-menu-placement";
 import {
   addQuoteComment,
@@ -128,6 +130,9 @@ function QuoteDetailPage() {
   const d = data as
     | { quote: Quote | null; comments: CommentRow[]; previous: Quote | null; next: Quote | null }
     | undefined;
+  useFocusComment(!isLoading && Boolean(d?.quote), (d?.comments ?? []).length, () =>
+    toast.message("That comment is no longer available."),
+  );
   const validMentions = useValidMentions((d?.comments ?? []).map((comment) => comment.text));
   const quote = d?.quote;
   const isOwner = Boolean(quote?.is_mine || (user?.id && quote?.user_id === user.id));
@@ -315,7 +320,11 @@ function QuoteDetailPage() {
   const renderComment = (comment: CommentRow, depth = 0): ReactNode => {
     const commentAuthor = comment.is_anonymous || !comment.profile ? null : comment.profile;
     return (
-      <li key={comment.id} className={depth > 0 ? "ml-6 mt-3" : ""}>
+      <li
+        key={comment.id}
+        id={commentAnchor(comment.id)}
+        className={`scroll-mt-28 ${depth > 0 ? "ml-6 mt-3" : ""}`}
+      >
         <div
           className={`rounded-2xl border bg-card p-4 ${comment.pinned_at ? "border-accent/50" : "border-border"}`}
         >
