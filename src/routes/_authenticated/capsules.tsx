@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
 import {
+  capsuleTierForDate,
   createTimeCapsule,
   deleteTimeCapsule,
   listTimeCapsules,
@@ -68,7 +69,8 @@ function CapsulesPage() {
   const create = useServerFn(createTimeCapsule);
   const remove = useServerFn(deleteTimeCapsule);
   const [text, setText] = useState("");
-  const [months, setMonths] = useState<TimeCapsuleDuration>(12);
+  const [months, setMonths] = useState<TimeCapsuleDuration | "custom">(12);
+  const [customDate, setCustomDate] = useState("");
   const [busy, setBusy] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -80,14 +82,32 @@ function CapsulesPage() {
   });
   const capsules = (data?.capsules ?? []) as Capsule[];
   const today = useMemo(() => new Date(), []);
-  const openAt = toLocalDateInput(addMonths(today, months));
+  const isCustom = months === "custom";
+  const openAt = isCustom ? customDate : toLocalDateInput(addMonths(today, months));
+  const customTier = isCustom ? capsuleTierForDate(customDate) : null;
+  const minDate = toLocalDateInput(
+    new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1),
+  );
+  const maxDate = toLocalDateInput(addMonths(today, 60));
   const firstCapsule = capsules.length === 0;
   const premium = Boolean(data?.premium);
-  const selectedCost = firstCapsule || premium ? 0 : TIME_CAPSULE_COSTS[months];
+  const tierFor = (value: TimeCapsuleDuration | "custom") =>
+    value === "custom" ? customTier : value;
+  const costFor = (value: TimeCapsuleDuration | "custom") => {
+    if (firstCapsule || premium) return 0;
+    const tier = tierFor(value);
+    return tier ? TIME_CAPSULE_COSTS[tier] : null;
+  };
+  const selectedCost = costFor(months) ?? 0;
+  const dateInvalid = isCustom && !customTier;
 
   const add = async () => {
     if (text.trim().length < 3) {
       toast.error("Write a little more first.");
+      return;
+    }
+    if (dateInvalid) {
+      toast.error("Pick a date between tomorrow and 5 years from now.");
       return;
     }
     setBusy(true);
@@ -153,31 +173,61 @@ function CapsulesPage() {
             className="min-h-[150px] resize-none rounded-2xl bg-background text-base"
           />
 
-          <div className="mt-4 flex flex-wrap gap-2">
-            {DURATIONS.map((duration) => {
-              const selected = duration.months === months;
-              const cost = firstCapsule || premium ? 0 : TIME_CAPSULE_COSTS[duration.months];
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            {[
+              ...DURATIONS.map((d) => ({ key: d.months, label: d.label })),
+              { key: "custom" as const, label: "Custom time" },
+            ].map((option) => {
+              const selected = option.key === months;
+              const cost = costFor(option.key);
               return (
                 <button
-                  key={duration.months}
+                  key={option.key}
                   type="button"
-                  onClick={() => setMonths(duration.months)}
-                  className={`rounded-full border px-3.5 py-2 text-xs transition-colors ${
+                  onClick={() => {
+                    setMonths(option.key);
+                    if (option.key === "custom" && !customDate) {
+                      setCustomDate(toLocalDateInput(addMonths(today, 2)));
+                    }
+                  }}
+                  className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 py-2.5 text-center text-xs transition-colors ${
                     selected
                       ? "border-accent bg-accent text-accent-foreground"
                       : "border-border bg-background text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  {duration.label} · {cost === 0 ? "free" : `${cost} credits`}
+                  <span>{option.label}</span>
+                  <span className={selected ? "opacity-80" : "opacity-70"}>
+                    {cost === null ? "pick a date" : cost === 0 ? "free" : `${cost} credits`}
+                  </span>
                 </button>
               );
             })}
           </div>
 
+          {isCustom && (
+            <div className="mt-3">
+              <input
+                type="date"
+                value={customDate}
+                min={minDate}
+                max={maxDate}
+                onChange={(event) => setCustomDate(event.target.value)}
+                aria-label="Custom open date"
+                className="w-full rounded-2xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-accent"
+              />
+              {dateInvalid && customDate && (
+                <p className="mt-1.5 text-[11px] text-destructive">
+                  Pick a date between tomorrow and 5 years from now.
+                </p>
+              )}
+            </div>
+          )}
+
           <div className="mt-5 flex items-center gap-2 text-xs text-muted-foreground">
             <Hourglass className="h-4 w-4 shrink-0" />
             <span>
-              Opens {formatOpenDate(openAt)} · {text.length}/600
+              {openAt ? `Opens ${formatOpenDate(openAt)}` : "Pick a date"} · {text.length}/600
             </span>
           </div>
           <p className="mt-2 text-[11px] uppercase tracking-widest text-muted-foreground">
@@ -193,6 +243,7 @@ function CapsulesPage() {
             disabled={
               busy ||
               text.trim().length < 3 ||
+              dateInvalid ||
               (!premium && !firstCapsule && (data?.credits ?? 0) < selectedCost)
             }
             className="mt-4 w-full rounded-full bg-accent text-accent-foreground hover:bg-accent/90"
@@ -204,9 +255,6 @@ function CapsulesPage() {
                 ? `Save · ${selectedCost} credits`
                 : "Save as Time Capsule"}
           </Button>
-          <p className="mt-3 text-[11px] uppercase tracking-widest text-muted-foreground">
-            Private · only you ever read it
-          </p>
         </section>
 
         <h2 className="mt-7 font-serif text-2xl italic text-foreground">Still sealed.</h2>

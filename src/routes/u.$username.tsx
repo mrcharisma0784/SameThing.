@@ -248,20 +248,21 @@ function PublicProfilePage() {
               )}
             </div>
 
-            <div className="mt-5 grid grid-cols-3 gap-2 border-t border-border pt-4">
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <ProfileStat value={things.length} label="Public Things" />
+              <ProfileStat value={profile.rare_thing_count} label="Rare Things" accent />
               <ProfileStat
                 value={profile.follower_count}
-                label="watchers"
+                label="Watchers"
                 to="followers"
                 username={profile.username}
               />
               <ProfileStat
                 value={profile.following_count}
-                label="watching"
+                label="Watching"
                 to="following"
                 username={profile.username}
               />
-              <ProfileStat value={profile.rare_thing_count} label="rare things" />
             </div>
 
             {!isSelf && !profile.blocked && (
@@ -419,15 +420,24 @@ function ProfileStat({
   label,
   to,
   username,
+  accent,
 }: {
   value: number;
   label: string;
   to?: "followers" | "following";
   username?: string;
+  accent?: boolean;
 }) {
   const content = (
     <>
-      <p className="font-serif text-2xl text-foreground">{value}</p>
+      <p
+        className={cn(
+          "font-serif text-2xl",
+          accent ? "text-[color:var(--rare)]" : "text-foreground",
+        )}
+      >
+        {value}
+      </p>
       <p className="text-[11px] uppercase tracking-widest text-muted-foreground">{label}</p>
     </>
   );

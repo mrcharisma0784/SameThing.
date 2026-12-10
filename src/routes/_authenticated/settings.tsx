@@ -16,7 +16,6 @@ import {
   HelpCircle,
   LogOut,
   CreditCard,
-  Medal,
   SlidersHorizontal,
   Users,
   Share2,
@@ -268,17 +267,6 @@ function SettingsPage() {
                   />
                 ) : null
               }
-            />
-            <Row
-              icon={<Medal className="h-4 w-4" />}
-              label="Leaderboard"
-              hint={
-                isMaintenancePaused("/leaderboard")
-                  ? "Temporarily unavailable"
-                  : "Weekly leagues for Things, Quotes & People"
-              }
-              disabled={true}
-              onClick={() => {}}
             />
             <Row
               icon={<Users className="h-4 w-4" />}

@@ -30,6 +30,7 @@ export type ShareCardInput = {
 
 const UI_FONT = `"DM Sans", Arial, sans-serif`;
 const MARGIN_X = 96;
+const CLOSE_QUOTE = "\u201D";
 
 export function shareCardSize(format: ShareFormat) {
   const found = SHARE_FORMATS.find((option) => option.key === format) ?? SHARE_FORMATS[0];
@@ -127,7 +128,8 @@ export function drawShareCard(canvas: HTMLCanvasElement, input: ShareCardInput) 
   const available = areaHeight - markHeight;
   while (size >= minSize) {
     ctx.font = mainFont(input.fontKey, size);
-    lines = wrapShareCardText(ctx, input.text.trim(), contentWidth);
+    // The closing mark is glued to the last word so it wraps together with it.
+    lines = wrapShareCardText(ctx, `${input.text.trim()}${CLOSE_QUOTE}`, contentWidth);
     lineGap = size * font.lineHeight;
     textHeight = (lines.length - 1) * lineGap + size;
     if (textHeight <= available) break;
@@ -140,11 +142,14 @@ export function drawShareCard(canvas: HTMLCanvasElement, input: ShareCardInput) 
     const maxLines = Math.max(1, Math.floor((available - size) / lineGap) + 1);
     lines = lines.slice(0, maxLines);
     const lastIndex = lines.length - 1;
-    let lastLine = lines[lastIndex] ?? "";
-    while (lastLine.length > 1 && ctx.measureText(`${lastLine}…`).width > contentWidth) {
+    let lastLine = (lines[lastIndex] ?? "").replace(/\u201D$/, "");
+    while (
+      lastLine.length > 1 &&
+      ctx.measureText(`${lastLine}…${CLOSE_QUOTE}`).width > contentWidth
+    ) {
       lastLine = lastLine.slice(0, -1);
     }
-    lines[lastIndex] = `${lastLine}…`;
+    lines[lastIndex] = `${lastLine}…${CLOSE_QUOTE}`;
     textHeight = (lines.length - 1) * lineGap + size;
   }
   const blockHeight = markHeight + textHeight;
@@ -158,7 +163,21 @@ export function drawShareCard(canvas: HTMLCanvasElement, input: ShareCardInput) 
   ctx.fillStyle = palette.ink;
   ctx.font = mainFont(input.fontKey, size);
   const firstBaseline = blockTop + markHeight + size * 0.82;
-  lines.forEach((line, index) => ctx.fillText(line, MARGIN_X, firstBaseline + index * lineGap));
+  lines.forEach((line, index) => {
+    const y = firstBaseline + index * lineGap;
+    if (index === lines.length - 1 && line.endsWith(CLOSE_QUOTE)) {
+      // Closing quote mark in the accent colour, mirroring the opening one
+      const body = line.slice(0, -CLOSE_QUOTE.length);
+      ctx.fillStyle = palette.ink;
+      ctx.fillText(body, MARGIN_X, y);
+      const bodyWidth = ctx.measureText(body).width;
+      ctx.fillStyle = palette.accent;
+      ctx.fillText(CLOSE_QUOTE, MARGIN_X + bodyWidth, y);
+      ctx.fillStyle = palette.ink;
+    } else {
+      ctx.fillText(line, MARGIN_X, y);
+    }
+  });
 
   // Footer
   ctx.strokeStyle = palette.line;

@@ -8,6 +8,7 @@ import {
   RESEARCH_API_AVAILABLE,
   RESEARCH_API_PAUSE_MESSAGE,
 } from "@/lib/api/research-availability";
+import { userErrorMessage } from "@/lib/user-errors";
 
 async function assertAdmin(
   permission: import("@/lib/admin-rbac.server").AdminPermission = "admin:read",
@@ -290,7 +291,7 @@ export const adminBanUser = createServerFn({ method: "POST" })
         ban_reason: data.ban ? data.reason || null : null,
       })
       .eq("id", data.id);
-    if (error) return { ok: false as const, error: error.message };
+    if (error) return { ok: false as const, error: userErrorMessage(error) };
     const db = supabaseAdmin as any;
     if (data.ban) {
       await sendAdminSystemMessage(
@@ -335,7 +336,7 @@ export const adminSuspendUser = createServerFn({ method: "POST" })
         suspension_reason: until ? data.reason || null : null,
       })
       .eq("id", data.id);
-    if (error) return { ok: false as const, error: error.message };
+    if (error) return { ok: false as const, error: userErrorMessage(error) };
     if (until) {
       await sendAdminSystemMessage(
         db,
@@ -399,7 +400,7 @@ export const adminSetPremiumAccess = createServerFn({ method: "POST" })
         premium_until: data.grant ? premiumUntil : null,
       } as never)
       .eq("id", data.id);
-    if (error) return { ok: false as const, error: error.message };
+    if (error) return { ok: false as const, error: userErrorMessage(error) };
     await supabaseAdmin.from("system_messages" as never).insert({
       recipient_id: data.id,
       kind: "system",
@@ -500,7 +501,7 @@ export const adminHideThing = createServerFn({ method: "POST" })
         ? { hidden: true, paused_hidden: true }
         : { hidden: false, paused_hidden: false };
     const { error } = await db.from("things").update(patch).eq("id", data.id);
-    if (error) return { ok: false as const, error: error.message };
+    if (error) return { ok: false as const, error: userErrorMessage(error) };
     await sendAdminSystemMessage(
       db,
       ownerId,
@@ -528,7 +529,7 @@ export const adminDeleteThing = createServerFn({ method: "POST" })
       .delete()
       .eq("thing_id", data.id);
     const { error } = await db.from("things").delete().eq("id", data.id);
-    if (error) return { ok: false as const, error: error.message };
+    if (error) return { ok: false as const, error: userErrorMessage(error) };
     await sendAdminSystemMessage(
       db,
       ownerId,
@@ -736,7 +737,7 @@ export const adminRetrySuspicious = createServerFn({ method: "POST" })
         reviewed_by: result.ok ? actor.userId : null,
       })
       .eq("id", data.review_id);
-    if (updateError) return { ok: false as const, error: updateError.message };
+    if (updateError) return { ok: false as const, error: userErrorMessage(updateError) };
     return { ok: true as const, status: result.ok ? ("dismissed" as const) : ("pending" as const) };
   });
 
@@ -774,7 +775,7 @@ export const adminResolveReport = createServerFn({ method: "POST" })
           .from("things")
           .update({ hidden: true, paused_hidden: false })
           .eq("id", report.target_id);
-        if (error) return { ok: false as const, error: error.message };
+        if (error) return { ok: false as const, error: userErrorMessage(error) };
       }
       if (data.action === "delete") await db.from("things").delete().eq("id", report.target_id);
     } else if (targetType === "comment") {
@@ -789,7 +790,7 @@ export const adminResolveReport = createServerFn({ method: "POST" })
           .from("comments")
           .update({ hidden: true, paused_hidden: false })
           .eq("id", report.target_id);
-        if (error) return { ok: false as const, error: error.message };
+        if (error) return { ok: false as const, error: userErrorMessage(error) };
       }
       if (data.action === "delete") await db.from("comments").delete().eq("id", report.target_id);
     } else if (targetType === "quote") {
@@ -804,7 +805,7 @@ export const adminResolveReport = createServerFn({ method: "POST" })
           .from("quotes")
           .update({ hidden: true, paused_hidden: false })
           .eq("id", report.target_id);
-        if (error) return { ok: false as const, error: error.message };
+        if (error) return { ok: false as const, error: userErrorMessage(error) };
       }
       if (data.action === "delete") await db.from("quotes").delete().eq("id", report.target_id);
     }
@@ -837,7 +838,7 @@ export const adminResolveReport = createServerFn({ method: "POST" })
         admin_note: data.admin_note || null,
       })
       .eq("id", data.report_id);
-    if (error) return { ok: false as const, error: error.message };
+    if (error) return { ok: false as const, error: userErrorMessage(error) };
     return { ok: true as const };
   });
 
@@ -902,7 +903,7 @@ export const adminClearAccountDataRequests = createServerFn({ method: "POST" }).
       .from("account_data_requests")
       .delete()
       .not("id", "is", null);
-    if (error) return { ok: false as const, error: error.message };
+    if (error) return { ok: false as const, error: userErrorMessage(error) };
     return { ok: true as const };
   },
 );
@@ -932,7 +933,7 @@ export const adminUpdateAccountDataRequest = createServerFn({ method: "POST" })
         admin_note: data.admin_note || null,
       })
       .eq("id", data.request_id);
-    if (error) return { ok: false as const, error: error.message };
+    if (error) return { ok: false as const, error: userErrorMessage(error) };
     return { ok: true as const };
   });
 
@@ -1057,7 +1058,7 @@ export const adminUpdateSupportRequest = createServerFn({ method: "POST" })
         admin_note: data.body || null,
       })
       .eq("id", data.request_id);
-    if (error) return { ok: false as const, error: error.message };
+    if (error) return { ok: false as const, error: userErrorMessage(error) };
     return { ok: true as const };
   });
 
@@ -1156,7 +1157,7 @@ export const adminListFeedbackPrompts = createServerFn({ method: "GET" }).handle
       .select("id, title, body, button_label, active, created_at, updated_at")
       .order("updated_at", { ascending: false })
       .limit(50);
-    if (legacy.error) return { items: [], error: legacy.error.message };
+    if (legacy.error) return { items: [], error: userErrorMessage(legacy.error) };
     prompts = (legacy.data ?? []).map((item: Record<string, unknown>) => ({
       ...item,
       expires_at: null,
@@ -1206,7 +1207,7 @@ export const adminListFeedbackPromptResponses = createServerFn({ method: "GET" }
       .eq("prompt_id", data.prompt_id)
       .order("created_at", { ascending: false })
       .limit(500);
-    if (error) return { items: [], error: error.message };
+    if (error) return { items: [], error: userErrorMessage(error) };
     const userIds = Array.from(
       new Set<string>((responses ?? []).map((item: { user_id: string }) => item.user_id)),
     );
@@ -1239,7 +1240,7 @@ export const adminDeleteFeedbackPrompt = createServerFn({ method: "POST" })
       .from("feedback_prompts")
       .delete()
       .eq("id", data.id);
-    if (error) return { ok: false as const, error: error.message };
+    if (error) return { ok: false as const, error: userErrorMessage(error) };
     return { ok: true as const };
   });
 
@@ -1280,7 +1281,7 @@ export const adminUpsertFeedbackPrompt = createServerFn({ method: "POST" })
         .from("feedback_prompts")
         .update({ active: false })
         .neq("id", data.id ?? "00000000-0000-0000-0000-000000000000");
-      if (deactivateError) return { ok: false as const, error: deactivateError.message };
+      if (deactivateError) return { ok: false as const, error: userErrorMessage(deactivateError) };
     }
     const payload = {
       title: data.title,
@@ -1304,7 +1305,10 @@ export const adminUpsertFeedbackPrompt = createServerFn({ method: "POST" })
           .single();
     if (result.error || !result.data) {
       if (result.error?.code !== "42703") {
-        return { ok: false as const, error: result.error?.message ?? "Prompt not found." };
+        return {
+          ok: false as const,
+          error: result.error ? userErrorMessage(result.error) : "Prompt not found.",
+        };
       }
       const legacyPayload = {
         title: data.title,
@@ -1326,7 +1330,10 @@ export const adminUpsertFeedbackPrompt = createServerFn({ method: "POST" })
             .select("id, title, body, button_label, active, updated_at")
             .single();
       if (legacyResult.error || !legacyResult.data) {
-        return { ok: false as const, error: legacyResult.error?.message ?? "Prompt not found." };
+        return {
+          ok: false as const,
+          error: legacyResult.error ? userErrorMessage(legacyResult.error) : "Prompt not found.",
+        };
       }
       return { ok: true as const, item: { ...legacyResult.data, expires_at: null } };
     }
@@ -1353,7 +1360,7 @@ export const adminListApiAccessRequests = createServerFn({ method: "GET" }).hand
     .in("status", ["pending", "reviewing"])
     .order("created_at", { ascending: false })
     .limit(200);
-  return { items: data ?? [], error: error?.message ?? null };
+  return { items: data ?? [], error: error ? userErrorMessage(error) : null };
 });
 
 export const adminUpdateApiAccessRequest = createServerFn({ method: "POST" })
@@ -1380,7 +1387,7 @@ export const adminUpdateApiAccessRequest = createServerFn({ method: "POST" })
       .select("id, status, admin_note, reviewed_at, updated_at, user_id")
       .maybeSingle();
     if (error || !item)
-      return { ok: false as const, error: error?.message ?? "Request not found." };
+      return { ok: false as const, error: error ? userErrorMessage(error) : "Request not found." };
 
     if (item.status === "approved") {
       const { issueApiKeyForApprovedRequest } = await import("@/lib/api/api-access.functions");
@@ -1414,7 +1421,7 @@ export const adminListApiKeys = createServerFn({ method: "GET" }).handler(async 
     )
     .order("created_at", { ascending: false })
     .limit(200);
-  if (error) return { items: [], error: error.message };
+  if (error) return { items: [], error: userErrorMessage(error) };
   const keys = (data ?? []) as Array<{ id: string }>;
   const usageByKey = new Map<
     string,
@@ -1486,7 +1493,10 @@ export const adminRevokeApiKey = createServerFn({ method: "POST" })
       .select("id, revoked_at")
       .maybeSingle();
     if (error || !item)
-      return { ok: false as const, error: error?.message ?? "Key not found or already revoked." };
+      return {
+        ok: false as const,
+        error: error ? userErrorMessage(error) : "Key not found or already revoked.",
+      };
     const { recordAdminAudit } = await import("@/lib/admin-rbac.server");
     await recordAdminAudit({
       action: "api_key.revoke",
@@ -1512,7 +1522,7 @@ export const adminListAdminMembers = createServerFn({ method: "GET" }).handler(a
     .order("active", { ascending: false })
     .order("username", { ascending: true })
     .limit(200);
-  return { items: data ?? [], error: error?.message ?? null };
+  return { items: data ?? [], error: error ? userErrorMessage(error) : null };
 });
 
 export const adminUpsertAdminMember = createServerFn({ method: "POST" })
@@ -1552,7 +1562,10 @@ export const adminUpsertAdminMember = createServerFn({ method: "POST" })
       .select("user_id, username, permissions, active, created_at, updated_at")
       .single();
     if (error || !member)
-      return { ok: false as const, error: error?.message ?? "Could not save admin member." };
+      return {
+        ok: false as const,
+        error: error ? userErrorMessage(error) : "Could not save admin member.",
+      };
     await recordAdminAudit({
       action: "admin_member.upsert",
       permission: "admin:manage",
@@ -1606,7 +1619,7 @@ export const adminListAuditLogs = createServerFn({ method: "GET" })
     if (data.fromDate) query = query.gte("created_at", `${data.fromDate}T00:00:00.000Z`);
     if (data.toDate) query = query.lte("created_at", `${data.toDate}T23:59:59.999Z`);
     const { data: items, count, error } = await query;
-    return { items: items ?? [], total: count ?? 0, error: error?.message ?? null };
+    return { items: items ?? [], total: count ?? 0, error: error ? userErrorMessage(error) : null };
   });
 
 // ---------- system messages ----------
@@ -1662,7 +1675,7 @@ export const adminSendSystemMessage = createServerFn({ method: "POST" })
       link: data.link || null,
     }));
     const { error } = await supabaseAdmin.from("system_messages" as never).insert(rows as never);
-    if (error) return { ok: false, error: error.message };
+    if (error) return { ok: false, error: userErrorMessage(error) };
     return { ok: true, count: rows.length };
   });
 
@@ -1701,7 +1714,7 @@ export const adminAddBannedWord = createServerFn({ method: "POST" })
     const { error } = await supabaseAdmin
       .from("banned_words" as never)
       .insert({ word: data.word.trim().toLowerCase(), severity: "block" } as never);
-    if (error) return { ok: false, error: error.message };
+    if (error) return { ok: false, error: userErrorMessage(error) };
     return { ok: true };
   });
 

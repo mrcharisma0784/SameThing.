@@ -17,6 +17,7 @@ import {
   markInteraction,
 } from "@/lib/anti-spam.server";
 import { USERNAME_HINT, USERNAME_REGEX, extractUsernames } from "@/lib/username";
+import { userErrorMessage } from "@/lib/user-errors";
 const MAX_RAW = 1000;
 const MAX_TITLE = 80;
 
@@ -356,7 +357,7 @@ export const voteOnThing = createServerFn({ method: "POST" })
       );
     if (error) {
       console.error("vote error", error);
-      return { error: `Vote failed: ${error.message}` as string | null, thing: null };
+      return { error: userErrorMessage(error, "vote") as string | null, thing: null };
     }
 
     const thing = await getVoteSnapshot(data.thing_id, userId);
@@ -467,7 +468,7 @@ export const addComment = createServerFn({ method: "POST" })
 
     if (error) {
       console.error("comment error", error);
-      return { error: `Comment failed: ${error.message}`, comment: null };
+      return { error: userErrorMessage(error, "comment"), comment: null };
     }
 
     try {

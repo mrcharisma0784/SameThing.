@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/rules-of-hooks -- TanStack Start's server session helper is intentionally called from a server utility. */
 // Admin panel session — account-membership gate, separate from user auth.
 import { useSession } from "@tanstack/react-start/server";
+import { UserFacingError } from "@/lib/user-errors";
 
 export type AdminSession = {
   unlocked?: boolean;
@@ -22,6 +23,6 @@ export async function getAdminSession() {
 
 export async function requireAdminUnlocked() {
   const s = await getAdminSession();
-  if (!s.data.unlocked) throw new Error("Admin locked");
+  if (!s.data.unlocked) throw new UserFacingError("Admin locked");
   return s;
 }

@@ -13,6 +13,7 @@ import {
   type ApiCreditPackKey,
   type ApiScope,
 } from "@/lib/api/api-catalog";
+import { UserFacingError, userErrorMessage } from "@/lib/user-errors";
 
 const ApiAccessRequestInput = z.object({
   applicant_name: z.string().trim().min(2).max(120),
@@ -140,7 +141,10 @@ export async function issueApiKeyForApprovedRequest(requestId: string) {
     .select("id")
     .single();
   if (error || !key)
-    return { ok: false as const, error: error?.message ?? "Could not issue access." };
+    return {
+      ok: false as const,
+      error: error ? userErrorMessage(error) : "Could not issue access.",
+    };
 
   const { error: welcomeError } = await db.rpc("grant_api_welcome_credits", {
     _user_id: request.user_id,
@@ -223,7 +227,7 @@ export const submitApiAccessRequest = createServerFn({ method: "POST" })
 export const getMyApiDashboard = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    if (!RESEARCH_API_AVAILABLE) throw new Error(RESEARCH_API_PAUSE_MESSAGE);
+    if (!RESEARCH_API_AVAILABLE) throw new UserFacingError(RESEARCH_API_PAUSE_MESSAGE);
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
@@ -244,7 +248,7 @@ export const getMyApiDashboard = createServerFn({ method: "GET" })
           .maybeSingle(),
       ]);
     if (requestError || profileError)
-      throw new Error("The API workspace is temporarily unavailable.");
+      throw new UserFacingError("The API workspace is temporarily unavailable.");
 
     const activeRequest = (requests ?? [])[0] ?? null;
     let applicationNotice = null;
@@ -275,7 +279,7 @@ export const getMyApiDashboard = createServerFn({ method: "GET" })
       .eq("user_id", context.userId)
       .order("created_at", { ascending: false })
       .limit(40);
-    if (ledgerError) throw new Error("The API workspace is temporarily unavailable.");
+    if (ledgerError) throw new UserFacingError("The API workspace is temporarily unavailable.");
 
     const { data: keys, error: keyError } = await db
       .from("api_keys")
@@ -285,7 +289,7 @@ export const getMyApiDashboard = createServerFn({ method: "GET" })
       .eq("user_id", context.userId)
       .order("created_at", { ascending: false })
       .limit(10);
-    if (keyError) throw new Error("The API workspace is temporarily unavailable.");
+    if (keyError) throw new UserFacingError("The API workspace is temporarily unavailable.");
 
     const { data: refreshedProfile } = await db
       .from("profiles")
@@ -343,7 +347,7 @@ export const createApiCreditPurchaseIntent = createServerFn({ method: "POST" })
 export const listMyApiCreditPurchases = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    if (!RESEARCH_API_AVAILABLE) throw new Error(RESEARCH_API_PAUSE_MESSAGE);
+    if (!RESEARCH_API_AVAILABLE) throw new UserFacingError(RESEARCH_API_PAUSE_MESSAGE);
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await (supabaseAdmin as any)
@@ -352,7 +356,7 @@ export const listMyApiCreditPurchases = createServerFn({ method: "GET" })
       .eq("user_id", context.userId)
       .order("created_at", { ascending: false })
       .limit(20);
-    if (error) throw new Error("Purchase history is temporarily unavailable.");
+    if (error) throw new UserFacingError("Purchase history is temporarily unavailable.");
     return { items: data ?? [] };
   });
 

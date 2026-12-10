@@ -45,6 +45,7 @@ import {
 } from "@/lib/api/me.functions";
 import { listMyBlockedUsers, unblockUser } from "@/lib/api/social.functions";
 import { Link } from "@tanstack/react-router";
+import { authErrorMessage, serverErrorMessage } from "@/lib/user-errors";
 
 export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({ meta: [{ title: "Account & privacy · SameThing." }] }),
@@ -100,7 +101,7 @@ function AccountPage() {
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ email: newEmail.trim() });
     setBusy(false);
-    if (error) toast.error(error.message);
+    if (error) toast.error(authErrorMessage(error, "change email"));
     else toast.success("Check your inbox to confirm the new email.");
   };
 
@@ -112,7 +113,7 @@ function AccountPage() {
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ password: newPass });
     setBusy(false);
-    if (error) toast.error(error.message);
+    if (error) toast.error(authErrorMessage(error, "change password"));
     else {
       setNewPass("");
       toast.success("Password updated.");
@@ -214,7 +215,7 @@ function AccountPage() {
       await refreshProfile();
       await queryClient.invalidateQueries({ queryKey: ["account-data-requests"] });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not send the deletion request.");
+      toast.error(serverErrorMessage(error, "Could not send the deletion request."));
     } finally {
       setBusy(false);
     }
@@ -233,7 +234,7 @@ function AccountPage() {
       await supabase.auth.signOut({ scope: "global" });
       await navigate({ to: "/" });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not pause your profile.");
+      toast.error(serverErrorMessage(error, "Could not pause your profile."));
     } finally {
       setBusy(false);
     }
@@ -262,6 +263,13 @@ function AccountPage() {
         <p className="mt-1 text-xs uppercase tracking-widest text-muted-foreground">
           signed in via <span className="text-foreground">{provider}</span>
         </p>
+
+        {!isEmailAuth && (
+          <section className="mt-5 rounded-2xl border border-dashed border-border bg-card p-5 text-sm text-muted-foreground">
+            You signed in with {provider}. Manage your email and password through your {provider}{" "}
+            account.
+          </section>
+        )}
 
         {profile?.deletion_scheduled_for ? (
           <section className="mt-4 rounded-2xl border border-destructive/40 bg-destructive/5 p-4">
@@ -316,33 +324,6 @@ function AccountPage() {
             </button>
           </div>
         </section>
-
-        {/* Pause profile */}
-        {!profile?.deletion_scheduled_for && (
-          <section className="mt-4 rounded-2xl border border-border bg-card p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-background text-muted-foreground">
-                  <Pause className="h-4 w-4" />
-                </div>
-                <div>
-                  <p className="text-sm text-foreground">Pause profile</p>
-                  <p className="text-xs leading-5 text-muted-foreground">
-                    Hide everything for now. Sign in again to bring it back.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPauseOpen(true)}
-                disabled={busy}
-                className="shrink-0 rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-accent hover:text-foreground disabled:opacity-50"
-              >
-                Pause
-              </button>
-            </div>
-          </section>
-        )}
 
         <AlertDialog open={pauseOpen} onOpenChange={setPauseOpen}>
           <AlertDialogContent>
@@ -536,27 +517,38 @@ function AccountPage() {
               </Button>
             </section>
           </>
-        ) : (
-          <section className="mt-4 rounded-2xl border border-dashed border-border bg-card p-5 text-sm text-muted-foreground">
-            You signed in with {provider}. Manage your email and password through your {provider}{" "}
-            account.
-          </section>
-        )}
+        ) : null}
 
         <SessionSecurity isEmailAuth={isEmailAuth} />
 
-        {/* Sign out */}
-        <button
-          onClick={async () => {
-            await signOut();
-            navigate({ to: "/" });
-          }}
-          className="mt-6 flex w-full items-center justify-center gap-2 rounded-full border border-border bg-card py-3 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <LogOut className="h-4 w-4" /> Sign out
-        </button>
+        {/* Pause profile */}
+        {!profile?.deletion_scheduled_for && (
+          <section className="mt-4 rounded-2xl border border-border bg-card p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-background text-muted-foreground">
+                  <Pause className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="text-sm text-foreground">Pause profile</p>
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    Hide everything for now. Sign in again to bring it back.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPauseOpen(true)}
+                disabled={busy}
+                className="shrink-0 rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-accent hover:text-foreground disabled:opacity-50"
+              >
+                Pause
+              </button>
+            </div>
+          </section>
+        )}
 
-        <section className="mt-6 rounded-2xl border border-border bg-card p-4">
+        <section className="mt-4 rounded-2xl border border-border bg-card p-4">
           <p className="text-xs uppercase tracking-widest text-muted-foreground">Your data</p>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             Request one structured copy of your account data every 30 days. Account deletion is
@@ -672,6 +664,16 @@ function AccountPage() {
             </div>
           </AlertDialogContent>
         </AlertDialog>
+        {/* Sign out */}
+        <button
+          onClick={async () => {
+            await signOut();
+            navigate({ to: "/" });
+          }}
+          className="mt-6 flex w-full items-center justify-center gap-2 rounded-full border border-border bg-card py-3 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <LogOut className="h-4 w-4" /> Sign out
+        </button>
       </AppShell>
     </OnboardingGate>
   );

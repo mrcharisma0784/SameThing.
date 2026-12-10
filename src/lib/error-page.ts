@@ -1,4 +1,4 @@
-export function renderErrorPage(): string {
+export function renderErrorPage(ref?: string): string {
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -20,6 +20,7 @@ export function renderErrorPage(): string {
     <div class="card">
       <h1>This page didn't load</h1>
       <p>Something went wrong on our end. You can try refreshing or head back home.</p>
+      ${ref ? `<p style="font-size:0.8rem;margin-top:-1rem">Code: <code>${ref}</code></p>` : ""}
       <div class="actions">
         <button class="primary" onclick="location.reload()">Try again</button>
         <a class="secondary" href="/">Go home</a>

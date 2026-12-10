@@ -172,9 +172,14 @@ function Row({
             <Icon className="h-4 w-4" strokeWidth={1.8} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-1.5 text-xs uppercase tracking-widest text-muted-foreground">
-              {pinned && <Pin className="h-3 w-3 text-accent" />} {labelFor(n)}
-            </p>
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="flex min-w-0 items-center gap-1.5 text-xs uppercase tracking-widest text-muted-foreground">
+                {pinned && <Pin className="h-3 w-3 shrink-0 text-accent" />} {labelFor(n)}
+              </p>
+              <span className="shrink-0 text-[12px] text-muted-foreground">
+                {relativeTime(n.created_at)}
+              </span>
+            </div>
             <p className="mt-0.5 truncate font-serif text-base text-foreground">
               {n.thing_title.replace(/^\[System\]\s*/, "")}
             </p>
@@ -182,9 +187,6 @@ function Row({
               <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">“{n.preview}”</p>
             )}
           </div>
-          <span className="shrink-0 self-end text-[12px] text-muted-foreground">
-            {relativeTime(n.created_at)}
-          </span>
         </div>
       </div>
     </div>

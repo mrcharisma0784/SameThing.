@@ -2,6 +2,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getAdminSession } from "@/lib/admin-session.server";
 import { isMissingPostgresColumn } from "@/lib/db-errors";
+import { UserFacingError } from "@/lib/user-errors";
 
 export const ADMIN_PERMISSIONS = [
   "admin:read",
@@ -136,8 +137,9 @@ export async function requireAdminAccess(
   required: AdminPermission = "admin:read",
 ): Promise<AdminActor> {
   const actor = await getCurrentAdminActor();
-  if (!actor) throw new Error("Admin account login required");
-  if (!hasPermission(actor.permissions, required)) throw new Error("Admin permission denied");
+  if (!actor) throw new UserFacingError("Admin account login required");
+  if (!hasPermission(actor.permissions, required))
+    throw new UserFacingError("Admin permission denied");
   return actor;
 }
 

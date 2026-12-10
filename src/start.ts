@@ -1,6 +1,7 @@
 import { createStart, createMiddleware } from "@tanstack/react-start";
 
 import { renderErrorPage } from "./lib/error-page";
+import { describeError, newErrorRef, UserFacingError } from "@/lib/user-errors";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 import {
   isMaintenanceExemptPath,
@@ -69,6 +70,28 @@ const maintenanceMiddleware = createMiddleware({ type: "request" }).server(
   },
 );
 
+// Messages the client parses or that are already written for people; everything else a
+// server function throws is replaced by a plain-language message (see user-errors.ts).
+const PASS_THROUGH_MESSAGE = /^(Unauthorized|ACCOUNT_SUSPENDED:|ACCOUNT_PAUSED:)/;
+
+const sanitizeServerFnErrors = createMiddleware({ type: "function" }).server(async ({ next }) => {
+  try {
+    return await next();
+  } catch (error) {
+    // Redirects, not-found and HTTP responses are control flow, not failures.
+    if (error instanceof Response) throw error;
+    if (error != null && typeof error === "object") {
+      const flow = error as Record<string, unknown>;
+      if ("statusCode" in flow || "isRedirect" in flow || "isNotFound" in flow || "to" in flow) {
+        throw error;
+      }
+    }
+    if (error instanceof UserFacingError) throw error;
+    if (error instanceof Error && PASS_THROUGH_MESSAGE.test(error.message)) throw error;
+    throw new UserFacingError(describeError(error, "server function").message);
+  }
+});
+
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
   try {
     return await next();
@@ -76,8 +99,9 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
     if (error != null && typeof error === "object" && "statusCode" in error) {
       throw error;
     }
-    console.error(error);
-    return new Response(renderErrorPage(), {
+    const ref = newErrorRef();
+    console.error(`[${ref}]`, error);
+    return new Response(renderErrorPage(ref), {
       status: 500,
       headers: { "content-type": "text/html; charset=utf-8" },
     });
@@ -85,6 +109,6 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
 });
 
 export const startInstance = createStart(() => ({
-  functionMiddleware: [attachSupabaseAuth],
+  functionMiddleware: [sanitizeServerFnErrors, attachSupabaseAuth],
   requestMiddleware: [maintenanceMiddleware, errorMiddleware],
 }));

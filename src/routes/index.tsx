@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getFeed } from "@/lib/api/feed.functions";
+import { getQuotesToday } from "@/lib/api/quotes.functions";
 import { AppShell } from "@/components/AppShell";
 import { OnboardingGate } from "@/components/OnboardingGate";
 import { ThingCard, type ThingCardData } from "@/components/ThingCard";
@@ -69,7 +70,21 @@ function LandingLoading() {
 function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth>["profile"] }) {
   const qc = useQueryClient();
   const feed = useServerFn(getFeed);
-  const { isThingHidden } = useInterests();
+  const { isThingHidden, isQuoteHidden } = useInterests();
+  // Same query key as QuoteOfTheDay, so this shares its cache instead of fetching again.
+  const quotesFn = useServerFn(getQuotesToday);
+  const { data: quotesData } = useQuery({
+    queryKey: ["quotes", "today"],
+    queryFn: () => quotesFn(),
+    staleTime: 60_000,
+  });
+  const quoteCount = useMemo(
+    () =>
+      ((quotesData?.quotes ?? []) as Array<Parameters<typeof isQuoteHidden>[0]>).filter(
+        (item) => !isQuoteHidden(item),
+      ).length,
+    [quotesData, isQuoteHidden],
+  );
   const [filter, setFilter] = useState<FilterKey>(readStoredFilter);
   const [tag, setTag] = useState<string | null>(null);
   const [tagsExpanded, setTagsExpanded] = useState(false);
@@ -211,6 +226,11 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
                 {things.length}
                 {hasNextPage ? "+" : ""} {things.length === 1 && !hasNextPage ? "thing" : "things"}
               </span>
+              {filter === "new" && (
+                <span className="inline-flex shrink-0 items-center rounded-full border border-border bg-card px-3 py-1.5 text-xs tracking-wide text-muted-foreground">
+                  {quoteCount} {quoteCount === 1 ? "quote" : "quotes"}
+                </span>
+              )}
               <div
                 className={cn(
                   "flex min-w-0 items-center gap-1.5 overflow-hidden",

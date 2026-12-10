@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { UserFacingError } from "@/lib/user-errors";
 
 export type StreakOverview = {
   is_started: boolean;
@@ -16,7 +17,7 @@ export type StreakOverview = {
 };
 
 const disabled = () => {
-  throw new Error("Streak is currently unavailable. Existing Streak data is preserved.");
+  throw new UserFacingError("Streak is currently unavailable. Existing Streak data is preserved.");
 };
 
 export const getStreakOverview = createServerFn({ method: "GET" }).handler(disabled);

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { menuPlacementStyle, useMenuPlacement } from "@/hooks/use-menu-placement";
+import { createPortal } from "react-dom";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   BarChart3,
@@ -49,6 +51,7 @@ import { InterestPicker } from "@/components/InterestPicker";
 import type { InterestKind } from "@/hooks/use-interests";
 import { authSearchFor } from "@/lib/auth-redirect";
 import { BOOST_CREDIT_COSTS } from "@/lib/api/credits.functions";
+import { serverErrorMessage } from "@/lib/user-errors";
 
 export type ThingCardData = {
   id: string;
@@ -123,12 +126,15 @@ export function ThingCard({
   const [verifyingVote, setVerifyingVote] = useState(false);
   const voteLock = useRef(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [interestMode, setInterestMode] = useState<InterestKind | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [ownerActionBusy, setOwnerActionBusy] = useState(false);
   const [interactionFx, setInteractionFx] = useState<"same" | "nah" | "like" | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuPanelRef = useRef<HTMLDivElement>(null);
+  const menuPlacement = useMenuPlacement(menuOpen, menuRef, menuPanelRef, [interestMode, editOpen]);
   const interactionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mentionTexts = useMemo(() => [local.simplified_text], [local.simplified_text]);
   const validMentions = useValidMentions(mentionTexts);
@@ -216,7 +222,7 @@ export function ThingCard({
     onError: async (e: Error, vote_type) => {
       if (!isUnknownOutcome(e)) {
         setUnconfirmedVote(null);
-        toast.error(e.message);
+        toast.error(serverErrorMessage(e, "Something went wrong. Please try again."));
         return;
       }
       // The answer never arrived. Ask the database what actually happened.
@@ -315,11 +321,16 @@ export function ThingCard({
     onUpdate?.(patch);
   };
 
-  const removeOwnThing = async () => {
-    if (!window.confirm("Remove this Thing from view? You can undo this now.")) return;
+  const removeOwnThing = () => {
+    setMenuOpen(false);
+    setConfirmDeleteOpen(true);
+  };
+
+  const confirmRemoveOwnThing = async () => {
     setOwnerActionBusy(true);
     const res = await remove({ data: { id: local.id } });
     setOwnerActionBusy(false);
+    setConfirmDeleteOpen(false);
     if (res.error) {
       toast.error(res.error);
       return;
@@ -535,9 +546,17 @@ export function ThingCard({
             <MoreHorizontal className="h-4 w-4" />
           </button>
           <div
+            ref={menuPanelRef}
             aria-hidden={!menuOpen}
             inert={!menuOpen}
-            className={`absolute right-0 top-7 z-20 w-60 overflow-hidden rounded-2xl border border-border bg-popover p-1 shadow-2xl transition-[opacity,transform,visibility] duration-200 ease-out motion-reduce:transition-none ${menuOpen ? "visible translate-y-0 scale-100 opacity-100 delay-0" : "invisible -translate-y-1 scale-[0.98] opacity-0 delay-200"}`}
+            style={menuPlacementStyle(menuPlacement)}
+            className={`absolute right-0 top-7 z-20 w-60 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-popover p-1 shadow-2xl transition-[opacity,transform,visibility] duration-200 ease-out motion-reduce:transition-none ${
+              menuPlacement.side === "top" ? "origin-bottom-right" : "origin-top-right"
+            } ${
+              menuOpen
+                ? "visible translate-y-0 scale-100 opacity-100 delay-0"
+                : `invisible ${menuPlacement.side === "top" ? "translate-y-1" : "-translate-y-1"} scale-[0.98] opacity-0 delay-200`
+            }`}
           >
             {interestMode ? (
               <InterestPicker
@@ -886,6 +905,52 @@ export function ThingCard({
           </div>
         </div>
       )}
+      {confirmDeleteOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm"
+            onClick={() => {
+              if (!ownerActionBusy) setConfirmDeleteOpen(false);
+            }}
+          >
+            <div
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="delete-thing-title"
+              aria-describedby="delete-thing-desc"
+              onClick={(event) => event.stopPropagation()}
+              className="w-full max-w-md rounded-3xl border border-border bg-card p-6 text-foreground shadow-2xl"
+            >
+              <h2 id="delete-thing-title" className="font-serif text-2xl font-normal">
+                Delete this Thing?
+              </h2>
+              <p id="delete-thing-desc" className="mt-3 text-sm leading-5 text-muted-foreground">
+                It will be removed from view. You can undo this right after.
+              </p>
+              <div className="mt-5 flex justify-end gap-2">
+                <button
+                  type="button"
+                  autoFocus
+                  disabled={ownerActionBusy}
+                  onClick={() => setConfirmDeleteOpen(false)}
+                  className="rounded-full border border-border px-4 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-secondary disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={ownerActionBusy}
+                  onClick={() => void confirmRemoveOwnThing()}
+                  className="inline-flex items-center gap-2 rounded-full bg-destructive px-4 py-2.5 text-sm text-destructive-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+                >
+                  <Trash2 className="h-4 w-4" /> {ownerActionBusy ? "Deleting…" : "Delete"}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </article>
   );
 }

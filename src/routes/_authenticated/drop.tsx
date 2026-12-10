@@ -36,6 +36,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { serverErrorMessage } from "@/lib/user-errors";
 
 const EMPTY_TAGS: string[] = [];
 
@@ -434,7 +435,7 @@ function DropPage() {
         return;
       }
       setDelivery("idle");
-      toast.error(e.message);
+      toast.error(serverErrorMessage(e, "Something went wrong. Please try again."));
     },
   });
 

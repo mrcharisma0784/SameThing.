@@ -13,7 +13,7 @@ import {
   Share2,
   Trash2,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ import { ProfileGlyph } from "@/components/ProfileGlyph";
 import { MyQuoteShareModal } from "@/components/MyQuoteShareModal";
 import { authSearchFor } from "@/lib/auth-redirect";
 import { useAuth } from "@/hooks/use-auth";
+import { menuPlacementStyle, useMenuPlacement } from "@/hooks/use-menu-placement";
 import {
   addQuoteComment,
   deleteQuote,
@@ -103,6 +104,9 @@ function QuoteDetailPage() {
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuPanelRef = useRef<HTMLDivElement>(null);
+  const menuPlacement = useMenuPlacement(menuOpen, menuRef, menuPanelRef);
   const [shareOpen, setShareOpen] = useState(false);
   const [editingQuote, setEditingQuote] = useState(false);
   const [editingText, setEditingText] = useState("");
@@ -475,7 +479,7 @@ function QuoteDetailPage() {
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Quote of the day
           </Link>
-          <div className="relative">
+          <div ref={menuRef} className="relative">
             <button
               type="button"
               aria-label="Quote actions"
@@ -485,7 +489,11 @@ function QuoteDetailPage() {
               <MoreHorizontal className="h-5 w-5" />
             </button>
             {menuOpen && (
-              <div className="absolute right-0 z-20 mt-1 w-48 rounded-2xl border border-border bg-card p-1.5 shadow-xl">
+              <div
+                ref={menuPanelRef}
+                style={menuPlacementStyle(menuPlacement)}
+                className="absolute right-0 top-10 z-20 w-48 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-1.5 shadow-xl"
+              >
                 <button
                   onClick={() => {
                     setShareOpen(true);

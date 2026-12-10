@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { userErrorMessage } from "@/lib/user-errors";
 
 export type AchievementCadence = "one_time" | "daily" | "weekly";
 
@@ -963,7 +964,8 @@ export const recordAchievementShare = createServerFn({ method: "POST" })
       thing_id: data.kind === "thing" ? data.id : null,
       quote_id: data.kind === "quote" ? data.id : null,
     });
-    if (error && error.code !== "23505") return { ok: false as const, error: error.message };
+    if (error && error.code !== "23505")
+      return { ok: false as const, error: userErrorMessage(error) };
     return { ok: true as const };
   });
 

@@ -11,6 +11,7 @@ import { isMissingPostgresColumn } from "@/lib/db-errors";
 import { getVisibilityContext, isVisibleTarget } from "@/lib/content-visibility.server";
 import { maskHiddenThingCounts } from "@/lib/thing-count-privacy";
 import { USERNAME_REGEX } from "@/lib/username";
+import { UserFacingError, userErrorMessage } from "@/lib/user-errors";
 
 const PROFILE_COLS =
   "id, username, emoji, avatar_url, bio, language, is_anon_default, rare_thing_count, onboarded_at, last_post_at, last_comment_at, custom_tags, warnings_count, banned_at, muted_until, plan, premium_until, referral_code, same_credits, tour_completed_at, messages_open, username_changed_at, inbox_seen_at, allow_mentions, gender, age_range, demographics_completed_at, theme, feed_tags, notification_prefs, notification_retention_hours, is_test_user, test_user_until, test_user_label, same_credits_unlimited, deletion_scheduled_for, deletion_cancelled_until";
@@ -112,7 +113,7 @@ export const getMyProfile = createServerFn({ method: "GET" })
       .eq("id", context.userId)
       .maybeSingle()) as { data: { paused_at: string | null } | null; error: unknown };
     if (pausedRead.error && !isMissingPostgresColumn(pausedRead.error, "paused_at")) {
-      throw new Error("Could not verify profile pause status.");
+      throw new UserFacingError("Could not verify profile pause status.");
     }
     if (!pausedRead.error && pausedRead.data?.paused_at) {
       pausedAt = pausedRead.data.paused_at;
@@ -258,7 +259,7 @@ export const requestAccountData = createServerFn({ method: "POST" })
       .insert({ user_id: context.userId, request_type: data.request_type })
       .select("id, request_type, status, requested_at")
       .single();
-    if (error) return { ok: false as const, error: error.message };
+    if (error) return { ok: false as const, error: userErrorMessage(error) };
     return { ok: true as const, request };
   });
 
@@ -840,7 +841,7 @@ function validateProfileImage(bytes: Uint8Array, mime: string) {
       new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(4, true) !==
         bytes.length - 8
     )
-      throw new Error("Invalid WebP image.");
+      throw new UserFacingError("Invalid WebP image.");
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     let offset = 12;
     let dimensions: { width: number; height: number } | null = null;
@@ -848,7 +849,7 @@ function validateProfileImage(bytes: Uint8Array, mime: string) {
       const kind = String.fromCharCode(...bytes.slice(offset, offset + 4));
       const size = view.getUint32(offset + 4, true);
       const data = offset + 8;
-      if (size > bytes.length - data) throw new Error("Malformed WebP image.");
+      if (size > bytes.length - data) throw new UserFacingError("Malformed WebP image.");
       if (kind === "VP8X" && size >= 10) {
         dimensions = {
           width: 1 + bytes[data + 4] + (bytes[data + 5] << 8) + (bytes[data + 6] << 16),
@@ -875,7 +876,7 @@ function validateProfileImage(bytes: Uint8Array, mime: string) {
       offset = data + size + (size & 1);
     }
     if (offset !== bytes.length || dimensions?.width !== 512 || dimensions?.height !== 512)
-      throw new Error("Profile photos must be valid, square 512 × 512 WebP images.");
+      throw new UserFacingError("Profile photos must be valid, square 512 × 512 WebP images.");
     return;
   }
   if (
@@ -884,11 +885,11 @@ function validateProfileImage(bytes: Uint8Array, mime: string) {
     (String.fromCharCode(...bytes.slice(0, 6)) !== "GIF87a" &&
       String.fromCharCode(...bytes.slice(0, 6)) !== "GIF89a")
   )
-    throw new Error("Invalid GIF image.");
+    throw new UserFacingError("Invalid GIF image.");
   const width = bytes[6] | (bytes[7] << 8),
     height = bytes[8] | (bytes[9] << 8);
   if (!width || !height || width > 2048 || height > 2048)
-    throw new Error("GIF dimensions are not supported.");
+    throw new UserFacingError("GIF dimensions are not supported.");
   let i = 13,
     frames = 0,
     duration = 0,
@@ -896,15 +897,15 @@ function validateProfileImage(bytes: Uint8Array, mime: string) {
     hasTrailer = false;
   const packed = bytes[10];
   if (packed & 0x80) i += 3 * (1 << ((packed & 7) + 1));
-  if (i > bytes.length) throw new Error("Malformed GIF.");
+  if (i > bytes.length) throw new UserFacingError("Malformed GIF.");
   const skipSubBlocks = () => {
     while (i < bytes.length) {
       const n = bytes[i++];
       if (!n) return;
-      if (i + n > bytes.length) throw new Error("Malformed GIF.");
+      if (i + n > bytes.length) throw new UserFacingError("Malformed GIF.");
       i += n;
     }
-    throw new Error("Malformed GIF.");
+    throw new UserFacingError("Malformed GIF.");
   };
   while (i < bytes.length) {
     const marker = bytes[i++];
@@ -913,20 +914,20 @@ function validateProfileImage(bytes: Uint8Array, mime: string) {
       break;
     }
     if (marker === 0x21) {
-      if (i >= bytes.length) throw new Error("Malformed GIF.");
+      if (i >= bytes.length) throw new UserFacingError("Malformed GIF.");
       const label = bytes[i++];
       if (label === 0xf9) {
-        if (i + 6 > bytes.length || bytes[i] !== 4) throw new Error("Malformed GIF.");
+        if (i + 6 > bytes.length || bytes[i] !== 4) throw new UserFacingError("Malformed GIF.");
         i++;
         i++;
         delay = bytes[i] | (bytes[i + 1] << 8);
         i += 3;
-        if (bytes[i++] !== 0) throw new Error("Malformed GIF.");
+        if (bytes[i++] !== 0) throw new UserFacingError("Malformed GIF.");
       } else {
         skipSubBlocks();
       }
     } else if (marker === 0x2c) {
-      if (i + 9 > bytes.length) throw new Error("Malformed GIF.");
+      if (i + 9 > bytes.length) throw new UserFacingError("Malformed GIF.");
       const frameLeft = bytes[i] | (bytes[i + 1] << 8);
       const frameTop = bytes[i + 2] | (bytes[i + 3] << 8);
       const frameWidth = bytes[i + 4] | (bytes[i + 5] << 8);
@@ -938,21 +939,25 @@ function validateProfileImage(bytes: Uint8Array, mime: string) {
         frameLeft + frameWidth > width ||
         frameTop + frameHeight > height
       )
-        throw new Error("GIF frame dimensions are not supported.");
+        throw new UserFacingError("GIF frame dimensions are not supported.");
       i += 9;
       if (local & 0x80) i += 3 * (1 << ((local & 7) + 1));
-      if (i >= bytes.length || bytes[i] < 2 || bytes[i] > 8) throw new Error("Malformed GIF.");
+      if (i >= bytes.length || bytes[i] < 2 || bytes[i] > 8)
+        throw new UserFacingError("Malformed GIF.");
       i++;
       skipSubBlocks();
       frames++;
-      if (delay < 9) throw new Error("GIF frames must be at least 9 centiseconds apart.");
+      if (delay < 9) throw new UserFacingError("GIF frames must be at least 9 centiseconds apart.");
       duration += delay;
       if (frames > 60 || duration > 500)
-        throw new Error("GIFs must be 5 seconds or shorter and contain at most 60 frames.");
+        throw new UserFacingError(
+          "GIFs must be 5 seconds or shorter and contain at most 60 frames.",
+        );
       delay = 0;
-    } else throw new Error("Malformed GIF.");
+    } else throw new UserFacingError("Malformed GIF.");
   }
-  if (!frames || !hasTrailer || i !== bytes.length) throw new Error("Malformed GIF image.");
+  if (!frames || !hasTrailer || i !== bytes.length)
+    throw new UserFacingError("Malformed GIF image.");
 }
 export const uploadMyProfilePhoto = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -966,7 +971,10 @@ export const uploadMyProfilePhoto = createServerFn({ method: "POST" })
     try {
       validateProfileImage(new Uint8Array(bytes), data.mime);
     } catch (e) {
-      return { ok: false as const, error: e instanceof Error ? e.message : "Invalid image." };
+      return {
+        ok: false as const,
+        error: e instanceof UserFacingError ? e.message : userErrorMessage(e, "profile photo"),
+      };
     }
     const db = supabaseAdmin as any;
     const { data: planRow, error: planError } = await db

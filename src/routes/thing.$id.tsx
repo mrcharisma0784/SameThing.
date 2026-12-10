@@ -33,6 +33,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { serverErrorMessage } from "@/lib/user-errors";
 
 export const Route = createFileRoute("/thing/$id")({
   loader: async ({ params }) => {
@@ -175,7 +176,8 @@ function ThingDetail() {
       setReplyTo(null);
       void qc.invalidateQueries({ queryKey: ["thing", id] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) =>
+      toast.error(serverErrorMessage(e, "Something went wrong. Please try again.")),
   });
 
   const d = data as

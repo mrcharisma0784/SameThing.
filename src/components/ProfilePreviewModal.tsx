@@ -7,15 +7,7 @@ import { Brand } from "@/components/Brand";
 import { getPublicProfile } from "@/lib/api/me.functions";
 import { profileDisplayTags } from "@/lib/test-user";
 import { displayBio } from "@/lib/profile-display";
-import { relativeTime } from "@/lib/thing-helpers";
-
-type PreviewThing = {
-  id: string;
-  simplified_text: string;
-  total_votes: number | null;
-  hide_votes?: boolean | null;
-  created_at: string;
-};
+import { ThingCard, type ThingCardData } from "@/components/ThingCard";
 
 type PreviewProfile = Parameters<typeof profileDisplayTags>[0];
 
@@ -53,7 +45,7 @@ export function ProfilePreviewModal({
     | { follower_count: number; following_count: number; rare_thing_count: number }
     | null
     | undefined;
-  const things = (data?.things ?? []) as unknown as PreviewThing[];
+  const things = (data?.things ?? []) as unknown as ThingCardData[];
   const cleanUsername = (username || savedUsername).replace(/^@/, "");
 
   // Behaves like a real page: nothing behind it scrolls, and Escape leaves the preview.
@@ -91,10 +83,6 @@ export function ProfilePreviewModal({
       </header>
 
       <main className="mx-auto w-full max-w-md px-4 pb-16 pt-4 md:max-w-6xl md:px-8 md:pt-8">
-        <p className="mb-4 flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-          <Eye className="h-3.5 w-3.5" /> How others see your profile
-        </p>
-
         <section className="relative mb-8 rounded-2xl border border-border bg-card p-5">
           <div className="flex items-start gap-4">
             <AvatarZoom
@@ -151,24 +139,11 @@ export function ProfilePreviewModal({
             </p>
           )}
           {things.map((thing) => (
-            <article key={thing.id} className="rounded-2xl border border-border bg-card p-5">
-              <h3 className="font-serif text-xl italic leading-snug text-foreground">
-                {thing.simplified_text}
-              </h3>
-              <p className="mt-4 text-xs text-muted-foreground">
-                {thing.hide_votes
-                  ? "votes hidden"
-                  : thing.total_votes !== null && thing.total_votes > 0
-                    ? `${thing.total_votes} ${thing.total_votes === 1 ? "vote" : "votes"}`
-                    : "no votes yet"}
-                {" · "}
-                {relativeTime(thing.created_at)}
-              </p>
-            </article>
+            <ThingCard key={thing.id} thing={thing} />
           ))}
         </div>
-        <p className="mt-8 text-center text-[11px] uppercase tracking-widest text-muted-foreground">
-          Preview only · buttons here don&apos;t do anything
+        <p className="mt-8 flex items-center justify-center gap-2 text-center text-[11px] uppercase tracking-widest text-muted-foreground">
+          <Eye className="h-3.5 w-3.5" /> How others see your profile
         </p>
       </main>
     </div>

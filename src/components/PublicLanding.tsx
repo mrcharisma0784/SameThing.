@@ -5,7 +5,6 @@ import {
   BookOpen,
   ChevronRight,
   CircleHelp,
-  FileCode2,
   FileText,
   LockKeyhole,
   Menu,
@@ -48,7 +47,6 @@ const menuItems: Array<{
   icon: LucideIcon;
 }> = [
   { label: "Documentation", description: "The thinking behind the product", icon: BookOpen },
-  { label: "Research API", description: "Under development", icon: FileCode2 },
   { label: "About SameThing.", description: "A little more about the space", icon: Orbit },
   { label: "Contact", description: "samething@bot.cue.im", icon: MessageCircle },
 ];
@@ -83,13 +81,13 @@ function MenuItem({ item, onClose }: { item: (typeof menuItems)[number]; onClose
   }
 
   return (
-    <button
-      type="button"
-      disabled
-      className="group flex w-full cursor-not-allowed items-center gap-4 rounded-2xl border border-transparent p-3 text-left opacity-60 transition-colors"
+    <a
+      href="mailto:samething@bot.cue.im"
+      onClick={onClose}
+      className="group flex w-full items-center gap-4 rounded-2xl border border-transparent p-3 text-left transition-colors hover:border-border hover:bg-background/50"
     >
       {content}
-    </button>
+    </a>
   );
 }
 

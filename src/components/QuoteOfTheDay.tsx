@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createPortal } from "react-dom";
@@ -39,6 +47,7 @@ import {
 import { reportTarget } from "@/lib/api/things.functions";
 import { InterestPicker } from "@/components/InterestPicker";
 import { useInterests, type InterestKind } from "@/hooks/use-interests";
+import { placeFixedPanel } from "@/hooks/use-menu-placement";
 
 export type QuoteCommentItem = {
   id: string;
@@ -103,9 +112,15 @@ export function QuoteOfTheDay() {
   const { isQuoteHidden } = useInterests();
   const [menuAnchor, setMenuAnchor] = useState<{
     id: string;
-    top: number;
-    right: number;
+    /** The trigger's viewport rect; the panel is placed against it once measured. */
+    triggerTop: number;
+    triggerBottom: number;
+    triggerRight: number;
   } | null>(null);
+  const [menuBox, setMenuBox] = useState<{ top: number; right: number; maxHeight: number } | null>(
+    null,
+  );
+  const menuPanelRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [interactionFx, setInteractionFx] = useState<"like" | "write" | null>(null);
   const interactionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -347,6 +362,32 @@ export function QuoteOfTheDay() {
     }
   };
 
+  // Measure the real panel (it changes size with its content) and keep all of it on screen.
+  useLayoutEffect(() => {
+    const panel = menuPanelRef.current;
+    if (!menuAnchor || !panel) return;
+    const place = () =>
+      setMenuBox(
+        placeFixedPanel(
+          {
+            top: menuAnchor.triggerTop,
+            bottom: menuAnchor.triggerBottom,
+            right: menuAnchor.triggerRight,
+          },
+          panel,
+        ),
+      );
+    place();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(place) : null;
+    observer?.observe(panel);
+    const mutations = typeof MutationObserver !== "undefined" ? new MutationObserver(place) : null;
+    mutations?.observe(panel, { childList: true, subtree: true, characterData: true });
+    return () => {
+      observer?.disconnect();
+      mutations?.disconnect();
+    };
+  }, [menuAnchor, menuOpenId, interestMode]);
+
   useEffect(() => {
     if (menuOpenId === null) return;
     const closeMenuOnOutsidePointer = (event: PointerEvent) => {
@@ -461,10 +502,12 @@ export function QuoteOfTheDay() {
                 return;
               }
               setMenuOpenId(activeQuote.id);
+              setMenuBox(null);
               setMenuAnchor({
                 id: activeQuote.id,
-                top: Math.min(rect.bottom + 8, Math.max(8, window.innerHeight - 320)),
-                right: Math.max(8, window.innerWidth - rect.right),
+                triggerTop: rect.top,
+                triggerBottom: rect.bottom,
+                triggerRight: rect.right,
               });
             }}
             className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
@@ -605,8 +648,13 @@ export function QuoteOfTheDay() {
         createPortal(
           <div
             data-quote-menu
-            className="fixed z-[80] max-h-[calc(100vh-1rem)] w-60 max-w-[calc(100vw-1rem)] overflow-y-auto overflow-x-hidden rounded-2xl border border-border bg-popover p-1 text-popover-foreground shadow-2xl"
-            style={{ top: menuAnchor.top, right: menuAnchor.right }}
+            ref={menuPanelRef}
+            className="fixed z-[80] w-60 max-w-[calc(100vw-1rem)] overflow-y-auto overflow-x-hidden overscroll-contain rounded-2xl border border-border bg-popover p-1 text-popover-foreground shadow-2xl"
+            style={
+              menuBox
+                ? { top: menuBox.top, right: menuBox.right, maxHeight: menuBox.maxHeight }
+                : { top: menuAnchor.triggerBottom + 4, right: 8, visibility: "hidden" }
+            }
             onClick={(event) => event.stopPropagation()}
           >
             {interestMode && user && !menuItemIsOwner ? (

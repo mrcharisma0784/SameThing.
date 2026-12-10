@@ -118,14 +118,14 @@ function CreditsPage() {
               A small balance for the things that feel worth keeping.
             </p>
           </div>
-          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-accent/35 bg-accent/10 text-accent">
-            <Wallet className="h-5 w-5" />
-          </div>
         </div>
 
         <section className="relative mt-5 overflow-hidden rounded-2xl border border-accent/30 bg-card p-5">
           <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full border border-accent/15" />
           <div className="pointer-events-none absolute -right-2 -top-4 h-20 w-20 rounded-full border border-accent/10" />
+          <div className="absolute right-4 top-4 z-10 grid h-11 w-11 shrink-0 place-items-center rounded-full border border-accent/35 bg-accent/10 text-accent">
+            <Wallet className="h-5 w-5" />
+          </div>
           <p className="text-xs uppercase tracking-[0.22em] text-muted-foreground">Available now</p>
           <div className="mt-2 flex items-end gap-2">
             <span className="font-serif text-5xl italic leading-none text-foreground">
@@ -157,6 +157,7 @@ function CreditsPage() {
             icon={<ArrowUpRight className="h-3.5 w-3.5" />}
             label="spent"
             value={totals.spent}
+            negative
           />
         </section>
 
@@ -274,7 +275,7 @@ function CreditsPage() {
                         </p>
                       </div>
                       <span
-                        className={`shrink-0 font-mono text-sm ${entry.amount > 0 ? "text-emerald-400" : "text-muted-foreground"}`}
+                        className={`shrink-0 font-mono text-sm ${entry.amount > 0 ? "text-emerald-400" : "text-red-400"}`}
                       >
                         {entry.amount > 0 ? "+" : "−"}
                         {Math.abs(entry.amount)}
@@ -303,16 +304,24 @@ function SummaryCard({
   label,
   value,
   accent,
+  negative,
 }: {
   icon: React.ReactNode;
   label: string;
   value: number;
   accent?: boolean;
+  negative?: boolean;
 }) {
   return (
     <div className="rounded-2xl border border-border bg-card p-4">
       <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground">
-        <span className={accent ? "text-emerald-400" : "text-muted-foreground"}>{icon}</span>{" "}
+        <span
+          className={
+            accent ? "text-emerald-400" : negative ? "text-red-400" : "text-muted-foreground"
+          }
+        >
+          {icon}
+        </span>{" "}
         {label}
       </div>
       <p className="mt-2 font-serif text-3xl italic text-foreground">{value}</p>

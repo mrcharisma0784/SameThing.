@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { effectivePlan } from "@/lib/premium";
+import { UserFacingError } from "@/lib/user-errors";
 
 const UserIdInput = z.object({ user_id: z.string().uuid() });
 
@@ -102,7 +103,7 @@ export const listMyBlockedUsers = createServerFn({ method: "GET" })
       .eq("blocker_id", context.userId)
       .order("created_at", { ascending: false })
       .limit(100);
-    if (blockError) throw new Error("Blocked profiles are temporarily unavailable.");
+    if (blockError) throw new UserFacingError("Blocked profiles are temporarily unavailable.");
     const ids = Array.from(
       new Set(
         ((blocks ?? []) as Array<{ blocked_id: string }>)
@@ -116,7 +117,7 @@ export const listMyBlockedUsers = createServerFn({ method: "GET" })
       .select("id, username, emoji, avatar_url, plan, premium_until, bio")
       .in("id", ids)
       .is("banned_at", null);
-    if (profileError) throw new Error("Blocked profiles are temporarily unavailable.");
+    if (profileError) throw new UserFacingError("Blocked profiles are temporarily unavailable.");
     const byId = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
     return {
       items: ids

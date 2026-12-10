@@ -4,6 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { effectivePlan } from "@/lib/premium";
 import { PREMIUM_MONTHLY_SAME_CREDITS, SAME_CREDIT_PACKS } from "@/lib/api/api-catalog";
+import { UserFacingError } from "@/lib/user-errors";
 
 export const TIME_CAPSULE_COSTS = {
   1: 10,
@@ -15,6 +16,32 @@ export const TIME_CAPSULE_COSTS = {
 
 export type TimeCapsuleDuration = keyof typeof TIME_CAPSULE_COSTS;
 
+const CAPSULE_TIERS = [1, 3, 6, 12, 60] as const;
+
+function addCapsuleMonths(from: Date, months: number) {
+  const date = new Date(from);
+  date.setMonth(date.getMonth() + months);
+  return date;
+}
+
+/**
+ * Price tier for a custom open date: the smallest preset duration that still
+ * reaches the date. Returns null when the date is not in the future or is
+ * further out than the longest preset (5 years).
+ */
+export function capsuleTierForDate(openAt: string, from = new Date()): TimeCapsuleDuration | null {
+  const [y, m, d] = openAt.split("-").map(Number);
+  if (!y || !m || !d) return null;
+  const target = new Date(y, m - 1, d);
+  const today = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+  if (Number.isNaN(target.getTime()) || target <= today) return null;
+  for (const tier of CAPSULE_TIERS) {
+    const limit = addCapsuleMonths(today, tier);
+    if (target <= limit) return tier;
+  }
+  return null;
+}
+
 export const BOOST_CREDIT_COSTS = {
   6: 10,
   24: 15,
@@ -24,7 +51,14 @@ export const BOOST_CREDIT_COSTS = {
 const CapsuleInput = z.object({
   text: z.string().min(3).max(600),
   open_at: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  months: z.union([z.literal(1), z.literal(3), z.literal(6), z.literal(12), z.literal(60)]),
+  months: z.union([
+    z.literal(1),
+    z.literal(3),
+    z.literal(6),
+    z.literal(12),
+    z.literal(60),
+    z.literal("custom"),
+  ]),
 });
 const CapsuleIdInput = z.object({ id: z.string().uuid() });
 
@@ -74,12 +108,21 @@ export const createTimeCapsule = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => CapsuleInput.parse(input))
   .handler(async ({ data, context }) => {
+    const tier = data.months === "custom" ? capsuleTierForDate(data.open_at) : data.months;
+    if (!tier) {
+      return {
+        ok: false as const,
+        error: "Pick a date between tomorrow and 5 years from now.",
+        reason: "invalid_date",
+      };
+    }
+    const capsuleCost = TIME_CAPSULE_COSTS[tier];
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: result, error } = await (supabaseAdmin as any).rpc("create_time_capsule", {
       _user_id: context.userId,
       _text: data.text.trim(),
       _open_at: data.open_at,
-      _cost: TIME_CAPSULE_COSTS[data.months],
+      _cost: capsuleCost,
     });
     if (error) return { ok: false as const, error: "Time Capsule could not be saved yet." };
     const payload = (result ?? {}) as {
@@ -93,7 +136,7 @@ export const createTimeCapsule = createServerFn({ method: "POST" })
       if (payload.reason === "insufficient_credits") {
         return {
           ok: false as const,
-          error: `You need ${payload.cost ?? TIME_CAPSULE_COSTS[data.months]} Same Credits for this capsule.`,
+          error: `You need ${payload.cost ?? capsuleCost} Same Credits for this capsule.`,
           reason: payload.reason,
         };
       }
@@ -206,6 +249,6 @@ export const listSameCreditPurchaseIntents = createServerFn({ method: "GET" })
       .eq("user_id", context.userId)
       .order("created_at", { ascending: false })
       .limit(20);
-    if (error) throw new Error("Purchase history is temporarily unavailable.");
+    if (error) throw new UserFacingError("Purchase history is temporarily unavailable.");
     return { items: data ?? [] };
   });

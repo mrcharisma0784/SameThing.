@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- lifecycle tables are added by the account migration and may precede generated types. */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { isMissingPostgresColumn } from "@/lib/db-errors";
+import { UserFacingError, userErrorMessage } from "@/lib/user-errors";
 
 export const ACCOUNT_DELETION_DAYS = 30;
 export const EXPORT_COOLDOWN_DAYS = 30;
@@ -49,12 +50,12 @@ export async function requestDeletion(userId: string) {
     })
     .select("id, request_type, status, requested_at, scheduled_for")
     .single();
-  if (error) return { ok: false as const, error: error.message };
+  if (error) return { ok: false as const, error: userErrorMessage(error) };
   const { error: updateError } = await db
     .from("profiles")
     .update({ deletion_scheduled_for: scheduledFor })
     .eq("id", userId);
-  if (updateError) return { ok: false as const, error: updateError.message };
+  if (updateError) return { ok: false as const, error: userErrorMessage(updateError) };
   return { ok: true as const, request };
 }
 
@@ -65,7 +66,7 @@ export async function cancelDeletion(userId: string) {
     .from("profiles")
     .update({ deletion_scheduled_for: null, deletion_cancelled_until: cooldownUntil })
     .eq("id", userId);
-  if (profileError) return { ok: false as const, error: profileError.message };
+  if (profileError) return { ok: false as const, error: userErrorMessage(profileError) };
   const { error } = await db
     .from("account_data_requests")
     .update({
@@ -76,7 +77,7 @@ export async function cancelDeletion(userId: string) {
     .eq("user_id", userId)
     .eq("request_type", "deletion")
     .in("status", ["pending", "scheduled", "in_progress"]);
-  if (error) return { ok: false as const, error: error.message };
+  if (error) return { ok: false as const, error: userErrorMessage(error) };
   return { ok: true as const, cooldownUntil };
 }
 
@@ -260,7 +261,7 @@ export async function pauseProfile(userId: string) {
     .select("paused_at, deletion_scheduled_for")
     .eq("id", userId)
     .maybeSingle();
-  if (readError) return { ok: false as const, error: readError.message };
+  if (readError) return { ok: false as const, error: userErrorMessage(readError) };
   if (profile?.deletion_scheduled_for) {
     return {
       ok: false as const,
@@ -270,7 +271,7 @@ export async function pauseProfile(userId: string) {
   if (profile?.paused_at) return { ok: true as const, pausedAt: profile.paused_at as string };
   const pausedAt = new Date().toISOString();
   const { error } = await db.from("profiles").update({ paused_at: pausedAt }).eq("id", userId);
-  if (error) return { ok: false as const, error: error.message };
+  if (error) return { ok: false as const, error: userErrorMessage(error) };
   for (const table of PAUSE_TABLES) {
     const { error: hideError } = await db
       .from(table)
@@ -314,7 +315,7 @@ export async function resumeProfile(userId: string) {
 export async function resumeIfSignedInAgain(userId: string, pausedAt: string) {
   const db = supabaseAdmin as any;
   const { data, error } = await db.auth.admin.getUserById(userId);
-  if (error) throw new Error("Could not verify account sign-in state.");
+  if (error) throw new UserFacingError("Could not verify account sign-in state.");
   const lastLogin = data?.user?.last_sign_in_at ? new Date(data.user.last_sign_in_at).getTime() : 0;
   if (lastLogin > new Date(pausedAt).getTime()) {
     const result = await resumeProfile(userId);
@@ -336,7 +337,7 @@ export async function getPausedUserIds(ids: string[]): Promise<Set<string>> {
       .not("paused_at", "is", null);
     if (error) {
       if (isMissingPostgresColumn(error, "paused_at")) return new Set();
-      throw new Error("Could not verify paused account visibility.");
+      throw new UserFacingError("Could not verify paused account visibility.");
     }
     for (const row of data ?? []) pausedIds.add(row.id);
   }

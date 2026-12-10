@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { Phone } from "lucide-react";
 import { pulseHaptic } from "@/lib/haptics";
 import { rememberPostAuthPath, safeNextPath } from "@/lib/auth-redirect";
+import { authErrorMessage } from "@/lib/user-errors";
 export const Route = createFileRoute("/auth")({
   validateSearch: z.object({
     mode: z.enum(["signin", "signup"]).optional(),
@@ -158,7 +159,7 @@ function AuthPage() {
       }
       router.history.replace(nextPath);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't authenticate.");
+      toast.error(authErrorMessage(err, "sign in"));
     } finally {
       setLoading(false);
     }
@@ -186,7 +187,7 @@ function AuthPage() {
       if (error) throw error;
       if (data.url) window.location.assign(data.url);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't sign in with Google.");
+      toast.error(authErrorMessage(err, "google sign in"));
       setLoading(false);
     }
   };

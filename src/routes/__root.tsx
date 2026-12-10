@@ -7,7 +7,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { AuthProvider } from "@/hooks/use-auth";
@@ -18,6 +18,7 @@ import { APPEARANCE_BOOT_SCRIPT } from "@/lib/appearance";
 import { MaintenanceGuard } from "@/components/MaintenanceGuard";
 import { PostAuthRedirect } from "@/components/PostAuthRedirect";
 import { getSiteUrl } from "@/lib/site-url";
+import { describeError } from "@/lib/user-errors";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 
@@ -44,9 +45,9 @@ function NotFoundComponent() {
 }
 
 function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
-  console.error(error);
   const router = useRouter();
-  const errorMessage = error instanceof Error ? error.message : undefined;
+  // Never show raw error text: known failures get a plain message, the rest a short code.
+  const errorMessage = useMemo(() => describeError(error, "route render").message, [error]);
 
   return (
     <div className="flex min-h-dvh items-center justify-center bg-background px-4">
