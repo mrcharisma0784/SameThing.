@@ -506,8 +506,8 @@ export const completeOnboarding = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i) => OnboardInput.parse(i))
   .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
-    const { error } = await supabase
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
       .from("profiles")
       .update({
         username: data.username,
@@ -515,7 +515,7 @@ export const completeOnboarding = createServerFn({ method: "POST" })
         language: data.language,
         onboarded_at: new Date().toISOString(),
       })
-      .eq("id", userId);
+      .eq("id", context.userId);
     if (error) {
       if (String(error.message).toLowerCase().includes("unique")) {
         return { error: "That username is taken." };
