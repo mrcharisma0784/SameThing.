@@ -121,8 +121,6 @@ function CreditsPage() {
         </div>
 
         <section className="relative mt-5 overflow-hidden rounded-2xl border border-accent/30 bg-card p-5">
-          <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full border border-accent/15" />
-          <div className="pointer-events-none absolute -right-2 -top-4 h-20 w-20 rounded-full border border-accent/10" />
           <div className="absolute right-4 top-4 z-10 grid h-11 w-11 shrink-0 place-items-center rounded-full border border-accent/35 bg-accent/10 text-accent">
             <Wallet className="h-5 w-5" />
           </div>

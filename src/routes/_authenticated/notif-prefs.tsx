@@ -284,6 +284,29 @@ function NotifPrefsPage() {
         )}
 
         <section className="mt-5 rounded-3xl border border-border/80 bg-card p-5">
+          <p className="text-xs uppercase tracking-widest text-muted-foreground">
+            Show Inbox notifications from
+          </p>
+          <div className="mt-3 grid grid-cols-4 gap-2">
+            {RETENTION_OPTIONS.map((option) => (
+              <button
+                key={option.hours}
+                type="button"
+                onClick={() => void selectRetention(option.hours)}
+                disabled={saving}
+                className={`h-9 rounded-full border text-sm transition-colors ${
+                  retentionHours === option.hours
+                    ? "border-accent bg-accent text-accent-foreground"
+                    : "border-border bg-background text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="mt-5 rounded-3xl border border-border/80 bg-card p-5">
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
               <p className="text-sm text-foreground">Silent mode</p>
@@ -330,29 +353,6 @@ function NotifPrefsPage() {
               </div>
             );
           })}
-        </section>
-
-        <section className="mt-5 rounded-3xl border border-border/80 bg-card p-4">
-          <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
-            Show Inbox notifications from
-          </p>
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {RETENTION_OPTIONS.map((option) => (
-              <button
-                key={option.hours}
-                type="button"
-                onClick={() => void selectRetention(option.hours)}
-                disabled={saving}
-                className={`rounded-full border px-3 py-1 text-xs transition-colors ${
-                  retentionHours === option.hours
-                    ? "border-accent bg-accent text-accent-foreground"
-                    : "border-border bg-background text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
         </section>
       </AppShell>
     </OnboardingGate>

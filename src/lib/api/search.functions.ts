@@ -85,7 +85,7 @@ export const searchThings = createServerFn({ method: "GET" })
     const baseQuery = supabaseAdmin
       .from("things")
       .select(
-        "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, share_palette, share_font, created_at, user_id, visibility",
+        "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, thing_type, share_palette, share_font, created_at, user_id, visibility",
       )
       .eq("hidden", false)
       .eq("safety_flag", false)

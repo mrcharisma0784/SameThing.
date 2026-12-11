@@ -224,19 +224,19 @@ function CapsulesPage() {
             </div>
           )}
 
-          <div className="mt-5 flex items-center gap-2 text-xs text-muted-foreground">
+          <div className="mt-5 flex items-center justify-center gap-2 text-xs text-muted-foreground">
             <Hourglass className="h-4 w-4 shrink-0" />
             <span>
               {openAt ? `Opens ${formatOpenDate(openAt)}` : "Pick a date"} · {text.length}/600
             </span>
           </div>
-          <p className="mt-2 text-[11px] uppercase tracking-widest text-muted-foreground">
-            {premium
-              ? "PremiumThing. · every capsule is free"
-              : firstCapsule
-                ? "Your first Time Capsule is free · later capsules use Same Credits"
+          {(premium || !firstCapsule) && (
+            <p className="mt-2 text-[11px] uppercase tracking-widest text-muted-foreground">
+              {premium
+                ? "PremiumThing. · every capsule is free"
                 : `This capsule uses ${selectedCost} Same Credits`}
-          </p>
+            </p>
+          )}
 
           <Button
             onClick={() => void add()}

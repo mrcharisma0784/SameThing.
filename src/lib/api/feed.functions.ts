@@ -230,7 +230,7 @@ async function attachMyVotes<T extends ThingRow>(rows: T[], viewerId: string | n
 }
 
 const FEED_COLUMNS =
-  "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, boosted_at, boosted_until, boost_duration_hours, share_palette, share_font, created_at, user_id, visibility";
+  "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, thing_type, boosted_at, boosted_until, boost_duration_hours, share_palette, share_font, created_at, user_id, visibility";
 
 export const getFeed = createServerFn({ method: "GET" })
   .inputValidator((i) => FeedInput.parse(i))
@@ -422,7 +422,7 @@ export const getThing = createServerFn({ method: "GET" })
     const { data: rawThing } = await supabaseAdmin
       .from("things")
       .select(
-        "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, boosted_at, boosted_until, boost_duration_hours, share_palette, share_font, created_at, user_id, hidden, safety_flag, visibility",
+        "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, thing_type, boosted_at, boosted_until, boost_duration_hours, share_palette, share_font, created_at, user_id, hidden, safety_flag, visibility",
       )
       .eq("id", data.id)
       .eq("hidden", false)

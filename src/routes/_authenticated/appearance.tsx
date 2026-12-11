@@ -426,48 +426,72 @@ function AppearancePage() {
 
 const DENSITY_OPTIONS: Array<{ key: FeedDensity; label: string; hint: string }> = [
   { key: "standard", label: "Standard", hint: "The usual SameThing. feed." },
-  { key: "comfortable", label: "Comfortable", hint: "One roomy column with larger text." },
-  { key: "compact", label: "Compact", hint: "Tighter cards, more Things on screen." },
+  { key: "comfortable", label: "Comfortable", hint: "Reading view: one Thing in focus." },
+  { key: "compact", label: "Compact", hint: "List view: quick to scan." },
 ];
 
 function DensityPreview({ density }: { density: FeedDensity }) {
-  const rows = density === "compact" ? 4 : density === "comfortable" ? 2 : 3;
-  const gap = density === "compact" ? "gap-1" : density === "comfortable" ? "gap-2.5" : "gap-1.5";
-  const bar = density === "compact" ? "h-1" : density === "comfortable" ? "h-2" : "h-1.5";
+  const line = "h-1 rounded-full bg-muted-foreground/40";
   return (
-    <div className={`flex h-14 w-full flex-col justify-center ${gap}`} aria-hidden="true">
-      {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className={`${bar} w-full rounded-full bg-muted-foreground/30`} />
-      ))}
+    <div
+      className="flex h-14 w-16 shrink-0 flex-col justify-center gap-1 rounded-lg bg-background p-1.5"
+      aria-hidden="true"
+    >
+      {density === "comfortable" ? (
+        <div className="flex h-full flex-col items-center justify-center gap-1 rounded-md border border-border">
+          <div className={`${line} w-8`} />
+          <div className={`${line} w-6`} />
+          <div className="mt-0.5 h-2 w-9 rounded-full bg-accent/50" />
+        </div>
+      ) : density === "compact" ? (
+        [0, 1, 2, 3].map((i) => (
+          <div key={i} className="flex items-center gap-1 border-b border-border pb-0.5">
+            <div className="h-1.5 w-1.5 rounded-full bg-accent/60" />
+            <div className={`${line} flex-1`} />
+          </div>
+        ))
+      ) : (
+        [0, 1].map((i) => (
+          <div key={i} className="space-y-1 rounded-md border border-border p-1">
+            <div className={`${line} w-full`} />
+            <div className={`${line} w-2/3`} />
+          </div>
+        ))
+      )}
     </div>
   );
 }
 
 function FeedDensitySection() {
   const { density, choose } = useFeedDensity();
-  const current = DENSITY_OPTIONS.find((o) => o.key === density) ?? DENSITY_OPTIONS[0];
   return (
     <section className="mt-5 rounded-2xl border border-border bg-card p-5">
       <Label className="text-xs uppercase tracking-widest text-muted-foreground">Feed layout</Label>
       <p className="mt-1 text-xs text-muted-foreground">
         How Things are laid out in your feed. Saved on this device and your profile.
       </p>
-      <div role="radiogroup" aria-label="Feed layout" className="mt-3 grid grid-cols-3 gap-2">
-        {DENSITY_OPTIONS.map(({ key, label }) => (
+      <div role="radiogroup" aria-label="Feed layout" className="mt-3 space-y-2">
+        {DENSITY_OPTIONS.map(({ key, label, hint }) => (
           <button
             key={key}
             type="button"
             role="radio"
             aria-checked={density === key}
             onClick={() => choose(key)}
-            className={`flex flex-col items-center gap-2 rounded-2xl border px-3 py-3 text-xs transition-colors ${density === key ? "border-accent bg-accent/10 text-foreground" : "border-border text-muted-foreground hover:bg-secondary/40"}`}
+            className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors ${density === key ? "border-accent bg-accent/10" : "border-border hover:bg-secondary/40"}`}
           >
             <DensityPreview density={key} />
-            {label}
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm text-foreground">{label}</span>
+              <span className="block text-xs text-muted-foreground">{hint}</span>
+            </span>
+            <span
+              className={`h-4 w-4 shrink-0 rounded-full border ${density === key ? "border-[5px] border-accent" : "border-border"}`}
+              aria-hidden="true"
+            />
           </button>
         ))}
       </div>
-      <p className="mt-2 text-[11px] text-muted-foreground">{current.hint}</p>
     </section>
   );
 }

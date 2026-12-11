@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  VisibilityPicker,
+  VISIBILITY_OPTIONS,
   visibilityOption,
   type ThingVisibility,
 } from "@/components/VisibilityPicker";
@@ -29,6 +29,7 @@ import {
   ThumbsUp,
   Trash2,
   Archive,
+  Check,
 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -69,6 +70,7 @@ export type ThingCardData = {
   title: string | null;
   simplified_text: string;
   language?: string;
+  thing_type?: "confession" | "question" | null;
   tags?: string[];
   is_anonymous?: boolean;
   /** Set by the server on a public profile when this is the person's pinned Thing. */
@@ -490,6 +492,11 @@ export function ThingCard({
   const badge = isBadgeActive(local.same_count ?? 0, local.total_votes ?? 0);
   const votesHidden = Boolean(local.hide_votes) && !isOwn;
   const mineTag = isOwn ? "MyThing." : null;
+  const typeTag = local.thing_type ? (
+    <span className="rounded-full bg-accent/20 px-2 py-0.5 text-[11px] font-medium uppercase tracking-widest text-accent">
+      {local.thing_type === "confession" ? "Confession" : "Question"}
+    </span>
+  ) : null;
   const titleSize = featured ? "text-2xl sm:text-3xl" : "text-xl";
   const isMyOwnAuthor = local.author && profile && local.author.username === profile.username;
   const isPremiumThing = local.author?.plan === "premium";
@@ -563,6 +570,7 @@ export function ThingCard({
               <span className="truncate text-xs text-foreground">@{local.author.username}</span>
             </Link>
           )}
+          {!mineTag && typeTag}
           {isBoostActive && (
             <span className="flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] uppercase tracking-widest text-accent">
               <Sparkles className="h-3 w-3" /> Featured
@@ -578,6 +586,7 @@ export function ThingCard({
               {mineTag}
             </span>
           )}
+          {mineTag && typeTag}
           {local.is_rare_thing && (
             <span className="rounded-full bg-[oklch(var(--rare)/0.18)] px-2 py-0.5 text-[11px] uppercase tracking-widest text-[color:var(--rare)]">
               ✦ Rare
@@ -793,14 +802,31 @@ export function ThingCard({
                   <p className="pb-2 text-[11px] uppercase tracking-widest text-muted-foreground">
                     Who can see this
                   </p>
-                  <VisibilityPicker
-                    value={visibilityOption(local.visibility).value}
-                    disabled={ownerActionBusy}
-                    onChange={(next) => {
-                      if (next !== visibilityOption(local.visibility).value)
-                        void ownerUpdate({ visibility: next });
-                    }}
-                  />
+                  <div role="radiogroup" aria-label="Who can see this" className="-mx-3">
+                    {VISIBILITY_OPTIONS.map(({ value, label, Icon }) => {
+                      const selected = visibilityOption(local.visibility).value === value;
+                      return (
+                        <button
+                          key={value}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          disabled={ownerActionBusy}
+                          onClick={() => {
+                            if (!selected) void ownerUpdate({ visibility: value });
+                          }}
+                          className={cn(
+                            "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm hover:bg-secondary disabled:opacity-50",
+                            selected ? "text-foreground" : "text-muted-foreground",
+                          )}
+                        >
+                          <Icon className="h-4 w-4" />
+                          <span className="flex-1">{label}</span>
+                          {selected && <Check className="h-4 w-4 text-accent" />}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
                 <div className="mt-1 border-t border-border pt-1">
                   <p className="px-3 py-1.5 text-[11px] uppercase tracking-widest text-muted-foreground">

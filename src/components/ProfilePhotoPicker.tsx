@@ -7,10 +7,12 @@ export type PreparedProfilePhoto = { image: string; mime: "image/webp" | "image/
 export function ProfilePhotoPicker({
   premium,
   busy,
+  uploadError,
   onPrepared,
 }: {
   premium: boolean;
   busy?: boolean;
+  uploadError?: boolean;
   onPrepared: (photo: PreparedProfilePhoto) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -108,14 +110,14 @@ export function ProfilePhotoPicker({
           </span>
         </span>
       </Button>
-      <p className="text-[12px] leading-relaxed text-muted-foreground">
-        Still photos: up to 5 MiB. Premium GIFs: up to 2 MiB, 5 seconds and 12 fps. Camera capture
-        is not enabled in the app.
-      </p>
-      {error && (
-        <p role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
+      {(error || uploadError) && (
+        <div role="alert" className="space-y-1">
+          {error && <p className="text-xs text-destructive">{error}</p>}
+          <p className="text-[12px] leading-relaxed text-muted-foreground">
+            Still photos: up to 5 MiB. Premium GIFs: up to 2 MiB, 5 seconds and 12 fps. Camera
+            capture is not enabled in the app.
+          </p>
+        </div>
       )}
     </div>
   );

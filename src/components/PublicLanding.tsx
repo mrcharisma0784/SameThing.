@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Brand } from "@/components/Brand";
-import { LegalLinks } from "@/components/LegalLinks";
 import { cn } from "@/lib/utils";
 
 function LandingBrand({ size = "sm" }: { size?: "sm" | "md" }) {
@@ -355,7 +354,6 @@ export function PublicLanding() {
           <div className="mt-4 divide-y divide-border/60 border-y border-border/60">
             {[
               ["Research API", "Page, workspace and endpoints are temporarily unavailable."],
-              ["Same Credits", "A little balance for the ways of taking part worth keeping."],
               ["Test User", "Small, thoughtful product trials and feedback."],
             ].map(([title, description]) => (
               <div key={title} className="flex items-start justify-between gap-4 py-4">
@@ -397,8 +395,8 @@ export function PublicLanding() {
       </main>
 
       <footer className="relative z-10 border-t border-border/70 bg-card/25">
-        <div className="mx-auto grid max-w-6xl gap-7 px-4 py-8 sm:px-6 lg:grid-cols-[1.1fr_1fr_1fr] lg:px-8 lg:py-10">
-          <div>
+        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-7 px-4 py-8 sm:px-6 lg:grid-cols-[1.1fr_1fr_1fr_1fr] lg:px-8 lg:py-10">
+          <div className="col-span-2 lg:col-span-1">
             <Link to="/" aria-label="SameThing home" className="inline-flex items-center">
               <LandingBrand size="md" />
             </Link>
@@ -412,28 +410,38 @@ export function PublicLanding() {
               <Link to="/documentation" className="w-fit hover:text-foreground">
                 Documentation
               </Link>
+            </div>
+          </div>
+          <div className="lg:order-last">
+            <p className="text-[11px] uppercase tracking-[0.2em] text-accent">Policies</p>
+            <div className="mt-4 grid gap-2 text-sm text-muted-foreground">
               <Link
-                to="/research-api"
-                onClick={(event) => event.preventDefault()}
-                aria-disabled="true"
-                tabIndex={-1}
-                className="w-fit cursor-not-allowed opacity-60"
+                to="/terms"
+                search={{ minimal: "true" }}
+                className="w-fit hover:text-foreground"
               >
-                Research API
+                Terms
+              </Link>
+              <Link
+                to="/privacy"
+                search={{ minimal: "true" }}
+                className="w-fit hover:text-foreground"
+              >
+                Privacy
               </Link>
             </div>
           </div>
           <div>
-            <p className="text-[11px] uppercase tracking-[0.2em] text-accent">Elsewhere</p>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-accent">Support</p>
             <div className="mt-4 grid gap-2 text-sm text-muted-foreground">
               <a href="mailto:samething@bot.cue.im" className="w-fit hover:text-foreground">
                 Contact
               </a>
+              <Link to="/faq" search={{ minimal: "true" }} className="w-fit hover:text-foreground">
+                FAQ
+              </Link>
             </div>
           </div>
-        </div>
-        <div className="mx-auto max-w-6xl border-t border-border/60 px-4 py-4 sm:px-6 lg:px-8">
-          <LegalLinks />
         </div>
         <div className="mx-auto flex max-w-6xl flex-row items-center justify-between gap-2 border-t border-border/60 px-4 py-4 text-[10px] uppercase tracking-[0.15em] text-muted-foreground sm:px-6 lg:px-8">
           <span className="whitespace-nowrap">© {new Date().getFullYear()} SameThing.</span>

@@ -11,7 +11,7 @@ export const MAX_SAVED_THINGS = 500;
 const ThingIdInput = z.object({ thing_id: z.string().uuid() });
 
 const SAVED_THING_COLUMNS =
-  "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, boosted_at, boosted_until, boost_duration_hours, share_palette, share_font, created_at, user_id, visibility";
+  "id, simplified_text, title, language, tags, is_anonymous, is_open_to_chat, comments_closed, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, hide_likes, hide_votes, is_rare_thing, thing_type, boosted_at, boosted_until, boost_duration_hours, share_palette, share_font, created_at, user_id, visibility";
 
 type SavedThingRow = {
   visibility?: string | null;

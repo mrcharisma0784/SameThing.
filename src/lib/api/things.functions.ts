@@ -84,6 +84,7 @@ const DropInput = z.object({
   visibility: z.enum(["public", "followers", "private"]).default("public"),
   // One random id per post attempt. A retry with the same id returns the stored Thing.
   client_request_id: z.string().uuid().optional(),
+  thing_type: z.enum(["confession", "question"]).nullable().optional(),
 });
 
 async function checkMentionsAllowed(
@@ -220,6 +221,7 @@ export const dropThing = createServerFn({ method: "POST" })
         is_open_to_chat: prof?.messages_open ?? false,
         comments_closed: data.comments_closed,
         visibility: data.visibility,
+        ...(data.thing_type ? { thing_type: data.thing_type } : {}),
         safety_flag: false,
         hidden: false,
         ...(data.client_request_id ? { client_request_id: data.client_request_id } : {}),
@@ -717,7 +719,9 @@ export const getArchivedThings = createServerFn({ method: "GET" })
     const cutoff = new Date(Date.now() - ARCHIVE_RETENTION_MS).toISOString();
     const { data, error } = await db
       .from("things")
-      .select("id, title, raw_text, created_at, deleted_at")
+      .select(
+        "id, title, raw_text, simplified_text, language, tags, is_anonymous, comments_closed, hide_likes, hide_votes, visibility, same_count, nah_count, total_votes, similarity_score, comment_count, like_count, is_rare_thing, thing_type, share_palette, share_font, created_at, deleted_at",
+      )
       .eq("user_id", context.userId)
       .not("deleted_at", "is", null)
       .is("moderation_removed_at", null)
@@ -732,13 +736,12 @@ export const getArchivedThings = createServerFn({ method: "GET" })
       };
     return {
       error: null as string | null,
-      things: (data ?? []) as Array<{
-        id: string;
-        title: string | null;
-        raw_text: string | null;
-        created_at: string;
-        deleted_at: string;
-      }>,
+      things: (data ?? []) as Array<
+        import("@/components/ThingCard").ThingCardData & {
+          raw_text: string | null;
+          deleted_at: string;
+        }
+      >,
       retentionDays: ARCHIVE_RETENTION_DAYS,
     };
   });

@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { MentionTextarea } from "@/components/MentionTextarea";
+import { ScheduledThings } from "@/components/ScheduledThings";
+import { scheduleThing } from "@/lib/api/schedule.functions";
 import { dropThing } from "@/lib/api/things.functions";
 import { addCustomTag, getMyProfile } from "@/lib/api/me.functions";
 import { suggestTags } from "@/lib/api/ai.functions";
@@ -57,6 +59,7 @@ type DropDraft = {
   tags: string[];
   anonymous: boolean;
   commentsClosed: boolean;
+  thingType?: "confession" | "question" | null;
   savedAt: number;
 };
 
@@ -79,6 +82,10 @@ function normalizeDraft(value: unknown): DropDraft | null {
       : [],
     anonymous: Boolean(parsed.anonymous),
     commentsClosed: Boolean(parsed.commentsClosed),
+    thingType:
+      parsed.thingType === "confession" || parsed.thingType === "question"
+        ? parsed.thingType
+        : null,
     savedAt: parsed.savedAt,
   };
 }
@@ -134,6 +141,9 @@ function DropPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const drop = useServerFn(dropThing);
+  const schedule = useServerFn(scheduleThing);
+  const [scheduleOn, setScheduleOn] = useState(false);
+  const [publishAt, setPublishAt] = useState("");
   const addTag = useServerFn(addCustomTag);
   const fetchProfile = useServerFn(getMyProfile);
   const suggest = useServerFn(suggestTags);
@@ -149,6 +159,7 @@ function DropPage() {
   const [anonymous, setAnonymous] = useState(false);
   const [visibility, setVisibility] = useState<ThingVisibility>("public");
   const [commentsClosed, setCommentsClosed] = useState(false);
+  const [thingType, setThingType] = useState<"confession" | "question" | null>(null);
   const [newTag, setNewTag] = useState("");
   const [addingTag, setAddingTag] = useState(false);
   const [dropComplete, setDropComplete] = useState(false);
@@ -221,6 +232,7 @@ function DropPage() {
       tags,
       anonymous,
       commentsClosed,
+      thingType,
       savedAt: Date.now(),
     };
     const next = [draft, ...drafts.filter((item) => item.id !== draft.id)].slice(0, MAX_DRAFTS);
@@ -242,6 +254,7 @@ function DropPage() {
     setTags(draft.tags);
     setAnonymous(draft.anonymous);
     setCommentsClosed(draft.commentsClosed);
+    setThingType(draft.thingType ?? null);
     setActiveDraftId(draft.id);
     placeholderTouched.current = true;
   };
@@ -381,10 +394,34 @@ function DropPage() {
 
   const m = useMutation({
     mutationFn: async () => {
+      if (scheduleOn) {
+        const when = new Date(publishAt);
+        if (Number.isNaN(when.getTime())) throw new DefinitiveError("Pick a date and time.");
+        const res = await schedule({
+          data: {
+            raw_text: raw,
+            tags,
+            is_anonymous: anonymous,
+            comments_closed: commentsClosed,
+            visibility,
+            publish_at: when.toISOString(),
+            thing_type: thingType,
+          },
+        });
+        if (res.error) throw new DefinitiveError(res.error);
+        return null;
+      }
       // One id per attempt. It is reused for retries of the same content, so if the first
       // request reached the server but its answer was lost, the retry returns that Thing
       // instead of creating a second one.
-      const signature = JSON.stringify([raw, tags, anonymous, commentsClosed, visibility]);
+      const signature = JSON.stringify([
+        raw,
+        tags,
+        anonymous,
+        commentsClosed,
+        visibility,
+        thingType,
+      ]);
       let pending =
         pendingRequestRef.current ?? (userId ? pendingRequestStore.read(pendingKey(userId)) : null);
       if (!pending || pending.signature !== signature) {
@@ -402,6 +439,7 @@ function DropPage() {
             comments_closed: commentsClosed,
             visibility,
             client_request_id: pending.id,
+            thing_type: thingType,
           },
         }),
       );
@@ -418,6 +456,16 @@ function DropPage() {
         writeDrafts(userId, next);
         setDrafts(next);
         setActiveDraftId(null);
+      }
+      if (scheduleOn) {
+        toast.success("Scheduled.");
+        setRaw("");
+        setTags([]);
+        setThingType(null);
+        setScheduleOn(false);
+        setPublishAt("");
+        void qc.invalidateQueries({ queryKey: ["scheduled-things"] });
+        return;
       }
       setDropComplete(true);
       toast.success("Dropped.");
@@ -532,6 +580,32 @@ function DropPage() {
                 )}
               </div>
             )}
+          </div>
+
+          <div
+            role="group"
+            aria-label="Thing type (optional)"
+            className="flex items-center gap-2 px-1"
+          >
+            <span className="mr-auto text-xs uppercase tracking-widest text-muted-foreground">
+              Type · optional
+            </span>
+            {(["confession", "question"] as const).map((type) => (
+              <button
+                key={type}
+                type="button"
+                aria-pressed={thingType === type}
+                onClick={() => setThingType((current) => (current === type ? null : type))}
+                className={cn(
+                  "rounded-full px-3 py-1 text-xs transition-colors",
+                  thingType === type
+                    ? "bg-accent/15 text-accent"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {type === "confession" ? "Confession" : "Question"}
+              </button>
+            ))}
           </div>
 
           <div className="rounded-2xl border border-border bg-card p-4">
@@ -657,7 +731,24 @@ function DropPage() {
               checked={commentsClosed}
               onChange={setCommentsClosed}
             />
+            <ToggleRow
+              label="Schedule for later"
+              hint="Posts automatically at the time you pick."
+              checked={scheduleOn}
+              onChange={setScheduleOn}
+            />
+            {scheduleOn && (
+              <input
+                type="datetime-local"
+                aria-label="Publish date and time"
+                value={publishAt}
+                onChange={(event) => setPublishAt(event.target.value)}
+                className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-accent"
+              />
+            )}
           </div>
+
+          <ScheduledThings />
 
           {drafts.length > 0 && (
             <section className="rounded-2xl border border-border bg-card p-4" aria-label="Drafts">
@@ -822,7 +913,8 @@ function DropPage() {
                 "Fix issues to drop"
               ) : (
                 <>
-                  Drop it <ArrowRight aria-hidden="true" className="ml-1 inline h-3.5 w-3.5" />
+                  {scheduleOn ? "Schedule it" : "Drop it"}{" "}
+                  <ArrowRight aria-hidden="true" className="ml-1 inline h-3.5 w-3.5" />
                 </>
               )}
             </Button>

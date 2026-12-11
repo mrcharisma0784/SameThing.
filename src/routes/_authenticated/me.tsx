@@ -1,3 +1,4 @@
+import { AvatarZoom } from "@/components/AvatarZoom";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -14,7 +15,6 @@ import { OnboardingGate } from "@/components/OnboardingGate";
 import { Eye, Settings as SettingsIcon } from "lucide-react";
 import { toast } from "sonner";
 import { getSiteUrl } from "@/lib/site-url";
-import { ProfileGlyph } from "@/components/ProfileGlyph";
 import { ProfilePhotoPicker, type PreparedProfilePhoto } from "@/components/ProfilePhotoPicker";
 import { uploadMyProfilePhoto, removeMyProfilePhoto } from "@/lib/api/me.functions";
 import { effectivePlan } from "@/lib/premium";
@@ -47,6 +47,7 @@ function MePage() {
   const uploadPhoto = useServerFn(uploadMyProfilePhoto);
   const removePhoto = useServerFn(removeMyProfilePhoto);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoFailed, setPhotoFailed] = useState(false);
 
   const [editing, setEditing] = useState(false);
   const [bio, setBio] = useState(profile?.bio || "");
@@ -104,16 +105,13 @@ function MePage() {
         <div className="md:grid md:grid-cols-[minmax(19rem,0.82fr)_minmax(0,1.18fr)] md:items-start md:gap-8 lg:gap-10">
           <section className="mb-6 rounded-2xl border border-border bg-card p-5 md:mb-0">
             <div className="flex items-center gap-4">
-              <div
-                className={`grid h-14 w-14 place-items-center rounded-full bg-background text-2xl ${plan === "premium" ? "premium-ring" : ""}`}
-              >
-                <ProfileGlyph
-                  value={profile?.emoji}
-                  photoUrl={profile?.avatar_url as string | null}
-                  photoClassName="h-full w-full"
-                  className="h-7 w-7"
-                />
-              </div>
+              <AvatarZoom
+                emoji={profile?.emoji}
+                photoUrl={profile?.avatar_url as string | null}
+                username={profile?.username ?? ""}
+                premium={plan === "premium"}
+                className="h-14 w-14 border-0 text-2xl"
+              />
               <div className="flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-serif text-xl text-foreground">@{profile?.username}</p>
@@ -203,18 +201,22 @@ function MePage() {
                   <ProfilePhotoPicker
                     premium={plan === "premium"}
                     busy={photoBusy || saving}
+                    uploadError={photoFailed}
                     onPrepared={(photo: PreparedProfilePhoto) => {
                       void (async () => {
                         setPhotoBusy(true);
+                        setPhotoFailed(false);
                         try {
                           const res = await uploadPhoto({ data: photo });
                           if (!res.ok) {
+                            setPhotoFailed(true);
                             toast.error(res.error);
                             return;
                           }
                           await refreshProfile();
                           toast.success("Profile photo saved.");
                         } catch {
+                          setPhotoFailed(true);
                           toast.error("Photo upload failed. Please try again.");
                         } finally {
                           setPhotoBusy(false);

@@ -24,9 +24,9 @@ export const APPEARANCE_EVENT = "samething:appearance-changed";
 export function readColorMode(): ColorMode | null {
   try {
     const value = window.localStorage.getItem(COLOR_MODE_KEY);
-    return value === "light" || value === "dark" || value === "system" ? value : null;
+    return value === "light" || value === "system" ? value : "dark";
   } catch {
-    return null;
+    return "dark";
   }
 }
 
@@ -106,4 +106,4 @@ export function themeColorFor(resolved: ResolvedAppearance): string {
  * Runs in <head> before first paint so a returning visitor never sees the wrong theme flash.
  * It mirrors resolveAppearance using the last applied theme saved by ThemeSync.
  */
-export const APPEARANCE_BOOT_SCRIPT = `(function(){try{var d=document.documentElement,s=window.localStorage,m=s.getItem(${JSON.stringify(COLOR_MODE_KEY)}),t=s.getItem(${JSON.stringify(APPLIED_THEME_KEY)})||${JSON.stringify(DEFAULT_THEME)},L=${JSON.stringify(LIGHT_THEMES)},q=function(x){return !!(window.matchMedia&&window.matchMedia(x).matches)},pl=L.indexOf(t)>-1,wl=m==='light'?true:m==='dark'?false:m==='system'?!q('(prefers-color-scheme: dark)'):pl,th=wl===pl?t:(wl?${JSON.stringify(LIGHT_BASE_THEME)}:${JSON.stringify(DARK_BASE_THEME)}),c=s.getItem(${JSON.stringify(CONTRAST_KEY)});d.dataset.theme=th;d.classList.toggle('dark',!wl);d.dataset.contrast=(c==='on'||(c!=='off'&&q('(prefers-contrast: more)')))?'high':'normal';}catch(e){}})();`;
+export const APPEARANCE_BOOT_SCRIPT = `(function(){try{var d=document.documentElement,s=window.localStorage,m=s.getItem(${JSON.stringify(COLOR_MODE_KEY)}),t=s.getItem(${JSON.stringify(APPLIED_THEME_KEY)})||${JSON.stringify(DEFAULT_THEME)},L=${JSON.stringify(LIGHT_THEMES)},q=function(x){return !!(window.matchMedia&&window.matchMedia(x).matches)},pl=L.indexOf(t)>-1,wl=m==='light'?true:m==='system'?!q('(prefers-color-scheme: dark)'):false,th=wl===pl?t:(wl?${JSON.stringify(LIGHT_BASE_THEME)}:${JSON.stringify(DARK_BASE_THEME)}),c=s.getItem(${JSON.stringify(CONTRAST_KEY)});d.dataset.theme=th;d.classList.toggle('dark',!wl);d.dataset.contrast=(c==='on'||(c!=='off'&&q('(prefers-contrast: more)')))?'high':'normal';}catch(e){}})();`;

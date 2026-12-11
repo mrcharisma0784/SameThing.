@@ -59,11 +59,12 @@ export function AvatarZoom({
             aria-modal="true"
             aria-label={`@${username}'s profile picture`}
             onClick={() => setOpen(false)}
-            className="fixed inset-0 z-[100] flex cursor-zoom-out items-center justify-center bg-background/90 p-6 backdrop-blur-md animate-in fade-in duration-200 motion-reduce:animate-none"
+            className="fixed inset-0 z-[100] flex cursor-zoom-out flex-col items-center justify-center gap-4 bg-background/90 p-6 backdrop-blur-md animate-in fade-in duration-200 motion-reduce:animate-none"
           >
+            <p className="font-serif text-xl text-foreground">@{username}</p>
             <div
               className={cn(
-                "grid aspect-square w-[min(88vw,26rem)] place-items-center overflow-hidden rounded-full border border-accent/50 bg-card shadow-2xl animate-in zoom-in-90 duration-200 motion-reduce:animate-none",
+                "grid aspect-square w-[min(64vw,17rem)] place-items-center overflow-hidden rounded-full border border-accent/50 bg-card shadow-2xl animate-in zoom-in-90 duration-200 motion-reduce:animate-none",
                 premium && "premium-ring",
               )}
             >
@@ -75,7 +76,7 @@ export function AvatarZoom({
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <span aria-hidden="true" className="text-[9rem] leading-none">
+                <span aria-hidden="true" className="text-[6rem] leading-none">
                   {emoji || "✹"}
                 </span>
               )}
