@@ -15,9 +15,26 @@ import { effectivePlan } from "@/lib/premium";
 import { ProfilePhotoPicker, type PreparedProfilePhoto } from "@/components/ProfilePhotoPicker";
 import { uploadMyProfilePhoto } from "@/lib/api/me.functions";
 import { ProfileGlyph } from "@/components/ProfileGlyph";
+import { ageFromBirthDate, MAX_AGE, MIN_AGE } from "@/lib/age";
 import { USERNAME_REGEX, sanitizeUsernameInput } from "@/lib/username";
 
 const GENDERS = ["woman", "man"];
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+const selectClass =
+  "h-10 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground outline-none focus:border-accent";
 
 /** Wraps a screen and ensures the user has completed onboarding and demographics. */
 export function OnboardingGate({ children }: { children: ReactNode }) {
@@ -31,8 +48,22 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   const [emoji, setEmoji] = useState(DEFAULT_AVATAR);
   const [language, setLanguage] = useState<"en" | "tr">("en");
   const [gender, setGender] = useState<string>("");
-  const [age, setAge] = useState<string>("");
+  const [birthDay, setBirthDay] = useState("");
+  const [birthMonth, setBirthMonth] = useState("");
+  const [birthYear, setBirthYear] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const thisYear = new Date().getFullYear();
+  const birthYears = Array.from({ length: MAX_AGE + 1 }, (_, i) => thisYear - i);
+  const daysInMonth =
+    birthMonth && birthYear
+      ? new Date(Number(birthYear), Number(birthMonth), 0).getDate()
+      : birthMonth
+        ? new Date(2000, Number(birthMonth), 0).getDate()
+        : 31;
+  useEffect(() => {
+    if (birthDay && Number(birthDay) > daysInMonth) setBirthDay("");
+  }, [birthDay, daysInMonth]);
 
   const needsOnboarding = !!user && !!profile && !profile.onboarded_at;
   const needsDemographics =
@@ -88,12 +119,13 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
       toast.error("Please select a gender.");
       return;
     }
-    const n = parseInt(age, 10);
-    if (!Number.isFinite(n) || n < 1 || n > 120) {
-      toast.error("Please enter a valid age.");
+    const birthDate = `${birthYear}-${birthMonth.padStart(2, "0")}-${birthDay.padStart(2, "0")}`;
+    const n = ageFromBirthDate(birthDate);
+    if (n === null || n < 0 || n > MAX_AGE) {
+      toast.error("Please enter a valid date of birth.");
       return;
     }
-    if (n < 15) {
+    if (n < MIN_AGE) {
       toast.error(
         "Under-15 registration is paused until verified parent or guardian approval is available.",
       );
@@ -103,7 +135,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
       return;
     }
     setSaving(true);
-    const res = await saveDemo({ data: { gender, age_range: String(n) } });
+    const res = await saveDemo({ data: { gender, birth_date: birthDate } });
     setSaving(false);
     if (res.error) {
       toast.error(res.error);
@@ -256,17 +288,49 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
               </div>
               <div>
                 <Label className="text-xs uppercase tracking-widest text-muted-foreground">
-                  Age
+                  Date of birth
                 </Label>
-                <Input
-                  type="number"
-                  min={1}
-                  max={120}
-                  value={age}
-                  onChange={(e) => setAge(e.target.value.replace(/[^\d]/g, "").slice(0, 3))}
-                  placeholder="e.g. 24"
-                  className="mt-1 bg-background"
-                />
+                <div className="mt-1 grid grid-cols-[1fr_1.4fr_1.2fr] gap-2">
+                  <select
+                    aria-label="Day of birth"
+                    value={birthDay}
+                    onChange={(e) => setBirthDay(e.target.value)}
+                    className={selectClass}
+                  >
+                    <option value="">Day</option>
+                    {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((d) => (
+                      <option key={d} value={String(d)}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Month of birth"
+                    value={birthMonth}
+                    onChange={(e) => setBirthMonth(e.target.value)}
+                    className={selectClass}
+                  >
+                    <option value="">Month</option>
+                    {MONTHS.map((m, i) => (
+                      <option key={m} value={String(i + 1)}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Year of birth"
+                    value={birthYear}
+                    onChange={(e) => setBirthYear(e.target.value)}
+                    className={selectClass}
+                  >
+                    <option value="">Year</option>
+                    {birthYears.map((y) => (
+                      <option key={y} value={String(y)}>
+                        {y}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <p className="mt-1 text-[11px] text-muted-foreground">
                   The general minimum age is 15. Under-15 registration requires verified parent or
                   guardian approval, but that verification is not available yet. Higher local age
@@ -275,7 +339,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
               </div>
               <Button
                 onClick={submitDemographics}
-                disabled={saving || !gender || !age}
+                disabled={saving || !gender || !birthDay || !birthMonth || !birthYear}
                 className="w-full rounded-full bg-accent text-accent-foreground hover:bg-accent/90"
               >
                 {saving ? "Saving…" : "Enter SameThing."}

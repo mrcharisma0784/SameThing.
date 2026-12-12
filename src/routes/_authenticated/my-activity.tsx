@@ -13,6 +13,7 @@ import { ThingCard } from "@/components/ThingCard";
 import { useAuth } from "@/hooks/use-auth";
 import { deleteThing, getArchivedThings, restoreThing } from "@/lib/api/things.functions";
 import { getSiteUrl } from "@/lib/site-url";
+import { ListRowsSkeleton } from "@/components/ThingCardSkeleton";
 
 export const Route = createFileRoute("/_authenticated/my-activity")({
   head: () => ({
@@ -105,7 +106,9 @@ function MyActivityPage() {
           </p>
 
           {isLoading ? (
-            <p className="mt-5 text-sm text-muted-foreground">Loading…</p>
+            <div className="mt-5">
+              <ListRowsSkeleton count={4} />
+            </div>
           ) : things.length === 0 ? (
             <p className="mt-5 text-sm text-muted-foreground">Nothing archived.</p>
           ) : (

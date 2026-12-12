@@ -8,6 +8,7 @@ import { getProfileConnections } from "@/lib/api/social.functions";
 import { effectivePlan } from "@/lib/premium";
 import { z } from "zod";
 import { displayBio } from "@/lib/profile-display";
+import { ListRowsSkeleton } from "@/components/ThingCardSkeleton";
 
 export const Route = createFileRoute("/connections/$username")({
   validateSearch: z.object({
@@ -75,7 +76,9 @@ function ConnectionsPage() {
       </div>
 
       {isLoading && (
-        <div className="mt-5 h-24 animate-pulse rounded-2xl border border-border bg-card" />
+        <div className="mt-5">
+          <ListRowsSkeleton count={4} />
+        </div>
       )}
       {isError && (
         <p className="mt-5 rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">

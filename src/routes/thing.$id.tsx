@@ -36,6 +36,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { serverErrorMessage } from "@/lib/user-errors";
+import { DetailSkeleton } from "@/components/ThingCardSkeleton";
 
 export const Route = createFileRoute("/thing/$id")({
   loader: async ({ params }) => {
@@ -198,7 +199,7 @@ function ThingDetail() {
   if (isLoading) {
     return (
       <AppShell>
-        <div className="h-64 animate-pulse rounded-2xl border border-border bg-card" />
+        <DetailSkeleton />
       </AppShell>
     );
   }

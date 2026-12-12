@@ -21,6 +21,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ProfileSkeleton } from "@/components/ThingCardSkeleton";
 
 export const Route = createFileRoute("/u/$username")({
   head: ({ params }) => ({
@@ -167,7 +168,7 @@ function PublicProfilePage() {
   return (
     <AppShell>
       <h1 className="sr-only">@{username}</h1>
-      {isLoading && <div className="h-64 animate-pulse rounded-2xl border border-border bg-card" />}
+      {isLoading && <ProfileSkeleton />}
       {!isLoading && !profile && (
         <p className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
           No one with that name.{" "}

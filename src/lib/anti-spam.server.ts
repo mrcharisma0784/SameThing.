@@ -1,6 +1,8 @@
 /* Server-only anti-spam helpers. */
 /* eslint-disable @typescript-eslint/no-explicit-any -- Supabase server client is intentionally abstracted at this boundary. */
 
+import { isMissingPostgresColumn } from "@/lib/db-errors";
+
 export const THING_DAILY_LIMIT = 3;
 export const POST_COOLDOWN_SECONDS = 60;
 export const COMMENT_COOLDOWN_SECONDS = 15;
@@ -37,6 +39,8 @@ export async function checkInteractionCooldown(db: Db, userId: string) {
     .eq("id", userId)
     .maybeSingle();
   if (error) {
+    // The cooldown is a soft guard: if its column is not deployed yet, never block the action.
+    if (isMissingPostgresColumn(error, "last_interaction_at")) return { ok: true as const };
     console.error("interaction cooldown read", error);
     return { ok: false as const, error: "Please try again in a moment." };
   }
@@ -55,7 +59,9 @@ export async function markInteraction(db: Db, userId: string) {
     .from("profiles")
     .update({ last_interaction_at: new Date().toISOString() })
     .eq("id", userId);
-  if (error) console.error("interaction cooldown write", error);
+  if (error && !isMissingPostgresColumn(error, "last_interaction_at")) {
+    console.error("interaction cooldown write", error);
+  }
 }
 
 export async function getCommentCooldown(db: Db, userId: string) {

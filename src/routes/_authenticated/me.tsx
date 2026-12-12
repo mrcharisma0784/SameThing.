@@ -24,6 +24,7 @@ import { displayBio } from "@/lib/profile-display";
 import { getMySavedThings } from "@/lib/api/saved.functions";
 import { ProfilePreviewModal } from "@/components/ProfilePreviewModal";
 import { sanitizeUsernameInput } from "@/lib/username";
+import { ThingStackSkeleton } from "@/components/ThingCardSkeleton";
 
 export const Route = createFileRoute("/_authenticated/me")({
   head: () => ({
@@ -320,9 +321,7 @@ function MePage() {
 
             {tab === "mine" ? (
               <div className="mt-4 flex flex-col gap-4">
-                {isLoading && (
-                  <div className="h-44 animate-pulse rounded-2xl border border-border bg-card" />
-                )}
+                {isLoading && <ThingStackSkeleton count={2} />}
                 {!isLoading && things.length === 0 && (
                   <p className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
                     Nothing yet.{" "}
@@ -337,9 +336,7 @@ function MePage() {
               </div>
             ) : (
               <div className="mt-4 flex flex-col gap-4">
-                {savedLoading && (
-                  <div className="h-44 animate-pulse rounded-2xl border border-border bg-card" />
-                )}
+                {savedLoading && <ThingStackSkeleton count={2} />}
                 {!savedLoading && savedThings.length === 0 && (
                   <p className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
                     No FavoriteCards yet. Tap the bookmark on a Thing to keep it here.

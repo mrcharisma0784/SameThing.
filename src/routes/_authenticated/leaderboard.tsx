@@ -11,7 +11,6 @@ import {
   Crown,
   Flame,
   Heart,
-  Loader2,
   MessageCircle,
   Quote,
   Sparkles,
@@ -29,6 +28,7 @@ import {
 } from "@/lib/api/leaderboard.functions";
 import { getSiteUrl } from "@/lib/site-url";
 import { cn } from "@/lib/utils";
+import { ListRowsSkeleton } from "@/components/ThingCardSkeleton";
 
 export const Route = createFileRoute("/_authenticated/leaderboard")({
   // Not ready yet — hidden from Settings and not reachable by URL for now.
@@ -167,8 +167,8 @@ function LeaderboardPage() {
         </div>
 
         {isLoading && (
-          <div className="mt-5 flex items-center justify-center gap-2 rounded-3xl border border-border bg-card px-5 py-12 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin text-accent" /> Reading this week’s signals…
+          <div className="mt-5">
+            <ListRowsSkeleton count={6} />
           </div>
         )}
 

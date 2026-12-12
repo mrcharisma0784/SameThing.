@@ -51,6 +51,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
+import { DetailSkeleton } from "@/components/ThingCardSkeleton";
 
 export const Route = createFileRoute("/quote/$id")({
   head: ({ params }) => ({
@@ -282,7 +283,7 @@ function QuoteDetailPage() {
   if (isLoading) {
     return (
       <AppShell>
-        <div className="h-72 animate-pulse rounded-2xl border border-border bg-card" />
+        <DetailSkeleton />
       </AppShell>
     );
   }

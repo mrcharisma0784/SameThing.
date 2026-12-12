@@ -15,7 +15,6 @@ import {
   Hand,
   Heart,
   Link2,
-  Loader2,
   LockKeyhole,
   MessageCircle,
   MessageSquare,
@@ -32,6 +31,7 @@ import { OnboardingGate } from "@/components/OnboardingGate";
 import { getAchievementOverview, claimAchievement } from "@/lib/api/achievements.functions";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
+import { ListRowsSkeleton } from "@/components/ThingCardSkeleton";
 
 export const Route = createFileRoute("/_authenticated/achievements")({
   head: () => ({
@@ -102,8 +102,8 @@ function AchievementsPage() {
         </div>
 
         {isLoading ? (
-          <div className="mt-8 flex justify-center text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin" />
+          <div className="mt-6">
+            <ListRowsSkeleton count={5} />
           </div>
         ) : (
           <>

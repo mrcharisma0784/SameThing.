@@ -445,7 +445,6 @@ export function PublicLanding() {
         </div>
         <div className="mx-auto flex max-w-6xl flex-row items-center justify-between gap-2 border-t border-border/60 px-4 py-4 text-[10px] uppercase tracking-[0.15em] text-muted-foreground sm:px-6 lg:px-8">
           <span className="whitespace-nowrap">© {new Date().getFullYear()} SameThing.</span>
-          <span className="whitespace-nowrap">for the in-between</span>
         </div>
       </footer>
     </div>

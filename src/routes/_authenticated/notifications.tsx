@@ -27,6 +27,7 @@ import { relativeTime } from "@/lib/thing-helpers";
 import { commentAnchor, notificationTarget } from "@/lib/notification-links";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { ListRowsSkeleton } from "@/components/ThingCardSkeleton";
 
 export const Route = createFileRoute("/_authenticated/notifications")({
   head: () => ({ meta: [{ title: "Inbox · SameThing." }] }),
@@ -478,9 +479,7 @@ function NotificationsPage() {
         </div>
 
         <div className="mt-5 flex flex-col gap-3">
-          {isLoading && (
-            <div className="h-20 animate-pulse rounded-2xl border border-border bg-card" />
-          )}
+          {isLoading && <ListRowsSkeleton count={5} />}
           {!isLoading && sorted.length === 0 && (
             <p className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
               Nothing yet. Drop a thing and see who relates.

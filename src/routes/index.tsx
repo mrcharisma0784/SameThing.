@@ -96,6 +96,7 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
       : "mine";
   });
   const [languageExpanded, setLanguageExpanded] = useState(false);
+  const [languagesShowAll, setLanguagesShowAll] = useState(false);
   useEffect(() => {
     if (typeof window !== "undefined") localStorage.setItem("feed:langScope", langScope);
   }, [langScope]);
@@ -114,6 +115,14 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
     language === "all"
       ? "global"
       : LANGUAGES.find((item) => item.code === language)?.label || language;
+  const allLanguageOptions = [{ code: "all", label: "global" }, ...LANGUAGES];
+  const compactLanguageOptions = allLanguageOptions.slice(0, 8);
+  // Collapsed: first 8, plus the currently selected language so it never disappears.
+  const languageOptions = languagesShowAll
+    ? allLanguageOptions
+    : compactLanguageOptions.some((item) => item.code === language)
+      ? compactLanguageOptions
+      : [...compactLanguageOptions, ...allLanguageOptions.filter((item) => item.code === language)];
   const feedTags = (profile?.feed_tags?.length ? profile.feed_tags : [...TAGS]) as string[];
 
   const {
@@ -253,13 +262,14 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
                 id="feed-language-list"
                 className="mt-2 flex flex-wrap gap-1.5 rounded-2xl border border-border bg-card p-3"
               >
-                {[{ code: "all", label: "global" }, ...LANGUAGES].map((item) => (
+                {languageOptions.map((item) => (
                   <button
                     key={item.code}
                     type="button"
                     onClick={() => {
                       setLangScope(item.code);
                       setLanguageExpanded(false);
+                      setLanguagesShowAll(false);
                     }}
                     aria-pressed={item.code === language}
                     className={cn(
@@ -272,6 +282,14 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
                     {item.label}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  aria-expanded={languagesShowAll}
+                  onClick={() => setLanguagesShowAll((expanded) => !expanded)}
+                  className="rounded-full border border-border px-3 py-1.5 text-xs tracking-wide text-muted-foreground hover:text-foreground"
+                >
+                  {languagesShowAll ? "− less" : "+ more"}
+                </button>
               </div>
             )}
           </section>

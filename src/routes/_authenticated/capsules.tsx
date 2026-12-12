@@ -19,6 +19,7 @@ import {
 } from "@/lib/api/credits.functions";
 import { getSiteUrl } from "@/lib/site-url";
 import { toast } from "sonner";
+import { ListRowsSkeleton } from "@/components/ThingCardSkeleton";
 
 type Capsule = { id: string; text: string; openAt: string; createdAt: string };
 
@@ -261,7 +262,7 @@ function CapsulesPage() {
 
         <section className="mt-3 space-y-2">
           {isLoading ? (
-            <div className="h-20 animate-pulse rounded-2xl border border-border bg-card" />
+            <ListRowsSkeleton count={3} />
           ) : capsules.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
               Nothing sealed yet.

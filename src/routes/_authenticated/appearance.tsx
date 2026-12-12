@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SettingsBackLink } from "@/components/SettingsBackLink";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronLeft, Lock, Monitor, Moon, Plus, Sun, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, GripVertical, Lock, Monitor, Moon, Plus, Sun, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { OnboardingGate } from "@/components/OnboardingGate";
 import { Label } from "@/components/ui/label";
@@ -75,6 +75,60 @@ function AppearancePage() {
     } finally {
       setSavingTags(false);
     }
+  };
+
+  // Drag-to-reorder for feed filter pills (pointer events: mouse + touch).
+  const listRef = useRef<HTMLDivElement>(null);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dragOffset, setDragOffset] = useState(0);
+  const dragRef = useRef<{ from: number; to: number; startY: number; rects: DOMRect[] } | null>(
+    null,
+  );
+  const startDrag = (event: React.PointerEvent<HTMLButtonElement>, index: number) => {
+    if (savingTags) return;
+    const rows = Array.from(
+      listRef.current?.querySelectorAll<HTMLElement>("[data-pill-row]") ?? [],
+    );
+    dragRef.current = {
+      from: index,
+      to: index,
+      startY: event.clientY,
+      rects: rows.map((row) => row.getBoundingClientRect()),
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDragIndex(index);
+    setDragOffset(0);
+  };
+  const moveDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    const delta = event.clientY - drag.startY;
+    setDragOffset(delta);
+    const origin = drag.rects[drag.from];
+    const centerY = origin.top + origin.height / 2 + delta;
+    let target = drag.from;
+    drag.rects.forEach((rect, i) => {
+      if (centerY > rect.top && centerY < rect.bottom) target = i;
+    });
+    if (centerY < drag.rects[0].top) target = 0;
+    if (centerY > drag.rects[drag.rects.length - 1].bottom) target = drag.rects.length - 1;
+    drag.to = target;
+  };
+  const endDrag = () => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    setDragIndex(null);
+    setDragOffset(0);
+    if (!drag || drag.from === drag.to) return;
+    const next = [...draftTags];
+    const [moved] = next.splice(drag.from, 1);
+    next.splice(drag.to, 0, moved);
+    void saveTags(next);
+  };
+  const cancelDrag = () => {
+    dragRef.current = null;
+    setDragIndex(null);
+    setDragOffset(0);
   };
 
   const addMatchingTag = async () => {
@@ -327,37 +381,29 @@ function AppearancePage() {
               {isPremium ? "Premium · free" : `Save filters · −${tagEditCost} Credits`}
             </p>
           )}
-          <div className="mt-3 space-y-1.5">
+          <div ref={listRef} className="mt-3 space-y-1.5">
             {draftTags.map((tag, index) => (
               <div
                 key={tag}
-                className="flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2"
+                data-pill-row
+                className={`flex items-center gap-2 rounded-xl border bg-background px-3 py-2 transition-shadow ${dragIndex === index ? "relative z-10 border-accent shadow-lg" : "border-border"}`}
+                style={
+                  dragIndex === index ? { transform: `translateY(${dragOffset}px)` } : undefined
+                }
               >
+                <button
+                  type="button"
+                  aria-label={`Drag to reorder ${tag}`}
+                  disabled={savingTags}
+                  onPointerDown={(event) => startDrag(event, index)}
+                  onPointerMove={moveDrag}
+                  onPointerUp={endDrag}
+                  onPointerCancel={cancelDrag}
+                  className="-ml-1 cursor-grab touch-none text-muted-foreground hover:text-foreground active:cursor-grabbing disabled:opacity-30"
+                >
+                  <GripVertical className="h-4 w-4" />
+                </button>
                 <span className="flex-1 truncate text-sm text-foreground">{tag}</span>
-                <button
-                  aria-label={`Move ${tag} up`}
-                  disabled={savingTags || index === 0}
-                  onClick={() => {
-                    const next = [...draftTags];
-                    [next[index - 1], next[index]] = [next[index], next[index - 1]];
-                    void saveTags(next);
-                  }}
-                  className="text-muted-foreground hover:text-foreground disabled:opacity-30"
-                >
-                  <ArrowUp className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  aria-label={`Move ${tag} down`}
-                  disabled={savingTags || index === draftTags.length - 1}
-                  onClick={() => {
-                    const next = [...draftTags];
-                    [next[index + 1], next[index]] = [next[index], next[index + 1]];
-                    void saveTags(next);
-                  }}
-                  className="text-muted-foreground hover:text-foreground disabled:opacity-30"
-                >
-                  <ArrowDown className="h-3.5 w-3.5" />
-                </button>
                 <button
                   aria-label={`Remove ${tag}`}
                   onClick={() => void saveTags(draftTags.filter((value) => value !== tag))}

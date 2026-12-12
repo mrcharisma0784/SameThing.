@@ -183,6 +183,7 @@ export type Database = {
       profiles: {
         Row: {
           age_range: string | null;
+          birth_date: string | null;
           allow_mentions: boolean;
           ban_reason: string | null;
           banned_at: string | null;
@@ -224,6 +225,7 @@ export type Database = {
         };
         Insert: {
           age_range?: string | null;
+          birth_date?: string | null;
           allow_mentions?: boolean;
           ban_reason?: string | null;
           banned_at?: string | null;
@@ -265,6 +267,7 @@ export type Database = {
         };
         Update: {
           age_range?: string | null;
+          birth_date?: string | null;
           allow_mentions?: boolean;
           ban_reason?: string | null;
           banned_at?: string | null;

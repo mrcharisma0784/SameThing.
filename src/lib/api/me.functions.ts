@@ -12,6 +12,7 @@ import { getVisibilityContext, isVisibleTarget } from "@/lib/content-visibility.
 import { maskHiddenThingCounts } from "@/lib/thing-count-privacy";
 import { USERNAME_REGEX } from "@/lib/username";
 import { UserFacingError, userErrorMessage } from "@/lib/user-errors";
+import { ageFromBirthDate, MAX_AGE, MIN_AGE } from "@/lib/age";
 
 const PROFILE_COLS =
   "id, username, emoji, avatar_url, bio, language, is_anon_default, rare_thing_count, onboarded_at, last_post_at, last_comment_at, custom_tags, warnings_count, banned_at, muted_until, plan, premium_until, referral_code, same_credits, tour_completed_at, messages_open, username_changed_at, inbox_seen_at, allow_mentions, gender, age_range, demographics_completed_at, theme, feed_tags, feed_density, notification_prefs, notification_retention_hours, is_test_user, test_user_until, test_user_label, same_credits_unlimited, deletion_scheduled_for, deletion_cancelled_until";
@@ -814,13 +815,17 @@ export const getPublicProfile = createServerFn({ method: "GET" })
 // ---- Update demographics (one-time) ------------------------------
 const DemoInput = z.object({
   gender: z.string().min(1).max(24),
-  age_range: z.string().regex(/^(?:[1-9]|[1-9][0-9]|1[01][0-9]|120)$/),
+  birth_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 export const saveDemographics = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i) => DemoInput.parse(i))
   .handler(async ({ data, context }) => {
-    if (Number(data.age_range) < 15) {
+    const age = ageFromBirthDate(data.birth_date);
+    if (age === null || age < 0 || age > MAX_AGE) {
+      return { error: "Please enter a valid date of birth." };
+    }
+    if (age < MIN_AGE) {
       return {
         error:
           "Under-15 registration is paused until verified parent or guardian approval is available.",
@@ -831,7 +836,9 @@ export const saveDemographics = createServerFn({ method: "POST" })
       .from("profiles")
       .update({
         gender: data.gender,
-        age_range: data.age_range,
+        birth_date: data.birth_date,
+        // Snapshot kept for existing readers (admin, research stats); birth_date is the source.
+        age_range: String(age),
         demographics_completed_at: new Date().toISOString(),
       } as never)
       .eq("id", context.userId);

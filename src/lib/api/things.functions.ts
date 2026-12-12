@@ -296,7 +296,10 @@ export const voteOnThing = createServerFn({ method: "POST" })
       return { error: null as string | null, thing: current };
     }
 
-    const interaction = await checkInteractionCooldown(supabase, userId);
+    // The cooldown column on profiles is not readable/writable with the user's own client,
+    // so it is checked and stamped with the server client (like every other interaction).
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const interaction = await checkInteractionCooldown(supabaseAdmin, userId);
     if (!interaction.ok) return { error: interaction.error, thing: null };
 
     const { error } = await supabase
@@ -311,7 +314,7 @@ export const voteOnThing = createServerFn({ method: "POST" })
     }
 
     const thing = await getVoteSnapshot(data.thing_id, userId);
-    await markInteraction(supabase, userId);
+    await markInteraction(supabaseAdmin, userId);
 
     return { error: null as string | null, thing };
   });

@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { MentionTextarea } from "@/components/MentionTextarea";
 import { ScheduledThings } from "@/components/ScheduledThings";
+import { SchedulePicker } from "@/components/SchedulePicker";
 import { scheduleThing } from "@/lib/api/schedule.functions";
 import { dropThing } from "@/lib/api/things.functions";
 import { addCustomTag, getMyProfile } from "@/lib/api/me.functions";
@@ -585,27 +586,34 @@ function DropPage() {
           <div
             role="group"
             aria-label="Thing type (optional)"
-            className="flex items-center gap-2 px-1"
+            className="rounded-2xl border border-border bg-card p-4"
           >
-            <span className="mr-auto text-xs uppercase tracking-widest text-muted-foreground">
-              Type · optional
-            </span>
-            {(["confession", "question"] as const).map((type) => (
-              <button
-                key={type}
-                type="button"
-                aria-pressed={thingType === type}
-                onClick={() => setThingType((current) => (current === type ? null : type))}
-                className={cn(
-                  "rounded-full px-3 py-1 text-xs transition-colors",
-                  thingType === type
-                    ? "bg-accent/15 text-accent"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {type === "confession" ? "Confession" : "Question"}
-              </button>
-            ))}
+            <div className="mb-2 flex items-center justify-between">
+              <Label className="text-xs uppercase tracking-widest text-muted-foreground">
+                Type
+              </Label>
+              <span className="text-[11px] uppercase tracking-widest text-muted-foreground">
+                optional
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {(["confession", "question"] as const).map((type) => (
+                <button
+                  key={type}
+                  type="button"
+                  aria-pressed={thingType === type}
+                  onClick={() => setThingType((current) => (current === type ? null : type))}
+                  className={cn(
+                    "rounded-full border px-3 py-1.5 text-xs transition-colors",
+                    thingType === type
+                      ? "border-accent bg-accent/15 text-accent"
+                      : "border-border text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {type === "confession" ? "Confession" : "Question"}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="rounded-2xl border border-border bg-card p-4">
@@ -737,15 +745,7 @@ function DropPage() {
               checked={scheduleOn}
               onChange={setScheduleOn}
             />
-            {scheduleOn && (
-              <input
-                type="datetime-local"
-                aria-label="Publish date and time"
-                value={publishAt}
-                onChange={(event) => setPublishAt(event.target.value)}
-                className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-accent"
-              />
-            )}
+            {scheduleOn && <SchedulePicker value={publishAt} onChange={setPublishAt} />}
           </div>
 
           <ScheduledThings />
