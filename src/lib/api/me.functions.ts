@@ -7,6 +7,7 @@ import {
   requireSupabaseAuthAllowPausedProfile,
 } from "@/integrations/supabase/auth-middleware";
 import { effectivePlan } from "@/lib/premium";
+import { ALL_DATA_EXPORT_CATEGORIES, type DataExportCategory } from "@/lib/data-export-categories";
 import { isMissingPostgresColumn } from "@/lib/db-errors";
 import { getVisibilityContext, isVisibleTarget } from "@/lib/content-visibility.server";
 import { maskHiddenThingCounts } from "@/lib/thing-count-privacy";
@@ -196,6 +197,11 @@ export const claimReferralCode = createServerFn({ method: "POST" })
 
 const AccountDataRequestInput = z.object({
   request_type: z.enum(["export", "deletion"]),
+  categories: z
+    .array(z.enum(ALL_DATA_EXPORT_CATEGORIES as [DataExportCategory, ...DataExportCategory[]]))
+    .min(1)
+    .max(ALL_DATA_EXPORT_CATEGORIES.length)
+    .optional(),
 });
 
 export const getMyDataRequests = createServerFn({ method: "GET" })
@@ -226,7 +232,7 @@ export const requestAccountData = createServerFn({ method: "POST" })
       if (!Number.isFinite(authTime) || authAgeSeconds < 0 || authAgeSeconds > 300) {
         return {
           ok: false as const,
-          error: "Confirm your password again before submitting a deletion request.",
+          error: "Confirm your sign-in again before submitting a deletion request.",
         };
       }
       const { requestDeletion } = await import("@/lib/account-lifecycle.server");
@@ -258,7 +264,14 @@ export const requestAccountData = createServerFn({ method: "POST" })
       return { ok: false as const, error: "A request of this type is already in progress." };
     const { data: request, error } = await db
       .from("account_data_requests")
-      .insert({ user_id: context.userId, request_type: data.request_type })
+      .insert({
+        user_id: context.userId,
+        request_type: data.request_type,
+        categories:
+          data.request_type === "export" && data.categories
+            ? Array.from(new Set(data.categories))
+            : null,
+      })
       .select("id, request_type, status, requested_at")
       .single();
     if (error) return { ok: false as const, error: userErrorMessage(error) };
@@ -799,13 +812,23 @@ export const saveDemographics = createServerFn({ method: "POST" })
     if (age === null || age < 0 || age > MAX_AGE) {
       return { error: "Please enter a valid date of birth." };
     }
-    if (age < MIN_AGE) {
-      return {
-        error:
-          "Under-15 registration is paused until verified parent or guardian approval is available.",
-      };
-    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // A stored under-15 birth date cannot be replaced to skip parent approval.
+    const { data: saved, error: savedError } = await (supabaseAdmin as any)
+      .from("profiles")
+      .select("birth_date")
+      .eq("id", context.userId)
+      .maybeSingle();
+    if (savedError) return { error: "Could not save." };
+    const savedAge = ageFromBirthDate(saved?.birth_date);
+    if (savedAge !== null && savedAge < MIN_AGE) return { error: "Parent approval is required." };
+    if (age < MIN_AGE) {
+      const { error } = await (supabaseAdmin as any)
+        .from("profiles")
+        .update({ birth_date: data.birth_date, age_range: String(age), gender: data.gender })
+        .eq("id", context.userId);
+      return { error: error ? "Could not save." : (null as string | null) };
+    }
     const { error } = await supabaseAdmin
       .from("profiles")
       .update({
@@ -829,6 +852,36 @@ export const completeServiceTour = createServerFn({ method: "POST" })
       .update({ tour_completed_at: new Date().toISOString() })
       .eq("id", context.userId);
     return { error: error ? "Could not save tour preference." : null };
+  });
+
+// ---- Cancel an unfinished registration ------------------------------
+export const cancelSignup = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const uid = context.userId;
+    const [profile, things, comments] = await Promise.all([
+      db
+        .from("profiles")
+        .select("demographics_completed_at, created_at")
+        .eq("id", uid)
+        .maybeSingle(),
+      db.from("things").select("id", { count: "exact", head: true }).eq("user_id", uid),
+      db.from("comments").select("id", { count: "exact", head: true }).eq("user_id", uid),
+    ]);
+    if (profile.error || things.error || comments.error || !profile.data) {
+      return { error: "Could not cancel registration." };
+    }
+    // Never delete an established account that is only missing newer profile details.
+    const isNew = Date.now() - new Date(profile.data.created_at).getTime() < 8 * 86_400_000;
+    if (profile.data.demographics_completed_at || !isNew || things.count || comments.count) {
+      return { error: null as string | null };
+    }
+    const { error } = await db.auth.admin.deleteUser(uid);
+    if (error) return { error: "Could not cancel registration." };
+    await db.from("profiles").delete().eq("id", uid);
+    return { error: null as string | null };
   });
 
 // ---- Delete account for the under-13 onboarding gate ----------------

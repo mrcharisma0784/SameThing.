@@ -24,53 +24,7 @@ export function ProfilePhotoPicker({
     if (!file) return;
     setPreparing(true);
     try {
-      if (file.type === "image/gif") {
-        if (!premium) {
-          setError("Animated GIF profile photos require Premium.");
-          return;
-        }
-        if (file.size > 2 * 1024 * 1024) {
-          setError("GIFs must be 2 MiB or smaller.");
-          return;
-        }
-        onPrepared({ image: await asDataUrl(file), mime: "image/gif" });
-        return;
-      }
-      if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type)) {
-        setError("Choose a JPEG, PNG, WebP, AVIF or GIF image.");
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        setError("Photos must be 5 MiB or smaller before conversion.");
-        return;
-      }
-
-      const bitmap = await createImageBitmap(file);
-      try {
-        const side = Math.min(bitmap.width, bitmap.height);
-        const sx = (bitmap.width - side) / 2;
-        const sy = (bitmap.height - side) / 2;
-        const canvas = document.createElement("canvas");
-        canvas.width = 512;
-        canvas.height = 512;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) throw new Error("Image conversion isn't available.");
-        ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, 512, 512);
-        const blob = await new Promise<Blob>((resolve, reject) =>
-          canvas.toBlob(
-            (result) =>
-              result ? resolve(result) : reject(new Error("Could not convert this photo.")),
-            "image/webp",
-            0.84,
-          ),
-        );
-        if (blob.size > 5 * 1024 * 1024) {
-          throw new Error("Converted photo exceeds the 5 MiB limit.");
-        }
-        onPrepared({ image: await asDataUrl(blob), mime: "image/webp" });
-      } finally {
-        bitmap.close();
-      }
+      onPrepared(await prepareProfilePhoto(file, premium));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not prepare this photo.");
     } finally {
@@ -114,14 +68,53 @@ export function ProfilePhotoPicker({
         <p role="alert" className="text-xs text-destructive">
           {error || "Could not save this photo. Please try another one."}
         </p>
-      ) : (
-        <p className="text-[12px] leading-relaxed text-muted-foreground">
-          Still photos: up to 5 MiB. Premium GIFs: up to 2 MiB, 5 seconds and 12 fps. Camera capture
-          is not enabled in the app.
-        </p>
-      )}
+      ) : null}
     </div>
   );
+}
+
+/** Validates and converts a picked image. Throws an Error with a user-facing message. */
+export async function prepareProfilePhoto(
+  file: File,
+  premium: boolean,
+): Promise<PreparedProfilePhoto> {
+  if (file.type === "image/gif") {
+    if (!premium) throw new Error("Animated GIF profile photos require Premium.");
+    if (file.size > 2 * 1024 * 1024) throw new Error("GIFs must be 2 MiB or smaller.");
+    return { image: await asDataUrl(file), mime: "image/gif" };
+  }
+  if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type)) {
+    throw new Error("Choose a JPEG, PNG, WebP, AVIF or GIF image.");
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error("Photos must be 5 MiB or smaller before conversion.");
+  }
+
+  const bitmap = await createImageBitmap(file);
+  try {
+    const side = Math.min(bitmap.width, bitmap.height);
+    const sx = (bitmap.width - side) / 2;
+    const sy = (bitmap.height - side) / 2;
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Image conversion isn't available.");
+    ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, 512, 512);
+    const blob = await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob(
+        (result) => (result ? resolve(result) : reject(new Error("Could not convert this photo."))),
+        "image/webp",
+        0.84,
+      ),
+    );
+    if (blob.size > 5 * 1024 * 1024) {
+      throw new Error("Converted photo exceeds the 5 MiB limit.");
+    }
+    return { image: await asDataUrl(blob), mime: "image/webp" };
+  } finally {
+    bitmap.close();
+  }
 }
 
 async function asDataUrl(blob: Blob) {

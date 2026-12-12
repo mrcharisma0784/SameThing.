@@ -63,7 +63,7 @@ export function WebInboxNotifications() {
     if (!fresh.length) return;
 
     if (getWebNotificationPermission() !== "granted") return;
-    void Promise.all(fresh.map(showInboxNotification));
+    void Promise.all(fresh.map((item) => showInboxNotification(item, data.alertStyle)));
   }, [data, userId]);
 
   return null;
@@ -89,11 +89,49 @@ function writeIds(storageKey: string, ids: string[]) {
   }
 }
 
-async function showInboxNotification(item: NotificationItem) {
+export type AlertStyle = "playful" | "classic";
+
+const PLAYFUL_TITLES: Partial<Record<NotificationItem["kind"], string[]>> = {
+  same: ["🤝 Same here!", "🙌 You're not the only one", "✨ Someone gets it"],
+  nah: ["🙃 Someone said Nah", "🤷 Not for everyone", "👀 A different take"],
+  comment: ["💬 Fresh comment", "🗣️ Someone has thoughts", "💭 Your Thing got a reply"],
+  like: ["❤️ Someone liked your Thing", "💛 Your Thing landed", "🌟 New Like"],
+  quote_comment: ["💬 Your Quote got a comment", "📝 Words about your words"],
+  quote_like: ["❤️ Someone liked your Quote", "🌟 Your Quote landed"],
+  mention: ["📣 You were mentioned", "👋 Someone tagged you"],
+  follow: ["🔔 New drop from someone you watch", "👀 They just dropped a Thing"],
+};
+
+function alertTitle(item: NotificationItem, style: AlertStyle) {
+  const options = style === "playful" ? PLAYFUL_TITLES[item.kind] : undefined;
+  if (!options) return notificationTitle(item); // system notices always stay plain
+  // Stable per item, so the same alert never changes its wording.
+  const hash = Array.from(item.id).reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  return options[hash % options.length];
+}
+
+export async function sendTestNotification(style: AlertStyle) {
+  await showInboxNotification(
+    {
+      id: `test-${Date.now()}`,
+      kind: "same",
+      thing_id: "",
+      thing_title: "Rehearsing arguments in the shower",
+      preview: null,
+      created_at: new Date().toISOString(),
+      link: "/notif-prefs",
+    },
+    style,
+  );
+}
+
+async function showInboxNotification(item: NotificationItem, style: AlertStyle) {
   const payload = {
-    title: notificationTitle(item),
+    title: alertTitle(item, style),
     body: notificationBody(item),
-    url: notificationPath(item) ?? "/notifications",
+    url: item.id.startsWith("test-")
+      ? "/notif-prefs"
+      : (notificationPath(item) ?? "/notifications"),
     icon: "/pwa-icon-192.png",
     badge: "/pwa-icon-192.png",
     tag: `samething-inbox-${item.id}`,
@@ -141,6 +179,6 @@ function notificationTitle(item: NotificationItem) {
 function notificationBody(item: NotificationItem) {
   const title = item.thing_title.replace(/^\[System\]\s*/, "");
   const preview = item.preview?.trim();
-  if (preview) return `${title} · “${preview}”`;
+  if (preview) return `${title}\n“${preview}”`;
   return title;
 }

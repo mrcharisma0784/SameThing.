@@ -67,8 +67,8 @@ function PrivacyPage() {
             </li>
             <li>
               <strong>Profile data:</strong> selected icon, bio, language, theme, feed tags,
-              notification preferences, mention and message settings, date of birth (used to
-              calculate age and enforce minimum-age requirements), derived age range, and gender.
+              notification preferences, mention and message settings, age range and gender where
+              voluntarily provided.
             </li>
             <li>
               <strong>Content and activity:</strong> Things, daily quotes, comments, replies, votes,
@@ -318,10 +318,10 @@ function PrivacyPage() {
         <Section title="14. Children">
           <p className="text-muted-foreground">
             The general minimum age is 15. A person under 15 may use SameThing. only after verified
-            authorisation from a parent or guardian. That verification flow is not available yet, so
-            under-15 registration is currently paused; we do not currently collect a parent's email
-            address or phone number for this purpose. Any higher local minimum age or parental
-            authorisation rule also applies.
+            authorisation from a parent or guardian. For this we collect the parent or guardian’s
+            email address, send them a single-use approval link, and keep their answer with its
+            date. We use the address only for this approval. Any higher local minimum age or
+            parental authorisation rule also applies.
           </p>
           <p className="text-muted-foreground">
             In the EU, GDPR Article 8 applies specifically when personal-data processing is based on

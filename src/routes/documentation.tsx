@@ -338,8 +338,8 @@ const DOC_GROUPS: DocGroup[] = [
           {
             heading: "How credits are spent",
             paragraphs: [
-              "Free accounts can use credits for Boost MyThing. durations and non-Premium share-card styles. Current duration levels are intentionally visible before confirmation, so a user can understand the cost before spending. PremiumThing. accounts are exempt on the supported paths.",
-              "The live Credit screen links directly to supported paths. A real saved Thing or Quote theme change by a non-Premium account uses 5 Credits for one of the last three palettes and adds 2 Credits when the font changes; Feed filter pill changes are free for all accounts. Premium accounts save supported theme and filter changes without a Credit debit. Selecting the current theme, previewing a style or cancelling does not charge.",
+              "Free accounts can use credits for Boost MyThing. durations, Feed filter pill edits and non-Premium share-card styles. Current duration levels are intentionally visible before confirmation, so a user can understand the cost before spending. PremiumThing. accounts are exempt on the supported paths.",
+              "The live Credit screen links directly to supported paths. A real saved Thing or Quote theme change by a non-Premium account uses 5 Credits for one of the last three palettes and adds 2 Credits when the font changes; editing Feed filter pills costs 5 Credits per actual saved change. Premium accounts save supported theme and filter changes without a Credit debit. Selecting the current theme, previewing a style or cancelling does not charge.",
               "Time Capsule is a PremiumThing. feature. Ideas such as capsule replays or a one-time profile aura are labelled as shaping only; they are not active or chargeable features until the product says otherwise.",
             ],
           },

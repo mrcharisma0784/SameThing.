@@ -16,6 +16,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DocumentationRouteImport } from './routes/documentation'
 import { Route as FaqRouteImport } from './routes/faq'
+import { Route as ParentConsentRouteImport } from './routes/parent-consent'
 import { Route as PremiumRouteImport } from './routes/premium'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResearchApiRouteImport } from './routes/research-api'
@@ -90,6 +91,11 @@ const DocumentationRoute = DocumentationRouteImport.update({
 const FaqRoute = FaqRouteImport.update({
   id: '/faq',
   path: '/faq',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ParentConsentRoute = ParentConsentRouteImport.update({
+  id: '/parent-consent',
+  path: '/parent-consent',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PremiumRoute = PremiumRouteImport.update({
@@ -310,6 +316,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/documentation': typeof DocumentationRoute
   '/faq': typeof FaqRoute
+  '/parent-consent': typeof ParentConsentRoute
   '/premium': typeof PremiumRoute
   '/privacy': typeof PrivacyRoute
   '/research-api': typeof ResearchApiRoute
@@ -359,6 +366,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/documentation': typeof DocumentationRoute
   '/faq': typeof FaqRoute
+  '/parent-consent': typeof ParentConsentRoute
   '/premium': typeof PremiumRoute
   '/privacy': typeof PrivacyRoute
   '/research-api': typeof ResearchApiRoute
@@ -410,6 +418,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/documentation': typeof DocumentationRoute
   '/faq': typeof FaqRoute
+  '/parent-consent': typeof ParentConsentRoute
   '/premium': typeof PremiumRoute
   '/privacy': typeof PrivacyRoute
   '/research-api': typeof ResearchApiRoute
@@ -461,6 +470,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/documentation'
     | '/faq'
+    | '/parent-consent'
     | '/premium'
     | '/privacy'
     | '/research-api'
@@ -510,6 +520,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/documentation'
     | '/faq'
+    | '/parent-consent'
     | '/premium'
     | '/privacy'
     | '/research-api'
@@ -560,6 +571,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/documentation'
     | '/faq'
+    | '/parent-consent'
     | '/premium'
     | '/privacy'
     | '/research-api'
@@ -611,6 +623,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   DocumentationRoute: typeof DocumentationRoute
   FaqRoute: typeof FaqRoute
+  ParentConsentRoute: typeof ParentConsentRoute
   PremiumRoute: typeof PremiumRoute
   PrivacyRoute: typeof PrivacyRoute
   ResearchApiRoute: typeof ResearchApiRoute
@@ -680,6 +693,13 @@ declare module '@tanstack/react-router' {
       path: '/faq'
       fullPath: '/faq'
       preLoaderRoute: typeof FaqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/parent-consent': {
+      id: '/parent-consent'
+      path: '/parent-consent'
+      fullPath: '/parent-consent'
+      preLoaderRoute: typeof ParentConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/premium': {
@@ -1055,6 +1075,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   DocumentationRoute: DocumentationRoute,
   FaqRoute: FaqRoute,
+  ParentConsentRoute: ParentConsentRoute,
   PremiumRoute: PremiumRoute,
   PrivacyRoute: PrivacyRoute,
   ResearchApiRoute: ResearchApiRoute,

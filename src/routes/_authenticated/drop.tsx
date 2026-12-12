@@ -11,7 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { MentionTextarea } from "@/components/MentionTextarea";
 import { ScheduledThings } from "@/components/ScheduledThings";
 import { SchedulePicker } from "@/components/SchedulePicker";
-import { scheduleThing } from "@/lib/api/schedule.functions";
+import { scheduleThing, type ScheduledItem } from "@/lib/api/schedule.functions";
 import { dropThing } from "@/lib/api/things.functions";
 import { addCustomTag, getMyProfile } from "@/lib/api/me.functions";
 import { suggestTags } from "@/lib/api/ai.functions";
@@ -154,6 +154,7 @@ function DropPage() {
   const schedule = useServerFn(scheduleThing);
   const [scheduleOn, setScheduleOn] = useState(false);
   const [publishAt, setPublishAt] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
   const addTag = useServerFn(addCustomTag);
   const fetchProfile = useServerFn(getMyProfile);
   const suggest = useServerFn(suggestTags);
@@ -205,7 +206,7 @@ function DropPage() {
   });
   const customTags: string[] =
     (profileData?.profile as { custom_tags?: string[] } | null)?.custom_tags ?? EMPTY_TAGS;
-  const isPremium = effectivePlan(profileData?.profile);
+  const isPremium = effectivePlan(profileData?.profile) === "premium";
   const tagLimit = isPremium ? 15 : 5;
   const userId = (profileData?.profile as { id?: string } | null)?.id;
 
@@ -255,11 +256,49 @@ function DropPage() {
     toast.success("Saved as draft.");
   };
 
+  const resetForm = () => {
+    setEditingId(null);
+    setRaw("");
+    setTags([]);
+    setThingType(null);
+    setAnonymous(false);
+    setCommentsClosed(false);
+    setVisibility("public");
+    setScheduleOn(false);
+    setPublishAt("");
+    setActiveDraftId(null);
+  };
+
+  const editScheduled = (item: ScheduledItem) => {
+    if (item.id === editingId) return;
+    if (raw.trim() && !window.confirm("Replace what's in the form with this scheduled Thing?")) {
+      return;
+    }
+    const d = new Date(item.publish_at);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    setEditingId(item.id);
+    setActiveDraftId(null);
+    setRaw(item.raw_text);
+    setTags(item.tags);
+    setAnonymous(item.is_anonymous);
+    setCommentsClosed(item.comments_closed);
+    setVisibility(item.visibility);
+    setThingType(item.thing_type);
+    setScheduleOn(true);
+    setPublishAt(
+      `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`,
+    );
+    placeholderTouched.current = true;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    document.getElementById("drop-title")?.scrollIntoView({ behavior: "smooth" });
+  };
+
   const openDraft = (draft: DropDraft) => {
     const unsaved =
       raw.trim() &&
       !drafts.some((item) => item.raw === raw && item.tags.join("|") === tags.join("|"));
     if (unsaved && !window.confirm("Replace what you've written with this draft?")) return;
+    if (editingId) resetForm();
     setRaw(draft.raw);
     setTags(draft.tags);
     setAnonymous(draft.anonymous);
@@ -385,6 +424,14 @@ function DropPage() {
   const handleAddTag = async () => {
     const t = newTag.trim().toLowerCase();
     if (!t) return;
+    if (customTags.length >= tagLimit) {
+      toast.error(
+        isPremium
+          ? `Tag limit reached (${tagLimit}).`
+          : `SimpleThing. limit reached (${tagLimit}). ✦ PremiumThing. gives you 15.`,
+      );
+      return;
+    }
     if (!/^[a-z0-9 _-]+$/.test(t)) {
       toast.error("Letters, numbers, dashes only.");
       return;
@@ -409,6 +456,7 @@ function DropPage() {
         if (Number.isNaN(when.getTime())) throw new DefinitiveError("Pick a date and time.");
         const res = await schedule({
           data: {
+            id: editingId ?? undefined,
             raw_text: raw,
             tags,
             is_anonymous: anonymous,
@@ -468,12 +516,8 @@ function DropPage() {
         setActiveDraftId(null);
       }
       if (scheduleOn) {
-        toast.success("Scheduled.");
-        setRaw("");
-        setTags([]);
-        setThingType(null);
-        setScheduleOn(false);
-        setPublishAt("");
+        toast.success(editingId ? "Changes saved." : "Scheduled.");
+        resetForm();
         void qc.invalidateQueries({ queryKey: ["scheduled-things"] });
         return;
       }
@@ -499,12 +543,25 @@ function DropPage() {
   return (
     <OnboardingGate>
       <AppShell>
-        <h1 className="brand-mark text-4xl text-foreground">
+        <h1 id="drop-title" className="brand-mark scroll-mt-24 text-4xl text-foreground">
           Drop a Thing<span className="dot">.</span>
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">What did you think only you felt?</p>
 
         <div className="mt-5 space-y-4">
+          {editingId && (
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3">
+              <p className="text-sm text-foreground">Editing a scheduled Thing</p>
+              <button
+                type="button"
+                onClick={resetForm}
+                disabled={m.isPending}
+                className="rounded-full border border-border bg-background px-3 py-1.5 text-xs text-foreground"
+              >
+                Cancel
+              </button>
+            </div>
+          )}
           <div>
             <Label
               htmlFor="raw"
@@ -762,16 +819,24 @@ function DropPage() {
               checked={commentsClosed}
               onChange={setCommentsClosed}
             />
-            <ToggleRow
-              label="Schedule for later"
-              hint="Posts automatically at the time you pick."
-              checked={scheduleOn}
-              onChange={setScheduleOn}
-            />
+            {!editingId && (
+              <ToggleRow
+                label="Schedule for later"
+                hint="Posts automatically at the time you pick."
+                checked={scheduleOn}
+                onChange={setScheduleOn}
+              />
+            )}
             {scheduleOn && <SchedulePicker value={publishAt} onChange={setPublishAt} />}
           </div>
 
-          <ScheduledThings />
+          <ScheduledThings
+            editingId={editingId}
+            onEdit={editScheduled}
+            onRemoved={(id) => {
+              if (id === editingId) resetForm();
+            }}
+          />
 
           {drafts.length > 0 && (
             <section className="rounded-2xl border border-border bg-card p-4" aria-label="Drafts">
@@ -936,7 +1001,7 @@ function DropPage() {
                 "Fix issues to drop"
               ) : (
                 <>
-                  {scheduleOn ? "Schedule it" : "Drop it"}{" "}
+                  {editingId ? "Save changes" : scheduleOn ? "Schedule it" : "Drop it"}{" "}
                   <ArrowRight aria-hidden="true" className="ml-1 inline h-3.5 w-3.5" />
                 </>
               )}

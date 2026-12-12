@@ -9,10 +9,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast:
-            "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg",
+            "group toast group-[.toaster]:!rounded-3xl group-[.toaster]:!py-3 group-[.toaster]:!pl-4 group-[.toaster]:!pr-3 group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg",
           description: "group-[.toast]:text-muted-foreground",
           actionButton:
-            "group-[.toast]:min-h-9 group-[.toast]:rounded-full group-[.toast]:border group-[.toast]:border-accent/40 group-[.toast]:bg-accent group-[.toast]:px-3.5 group-[.toast]:font-medium group-[.toast]:text-accent-foreground group-[.toast]:shadow-sm group-[.toast]:transition-opacity hover:group-[.toast]:opacity-90 focus-visible:group-[.toast]:outline-none focus-visible:group-[.toast]:ring-2 focus-visible:group-[.toast]:ring-accent/40",
+            "!h-9 !shrink-0 !rounded-full !border-0 !bg-accent !px-4 !text-[13px] !font-semibold !text-accent-foreground !shadow-sm transition-transform active:scale-95 focus-visible:!ring-2 focus-visible:!ring-accent/50",
           cancelButton: "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
         },
       }}

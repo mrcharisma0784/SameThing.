@@ -1,14 +1,16 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { BirthDatePicker } from "@/components/BirthDatePicker";
 import { Brand } from "@/components/Brand";
 import { completeOnboarding } from "@/lib/api/things.functions";
-import { saveDemographics } from "@/lib/api/me.functions";
+import { cancelSignup, saveDemographics } from "@/lib/api/me.functions";
+import { getParentalConsent, requestParentalConsent } from "@/lib/api/parental.functions";
+import { BirthDatePicker } from "@/components/BirthDatePicker";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { DEFAULT_AVATAR } from "@/lib/avatars";
@@ -34,7 +36,6 @@ const MONTHS = [
   "November",
   "December",
 ];
-
 /** Wraps a screen and ensures the user has completed onboarding and demographics. */
 export function OnboardingGate({ children }: { children: ReactNode }) {
   const { user, profile, refreshProfile } = useAuth();
@@ -51,6 +52,10 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   const [birthMonth, setBirthMonth] = useState("");
   const [birthYear, setBirthYear] = useState("");
   const [saving, setSaving] = useState(false);
+  const [parentEmail, setParentEmail] = useState("");
+  const getConsent = useServerFn(getParentalConsent);
+  const askConsent = useServerFn(requestParentalConsent);
+  const cancel = useServerFn(cancelSignup);
 
   const thisYear = new Date().getFullYear();
   const birthYears = Array.from({ length: MAX_AGE + 1 }, (_, i) => thisYear - i);
@@ -68,27 +73,72 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   const needsDemographics =
     !!user && !!profile && !!profile.onboarded_at && !profile.demographics_completed_at;
   const savedAge = Number(profile?.age_range);
+  const isUnder15 = !!user && !!profile?.age_range && savedAge >= 0 && savedAge < MIN_AGE;
+  const consent = useQuery({
+    queryKey: ["parental-consent", user?.id],
+    queryFn: () => getConsent(),
+    enabled: isUnder15,
+    // The parent answers on another device, so check again while waiting.
+    refetchInterval: (q) => (q.state.data?.status === "approved" ? false : 10_000),
+  });
+  const approved = consent.data?.status === "approved";
+  // An established, approved account must not flash this screen while the check loads.
   const needsUnder15 =
-    !!user &&
-    !!profile &&
-    !!profile.demographics_completed_at &&
-    Number.isFinite(savedAge) &&
-    savedAge >= 1 &&
-    savedAge < 15;
+    isUnder15 && !approved && !(consent.isPending && !!profile?.demographics_completed_at);
   const open = needsOnboarding || needsDemographics || needsUnder15;
 
   useEffect(() => {
-    if (needsUnder15) {
-      setStep(4);
-    } else if (profile && !profile.onboarded_at) {
+    if (profile && !profile.onboarded_at) {
       setUsername(profile.username || "");
       setEmoji(profile.emoji || DEFAULT_AVATAR);
       setLanguage((profile.language as "en" | "tr") || "en");
       setStep(0);
+    } else if (needsUnder15) {
+      setStep(4);
     } else if (profile && !profile.demographics_completed_at) {
       setStep(3);
     }
   }, [profile, needsUnder15]);
+
+  useEffect(() => {
+    if (approved && profile && !profile.demographics_completed_at) void refreshProfile();
+  }, [approved, profile, refreshProfile]);
+
+  const sendConsent = async () => {
+    setSaving(true);
+    try {
+      const res = await askConsent({
+        data: { parent_email: parentEmail, gender: gender || profile?.gender || "unspecified" },
+      });
+      if (res.error) toast.error(res.error);
+      else {
+        toast.success("Approval email sent.");
+        await consent.refetch();
+      }
+    } catch {
+      toast.error("Check the email address and try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const cancelRegistration = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      const res = await cancel();
+      if (res.error) {
+        toast.error(res.error);
+        setSaving(false);
+        return;
+      }
+      await supabase.auth.signOut({ scope: "local" });
+      window.location.assign("/");
+    } catch {
+      toast.error("Could not cancel registration.");
+      setSaving(false);
+    }
+  };
 
   const submitOnboarding = async () => {
     setSaving(true);
@@ -124,15 +174,6 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
       toast.error("Please enter a valid date of birth.");
       return;
     }
-    if (n < MIN_AGE) {
-      toast.error(
-        "Under-15 registration is paused until verified parent or guardian approval is available.",
-      );
-      setSaving(true);
-      await supabase.auth.signOut();
-      setSaving(false);
-      return;
-    }
     setSaving(true);
     const res = await saveDemo({ data: { gender, birth_date: birthDate } });
     setSaving(false);
@@ -141,35 +182,65 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
       return;
     }
     await refreshProfile();
-    toast.success("Welcome.");
+    if (n >= MIN_AGE) toast.success("Welcome.");
   };
 
   return (
     <>
       {children}
-      <Dialog open={open}>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          if (!next) void cancelRegistration();
+        }}
+      >
         <DialogContent
-          className="max-w-sm border-border bg-card"
+          className="max-h-[92dvh] max-w-sm overflow-y-auto border-border bg-card"
           onPointerDownOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => e.preventDefault()}
         >
           {step === 4 && needsUnder15 && (
             <div className="space-y-4 text-center">
-              <p className="font-serif text-2xl italic text-foreground">Parent approval needed.</p>
-              <p className="text-sm text-muted-foreground">
-                Under-15 access is paused until verified parent or guardian approval is available.
-                Your account and saved data have not been deleted.
+              <p className="font-serif text-2xl italic text-foreground">
+                {consent.data?.status === "denied" ? "Not approved." : "Ask a parent."}
               </p>
+              {consent.isPending ? (
+                <p className="text-sm text-muted-foreground">Checking…</p>
+              ) : consent.data?.status === "denied" ? (
+                <p className="text-sm text-muted-foreground">
+                  A parent or guardian declined this request.
+                </p>
+              ) : (
+                <>
+                  <p className="text-sm text-muted-foreground">
+                    {consent.data
+                      ? `We emailed ${consent.data.parent_email}. This screen updates after they approve. You can also send a new link.`
+                      : "Because you are under 15, a parent or guardian needs to approve your account. Enter their email and we will send them a link."}
+                  </p>
+                  <Input
+                    type="email"
+                    inputMode="email"
+                    aria-label="Parent or guardian email"
+                    placeholder="Parent or guardian email"
+                    value={parentEmail}
+                    onChange={(e) => setParentEmail(e.target.value)}
+                    className="bg-background"
+                  />
+                  <Button
+                    onClick={sendConsent}
+                    disabled={saving || !parentEmail.includes("@")}
+                    className="w-full rounded-full bg-accent text-accent-foreground hover:bg-accent/90"
+                  >
+                    {consent.data ? "Send again" : "Send approval email"}
+                  </Button>
+                </>
+              )}
               <Button
-                onClick={async () => {
-                  setSaving(true);
-                  await supabase.auth.signOut();
-                  setSaving(false);
-                }}
-                disabled={saving}
-                className="w-full rounded-full bg-accent text-accent-foreground hover:bg-accent/90"
+                variant="ghost"
+                onClick={() => void supabase.auth.signOut()}
+                className="w-full rounded-full"
               >
-                {saving ? "Signing out…" : "Sign out"}
+                Sign out and wait
               </Button>
             </div>
           )}
@@ -301,9 +372,8 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
                   onYear={setBirthYear}
                 />
                 <p className="mt-1 text-[11px] text-muted-foreground">
-                  The general minimum age is 15. Under-15 registration requires verified parent or
-                  guardian approval, but that verification is not available yet. Higher local age
-                  requirements still apply.
+                  The general minimum age is 15. If you are younger, a parent or guardian must
+                  approve your account. Higher local age requirements still apply.
                 </p>
               </div>
               <Button

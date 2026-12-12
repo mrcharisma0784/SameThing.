@@ -3,6 +3,8 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { isMissingPostgresColumn } from "@/lib/db-errors";
 import { UserFacingError, userErrorMessage } from "@/lib/user-errors";
 
+import { ALL_DATA_EXPORT_CATEGORIES } from "@/lib/data-export-categories";
+
 export const ACCOUNT_DELETION_DAYS = 30;
 export const EXPORT_COOLDOWN_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -90,35 +92,47 @@ async function readRows(db: any, table: string, column: string, userId: string) 
   return data ?? [];
 }
 
-async function buildExport(userId: string) {
+async function buildExport(userId: string, categories?: string[] | null) {
   const db = supabaseAdmin as any;
-  const { data: authData } = await db.auth.admin.getUserById(userId);
+  const wanted = new Set<string>(
+    categories && categories.length > 0 ? categories : ALL_DATA_EXPORT_CATEGORIES,
+  );
+  const empty = Promise.resolve([] as unknown[]);
+  const pick = (id: string, load: () => Promise<unknown[]>) => (wanted.has(id) ? load() : empty);
+  const { data: authData } = wanted.has("profile")
+    ? await db.auth.admin.getUserById(userId)
+    : { data: null };
   const [profile, things, quotes, comments, votes, followsOut, followsIn, feedback, mentions] =
     await Promise.all([
-      readRows(db, "profiles", "id", userId),
-      readRows(db, "things", "user_id", userId),
-      readRows(db, "quotes", "user_id", userId),
-      readRows(db, "comments", "user_id", userId),
-      readRows(db, "votes", "user_id", userId),
-      readRows(db, "follows", "follower_id", userId),
-      readRows(db, "follows", "following_id", userId),
-      readRows(db, "feedback", "user_id", userId),
-      readRows(db, "mentions", "author_user_id", userId),
+      pick("profile", () => readRows(db, "profiles", "id", userId)),
+      pick("things", () => readRows(db, "things", "user_id", userId)),
+      pick("quotes", () => readRows(db, "quotes", "user_id", userId)),
+      pick("comments", () => readRows(db, "comments", "user_id", userId)),
+      pick("votes", () => readRows(db, "votes", "user_id", userId)),
+      pick("connections", () => readRows(db, "follows", "follower_id", userId)),
+      pick("connections", () => readRows(db, "follows", "following_id", userId)),
+      pick("feedback", () => readRows(db, "feedback", "user_id", userId)),
+      pick("mentions", () => readRows(db, "mentions", "author_user_id", userId)),
     ]);
+  const data: Record<string, unknown> = {};
+  if (wanted.has("profile")) data.profile = profile;
+  if (wanted.has("things")) data.things = things;
+  if (wanted.has("quotes")) data.quotes = quotes;
+  if (wanted.has("comments")) data.comments = comments;
+  if (wanted.has("votes")) data.votes = votes;
+  if (wanted.has("connections")) {
+    data.follows_out = followsOut;
+    data.follows_in = followsIn;
+  }
+  if (wanted.has("feedback")) data.feedback = feedback;
+  if (wanted.has("mentions")) data.mentions = mentions;
   return {
     exported_at: new Date().toISOString(),
-    account: { id: userId, email: authData?.user?.email ?? null },
-    data: {
-      profile,
-      things,
-      quotes,
-      comments,
-      votes,
-      follows_out: followsOut,
-      follows_in: followsIn,
-      feedback,
-      mentions,
-    },
+    included: Array.from(wanted),
+    account: wanted.has("profile")
+      ? { id: userId, email: authData?.user?.email ?? null }
+      : { id: userId },
+    data,
   };
 }
 
@@ -146,7 +160,7 @@ export async function processPendingExports(limit = 10) {
   const db = supabaseAdmin as any;
   const { data: requests, error } = await db
     .from("account_data_requests")
-    .select("id, user_id")
+    .select("id, user_id, categories")
     .eq("request_type", "export")
     .eq("status", "pending")
     .order("requested_at", { ascending: true })
@@ -157,7 +171,7 @@ export async function processPendingExports(limit = 10) {
     const { data: userData } = await db.auth.admin.getUserById(request.user_id);
     const email = userData?.user?.email;
     if (!email) continue;
-    const payload = await buildExport(request.user_id);
+    const payload = await buildExport(request.user_id, request.categories as string[] | null);
     try {
       const result = await sendExportEmail(email, payload);
       if (!result.sent) {

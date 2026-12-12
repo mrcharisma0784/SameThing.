@@ -64,13 +64,12 @@ function TermsPage() {
           <p className="text-muted-foreground">
             By creating an account, signing in, or using a public part of the service, you agree to
             these Terms and the Privacy Policy. The general minimum age is 15. A person under 15 may
-            use SameThing. only after verified authorisation from a parent or guardian. That
-            verification flow is not available yet, so people under 15 cannot currently complete
-            registration. Any higher minimum age or additional parental-authorisation requirement
-            under local law also applies. In the EU, GDPR Article 8 concerns consent-based
-            processing when an information-society service is offered directly to a child; the
-            applicable Member State threshold varies from 13 to 16. It is not a general EU “digital
-            age” rule.
+            use SameThing. only after verified authorisation from a parent or guardian, given
+            through an approval link sent to their email address. Any higher minimum age or
+            additional parental-authorisation requirement under local law also applies. In the EU,
+            GDPR Article 8 concerns consent-based processing when an information-society service is
+            offered directly to a child; the applicable Member State threshold varies from 13 to 16.
+            It is not a general EU “digital age” rule.
           </p>
           <p className="text-muted-foreground">
             If you use SameThing. for an organisation, you confirm that you are authorised to accept

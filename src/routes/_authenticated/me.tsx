@@ -50,6 +50,43 @@ function MePage() {
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoFailed, setPhotoFailed] = useState(false);
 
+  const handleChangePhoto = async (photo: PreparedProfilePhoto) => {
+    setPhotoBusy(true);
+    setPhotoFailed(false);
+    try {
+      const res = await uploadPhoto({ data: photo });
+      if (!res.ok) {
+        setPhotoFailed(true);
+        toast.error(res.error);
+        return;
+      }
+      await refreshProfile();
+      toast.success("Profile photo saved.");
+    } catch {
+      setPhotoFailed(true);
+      toast.error("Photo upload failed. Please try again.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
+  const handleRemovePhoto = async () => {
+    setPhotoBusy(true);
+    try {
+      const res = await removePhoto();
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      await refreshProfile();
+      toast.success("Profile photo removed.");
+    } catch {
+      toast.error("Could not remove your profile photo. Please try again.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
   const [editing, setEditing] = useState(false);
   const [bio, setBio] = useState(profile?.bio || "");
   const [username, setUsername] = useState(profile?.username || "");
@@ -112,6 +149,9 @@ function MePage() {
                 username={profile?.username ?? ""}
                 premium={plan === "premium"}
                 className="h-14 w-14 border-0 text-2xl"
+                onChangePhoto={handleChangePhoto}
+                onRemovePhoto={handleRemovePhoto}
+                photoBusy={photoBusy}
               />
               <div className="flex-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -203,51 +243,14 @@ function MePage() {
                     premium={plan === "premium"}
                     busy={photoBusy || saving}
                     uploadError={photoFailed}
-                    onPrepared={(photo: PreparedProfilePhoto) => {
-                      void (async () => {
-                        setPhotoBusy(true);
-                        setPhotoFailed(false);
-                        try {
-                          const res = await uploadPhoto({ data: photo });
-                          if (!res.ok) {
-                            setPhotoFailed(true);
-                            toast.error(res.error);
-                            return;
-                          }
-                          await refreshProfile();
-                          toast.success("Profile photo saved.");
-                        } catch {
-                          setPhotoFailed(true);
-                          toast.error("Photo upload failed. Please try again.");
-                        } finally {
-                          setPhotoBusy(false);
-                        }
-                      })();
-                    }}
+                    onPrepared={(photo: PreparedProfilePhoto) => void handleChangePhoto(photo)}
                   />
                   {profile?.avatar_url && (
                     <Button
                       type="button"
                       variant="ghost"
                       disabled={photoBusy || saving}
-                      onClick={() => {
-                        void (async () => {
-                          setPhotoBusy(true);
-                          try {
-                            const res = await removePhoto();
-                            if (!res.ok) {
-                              toast.error(res.error);
-                              return;
-                            }
-                            await refreshProfile();
-                            toast.success("Profile photo removed.");
-                          } catch {
-                            toast.error("Could not remove your profile photo. Please try again.");
-                          } finally {
-                            setPhotoBusy(false);
-                          }
-                        })();
-                      }}
+                      onClick={() => void handleRemovePhoto()}
                     >
                       Remove photo
                     </Button>

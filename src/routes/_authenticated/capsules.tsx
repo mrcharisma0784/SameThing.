@@ -171,21 +171,27 @@ function CapsulesPage() {
             <ListRowsSkeleton count={2} />
           </div>
         ) : !premium ? (
-          <section className="mt-6 rounded-2xl border border-accent/40 bg-card p-5 text-center">
-            <Sparkles className="mx-auto h-5 w-5 text-accent" />
-            <p className="mt-2 font-serif text-xl italic text-foreground">
-              A PremiumThing. feature.
+          <>
+            <section className="mt-6 rounded-2xl border border-accent/40 bg-card p-5 text-center">
+              <Sparkles className="mx-auto h-5 w-5 text-accent" />
+              <p className="mt-2 font-serif text-xl italic text-foreground">
+                A PremiumThing. feature.
+              </p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Seal a Thing for your future self and open it on the day you choose.
+              </p>
+              <Link
+                to="/premium"
+                className="mt-4 inline-block rounded-full bg-accent px-5 py-2.5 text-sm text-accent-foreground"
+              >
+                PremiumThing.
+              </Link>
+            </section>
+            <p className="mt-6 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <LockKeyhole className="h-3.5 w-3.5 shrink-0" /> Capsules are not public posts. They
+              open on the day you choose.
             </p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Seal a Thing for your future self and open it on the day you choose.
-            </p>
-            <Link
-              to="/premium"
-              className="mt-4 inline-block rounded-full bg-accent px-5 py-2.5 text-sm text-accent-foreground"
-            >
-              PremiumThing.
-            </Link>
-          </section>
+          </>
         ) : (
           <section className="mt-5 rounded-3xl border border-border bg-card p-5">
             <Textarea

@@ -1,6 +1,6 @@
 // SameThing. — minimal service worker
 // Network-first for HTML navigations, cache-first for hashed static assets.
-const CACHE = "samething-v14";
+const CACHE = "samething-v15";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -28,12 +28,18 @@ self.addEventListener("message", (event) => {
       tag: payload.tag,
       data: { url: payload.url },
       renotify: true,
+      vibrate: [60, 40, 60],
+      actions: [
+        { action: "open", title: "Open" },
+        { action: "later", title: "Later" },
+      ],
     }),
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  if (event.action === "later") return;
   const target = event.notification.data?.url || "/notifications";
   event.waitUntil(
     (async () => {

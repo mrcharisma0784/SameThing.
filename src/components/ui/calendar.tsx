@@ -93,7 +93,7 @@ function Calendar({
         range_middle: cn("rounded-none", defaultClassNames.range_middle),
         range_end: cn("bg-accent rounded-r-md", defaultClassNames.range_end),
         today: cn(
-          "bg-accent text-accent-foreground rounded-md data-[selected=true]:rounded-none",
+          "[&:not([data-selected=true])>button]:ring-1 [&:not([data-selected=true])>button]:ring-inset [&:not([data-selected=true])>button]:ring-accent/60",
           defaultClassNames.today,
         ),
         outside: cn(

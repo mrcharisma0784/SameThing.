@@ -9,6 +9,8 @@ const MAX_PENDING = 10;
 const MAX_DAYS_AHEAD = 30;
 
 const ScheduleInput = z.object({
+  /** Set when editing an existing scheduled Thing. */
+  id: z.string().uuid().optional(),
   raw_text: z.string().min(3).max(1000),
   tags: z.array(z.string().min(1).max(40)).min(1, "Pick at least 1 tag.").max(3),
   is_anonymous: z.boolean(),
@@ -42,15 +44,17 @@ export const scheduleThing = createServerFn({ method: "POST" })
 
     const { data: pending, error: readError } = await db
       .from("scheduled_things")
-      .select("publish_at")
+      .select("id, publish_at")
       .eq("user_id", userId)
       .is("failed_reason", null);
     if (readError) return { error: "Could not schedule your Thing." };
-    if (pending.length >= MAX_PENDING) {
+    const { id, ...fields } = data;
+    const others = pending.filter((row: { id: string }) => row.id !== id);
+    if (others.length >= MAX_PENDING) {
       return { error: `You can have ${MAX_PENDING} scheduled Things at a time.` };
     }
     const day = data.publish_at.slice(0, 10);
-    const sameDay = pending.filter(
+    const sameDay = others.filter(
       (row: { publish_at: string }) => new Date(row.publish_at).toISOString().slice(0, 10) === day,
     );
     if (sameDay.length >= 3) return { error: "That day already has 3 scheduled Things." };
@@ -76,7 +80,20 @@ export const scheduleThing = createServerFn({ method: "POST" })
 
     const text = data.raw_text.trim();
     const title = text.length <= 80 ? text : text.split(/\s+/).slice(0, 8).join(" ").slice(0, 80);
-    const { error } = await db.from("scheduled_things").insert({ ...data, title, user_id: userId });
+    if (id) {
+      const { data: updated, error: updateError } = await db
+        .from("scheduled_things")
+        .update({ ...fields, title, failed_reason: null })
+        .eq("id", id)
+        .eq("user_id", userId)
+        .select("id");
+      if (updateError) return { error: "Could not save your changes." };
+      if (!updated?.length) return { error: "This Thing was already posted or removed." };
+      return { error: null as string | null };
+    }
+    const { error } = await db
+      .from("scheduled_things")
+      .insert({ ...fields, title, user_id: userId });
     if (error) {
       console.error("scheduleThing", error);
       return { error: "Could not schedule your Thing." };
@@ -84,23 +101,32 @@ export const scheduleThing = createServerFn({ method: "POST" })
     return { error: null as string | null };
   });
 
+export type ScheduledItem = {
+  id: string;
+  raw_text: string;
+  publish_at: string;
+  failed_reason: string | null;
+  tags: string[];
+  is_anonymous: boolean;
+  comments_closed: boolean;
+  visibility: "public" | "followers" | "private";
+  thing_type: "confession" | "question" | null;
+};
+
 export const getScheduledThings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await (supabaseAdmin as any)
       .from("scheduled_things")
-      .select("id, raw_text, publish_at, failed_reason")
+      .select(
+        "id, raw_text, publish_at, failed_reason, tags, is_anonymous, comments_closed, visibility, thing_type",
+      )
       .eq("user_id", context.userId)
       .order("publish_at", { ascending: true })
       .limit(50);
     return {
-      items: (data ?? []) as Array<{
-        id: string;
-        raw_text: string;
-        publish_at: string;
-        failed_reason: string | null;
-      }>,
+      items: (data ?? []) as ScheduledItem[],
     };
   });
 

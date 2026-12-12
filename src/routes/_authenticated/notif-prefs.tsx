@@ -23,6 +23,8 @@ import {
 import {
   getWebNotificationPermission,
   requestWebNotificationPermission,
+  sendTestNotification,
+  type AlertStyle,
 } from "@/components/WebInboxNotifications";
 
 export const Route = createFileRoute("/_authenticated/notif-prefs")({
@@ -55,6 +57,8 @@ type Prefs = {
   silent_off_at?: string | null;
   /** Daily window with no browser/app alerts; follows the device's time zone. */
   quiet_hours?: QuietHours | null;
+  /** Wording of device notifications. */
+  alert_style?: AlertStyle;
   /** Category choices saved when Silent mode was switched on, restored when it is switched off. */
   silent_restore?: Partial<Record<PrefKey, boolean>> | null;
 };
@@ -226,6 +230,39 @@ function NotifPrefsPage() {
     if (!ok) setPrefs(previous);
   };
 
+  const alertStyle: AlertStyle = prefs.alert_style === "classic" ? "classic" : "playful";
+
+  const selectStyle = async (style: AlertStyle) => {
+    const previous = prefs;
+    const next: Prefs = { ...prefs, alert_style: style };
+    setPrefs(next);
+    const ok = await save(next, retentionHours);
+    if (!ok) setPrefs(previous);
+  };
+
+  const renderRows = (keys: PrefKey[]) =>
+    ITEMS.filter((item) => keys.includes(item.key)).map((item) => {
+      const checked = item.key === "system" ? true : prefs.silent ? false : prefs[item.key];
+      return (
+        <div
+          key={item.key}
+          className={`flex items-center justify-between gap-4 p-5 transition-opacity ${prefs.silent && item.key !== "system" ? "opacity-60" : ""}`}
+        >
+          <div className="min-w-0">
+            <p className="text-sm text-foreground">{item.label}</p>
+            <p className="text-xs text-muted-foreground">{item.hint}</p>
+          </div>
+          <Switch
+            checked={Boolean(checked)}
+            onCheckedChange={() => void toggle(item.key)}
+            aria-label={item.label}
+            disabled={saving || item.key === "system" || prefs.silent}
+            className="h-5 w-9 shrink-0 border-transparent data-[state=checked]:bg-accent data-[state=unchecked]:bg-background [&[data-state=unchecked]>span]:bg-accent"
+          />
+        </div>
+      );
+    });
+
   const selectRetention = async (hours: number) => {
     const previous = retentionHours;
     setRetentionHours(hours);
@@ -244,8 +281,9 @@ function NotifPrefsPage() {
           what reaches you
         </p>
 
+        <h2 className="mb-2 mt-7 px-2 text-sm font-medium text-foreground">Device notifications</h2>
         {webPermission !== "granted" && (
-          <section className="mt-5 rounded-3xl border border-accent/25 bg-accent/5 p-5">
+          <section className="rounded-3xl border border-accent/25 bg-accent/5 p-5">
             <div className="flex items-start gap-3">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-accent/30 bg-accent/10 text-accent">
                 <BellOff className="h-4 w-4" strokeWidth={1.8} />
@@ -254,7 +292,7 @@ function NotifPrefsPage() {
                 <p className="text-sm text-foreground">Web app notifications</p>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">
                   Show new Inbox items as browser or installed-app notifications. Your category
-                  choices above still apply.
+                  choices below still apply.
                 </p>
                 <p className="mt-2 text-[11px] uppercase tracking-[0.16em] text-accent">
                   {webPermission === "denied"
@@ -283,7 +321,39 @@ function NotifPrefsPage() {
           </section>
         )}
 
-        <section className="mt-5 rounded-3xl border border-border/80 bg-card p-5">
+        <section className="mt-3 rounded-3xl border border-border/80 bg-card p-5">
+          <p className="text-sm text-foreground">Alert style</p>
+          <p className="text-xs text-muted-foreground">How your device notifications sound.</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {(["playful", "classic"] as const).map((style) => (
+              <button
+                key={style}
+                type="button"
+                disabled={saving}
+                aria-pressed={alertStyle === style}
+                onClick={() => void selectStyle(style)}
+                className={`rounded-2xl border p-3 text-left transition-colors ${alertStyle === style ? "border-accent bg-accent/10" : "border-border bg-background"}`}
+              >
+                <span className="block text-sm capitalize text-foreground">{style}</span>
+                <span className="mt-1 block text-xs text-muted-foreground">
+                  {style === "playful" ? "🤝 Same here!" : "Someone said Same"}
+                </span>
+              </button>
+            ))}
+          </div>
+          {webPermission === "granted" && (
+            <button
+              type="button"
+              onClick={() => void sendTestNotification(alertStyle)}
+              className="mt-3 w-full rounded-full border border-accent/40 bg-background px-4 py-2.5 text-sm text-accent"
+            >
+              Send a test notification
+            </button>
+          )}
+        </section>
+
+        <h2 className="mb-2 mt-7 px-2 text-sm font-medium text-foreground">Timing and history</h2>
+        <section className="mt-3 rounded-3xl border border-border/80 bg-card p-5">
           <p className="text-xs uppercase tracking-widest text-muted-foreground">
             Show Inbox notifications from
           </p>
@@ -306,7 +376,7 @@ function NotifPrefsPage() {
           </div>
         </section>
 
-        <section className="mt-5 rounded-3xl border border-border/80 bg-card p-5">
+        <section className="mt-3 rounded-3xl border border-border/80 bg-card p-5">
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
               <p className="text-sm text-foreground">Silent mode</p>
@@ -331,28 +401,19 @@ function NotifPrefsPage() {
           onChange={(patch) => void updateQuiet(patch)}
         />
 
-        <section className="mt-5 space-y-3">
-          {ITEMS.map((item) => {
-            const checked = item.key === "system" ? true : prefs.silent ? false : prefs[item.key];
-            return (
-              <div
-                key={item.key}
-                className={`flex items-center justify-between gap-4 rounded-3xl border border-border/80 bg-card p-5 transition-opacity ${prefs.silent && item.key !== "system" ? "opacity-60" : ""}`}
-              >
-                <div className="min-w-0">
-                  <p className="text-sm text-foreground">{item.label}</p>
-                  <p className="text-xs text-muted-foreground">{item.hint}</p>
-                </div>
-                <Switch
-                  checked={checked}
-                  onCheckedChange={() => void toggle(item.key)}
-                  aria-label={item.label}
-                  disabled={saving || item.key === "system" || prefs.silent}
-                  className="h-5 w-9 border-transparent data-[state=checked]:bg-accent data-[state=unchecked]:bg-background [&[data-state=unchecked]>span]:bg-accent"
-                />
-              </div>
-            );
-          })}
+        <h2 className="mb-2 mt-7 px-2 text-sm font-medium text-foreground">
+          On your Things and Quotes
+        </h2>
+        <section className="divide-y divide-border/60 rounded-3xl border border-border/80 bg-card">
+          {renderRows(["same", "nah", "like", "comment", "quote_activity", "only_one"])}
+        </section>
+        <h2 className="mb-2 mt-7 px-2 text-sm font-medium text-foreground">People</h2>
+        <section className="divide-y divide-border/60 rounded-3xl border border-border/80 bg-card">
+          {renderRows(["mention", "follow"])}
+        </section>
+        <h2 className="mb-2 mt-7 px-2 text-sm font-medium text-foreground">From SameThing.</h2>
+        <section className="divide-y divide-border/60 rounded-3xl border border-border/80 bg-card">
+          {renderRows(["system"])}
         </section>
       </AppShell>
     </OnboardingGate>
@@ -397,7 +458,7 @@ function QuietHoursCard({
   const nowPercent = ((now.getHours() * 60 + now.getMinutes()) / 1440) * 100;
 
   return (
-    <section className="mt-5 rounded-3xl border border-border/80 bg-card p-5">
+    <section className="mt-3 rounded-3xl border border-border/80 bg-card p-5">
       <div className="flex items-center justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3">
           <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full border border-border bg-background text-accent">

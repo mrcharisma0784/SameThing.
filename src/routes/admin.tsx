@@ -6,7 +6,7 @@ import {
   adminListBulkActions,
 } from "@/lib/api/admin-bulk.functions";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { displayBio } from "@/lib/profile-display";
@@ -261,28 +261,98 @@ function AdminPage() {
   );
 }
 
+const ADMIN_GOOGLE_KEY = "samething:admin-google-login";
+
 function LoginScreen({ onOk }: { onOk: () => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const accountLogin = useServerFn(adminAccountLogin);
+  const returnedFromGoogle = useRef(false);
+
+  const verifySession = async (): Promise<boolean> => {
+    const { data, error } = await supabase.auth.getSession();
+    if (error || !data.session?.access_token) {
+      setErr("Sign in to your SameThing. account first, then return here.");
+      return false;
+    }
+    const result = await accountLogin({ data: { accessToken: data.session.access_token } });
+    if (result.ok) {
+      onOk();
+      return true;
+    }
+    setErr(result.error ?? "Admin account sign-in failed.");
+    return false;
+  };
+
   const loginWithAccount = async () => {
     setBusy(true);
     setErr(null);
     try {
-      const { data, error } = await supabase.auth.getSession();
-      if (error || !data.session?.access_token) {
-        setErr("Sign in to your SameThing. account first, then return here.");
-        return;
-      }
-      const result = await accountLogin({ data: { accessToken: data.session.access_token } });
-      if (result.ok) onOk();
-      else setErr(result.error ?? "Admin account sign-in failed.");
+      await verifySession();
     } catch {
       setErr("Admin account sign-in failed. Please try again.");
     } finally {
       setBusy(false);
     }
   };
+
+  /** Opens Google's account chooser; we come back to /admin and verify admin access. */
+  const loginWithGoogle = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      try {
+        window.localStorage.setItem(ADMIN_GOOGLE_KEY, String(Date.now()));
+      } catch {
+        setErr("Your browser blocked storage, so Google sign-in can't continue.");
+        setBusy(false);
+        return;
+      }
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: new URL("/admin", window.location.origin).toString(),
+          queryParams: { prompt: "select_account" },
+        },
+      });
+      if (error) throw error;
+      if (data.url) window.location.assign(data.url);
+    } catch {
+      try {
+        window.localStorage.removeItem(ADMIN_GOOGLE_KEY);
+      } catch {
+        // ignore
+      }
+      setErr("Google sign-in could not start. Please try again.");
+      setBusy(false);
+    }
+  };
+
+  // Back from the Google account chooser: sign in as admin if this account has access.
+  useEffect(() => {
+    if (returnedFromGoogle.current) return;
+    let raw: string | null = null;
+    try {
+      raw = window.localStorage.getItem(ADMIN_GOOGLE_KEY);
+    } catch {
+      return;
+    }
+    if (!raw) return;
+    returnedFromGoogle.current = true;
+    try {
+      window.localStorage.removeItem(ADMIN_GOOGLE_KEY);
+    } catch {
+      // ignore
+    }
+    const startedAt = Number(raw);
+    if (!Number.isFinite(startedAt) || Date.now() - startedAt > 10 * 60 * 1000) return;
+    setBusy(true);
+    void verifySession()
+      .catch(() => setErr("Admin account sign-in failed. Please try again."))
+      .finally(() => setBusy(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background p-5 sm:p-8">
       <div className="pointer-events-none absolute inset-0 opacity-60" aria-hidden="true">
@@ -304,8 +374,7 @@ function LoginScreen({ onOk }: { onOk: () => void }) {
         <div>
           <h1 className="text-lg font-medium text-foreground">Admin access</h1>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            Sign in with your SameThing. account. Only accounts with active admin access can
-            continue.
+            Choose your Google account. Only accounts with active admin access can continue.
           </p>
         </div>
         {err && (
@@ -316,10 +385,18 @@ function LoginScreen({ onOk }: { onOk: () => void }) {
         <button
           disabled={busy}
           type="button"
-          onClick={() => void loginWithAccount()}
+          onClick={() => void loginWithGoogle()}
           className="h-11 w-full rounded-xl border border-border bg-background text-sm font-medium text-foreground transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-45"
         >
-          {busy ? "Verifying…" : "Continue with signed-in account"}
+          {busy ? "Verifying…" : "Continue with Google account"}
+        </button>
+        <button
+          disabled={busy}
+          type="button"
+          onClick={() => void loginWithAccount()}
+          className="w-full text-center text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline disabled:opacity-45"
+        >
+          Use the account I'm already signed in with
         </button>
       </div>
     </div>

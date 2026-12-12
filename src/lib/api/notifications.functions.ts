@@ -40,6 +40,7 @@ type NotificationPrefs = {
   silent: boolean;
   silent_off_at?: string | null;
   quiet_hours?: unknown;
+  alert_style?: "playful" | "classic";
 };
 
 const DEFAULT_PREFS: NotificationPrefs = {
@@ -368,6 +369,7 @@ export const getMyNotifications = createServerFn({ method: "GET" })
       unread,
       silent: prefs.silent,
       silentOffAt: prefs.silent_off_at ?? null,
+      alertStyle: prefs.alert_style === "classic" ? ("classic" as const) : ("playful" as const),
       quietHours: normalizeQuietHours(prefs.quiet_hours),
     };
   });

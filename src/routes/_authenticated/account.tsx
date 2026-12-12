@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { SettingsBackLink } from "@/components/SettingsBackLink";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -46,6 +46,10 @@ import {
 import { listMyBlockedUsers, unblockUser } from "@/lib/api/social.functions";
 import { Link } from "@tanstack/react-router";
 import { authErrorMessage, serverErrorMessage } from "@/lib/user-errors";
+import { DataCategoryPicker } from "@/components/DataCategoryPicker";
+import { ALL_DATA_EXPORT_CATEGORIES, type DataExportCategory } from "@/lib/data-export-categories";
+
+const DELETION_REAUTH_KEY = "samething:deletion-reauth";
 
 export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({ meta: [{ title: "Account & privacy · SameThing." }] }),
@@ -66,6 +70,7 @@ function AccountPage() {
   const queryClient = useQueryClient();
   const provider = (user?.app_metadata?.provider ?? "email") as string;
   const isEmailAuth = provider === "email";
+  const isGoogleAuth = provider === "google";
 
   const [newEmail, setNewEmail] = useState(user?.email ?? "");
   const [newPass, setNewPass] = useState("");
@@ -74,6 +79,10 @@ function AccountPage() {
   const [pauseOpen, setPauseOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
   const [includeExport, setIncludeExport] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [exportCategories, setExportCategories] = useState<DataExportCategory[]>([
+    ...ALL_DATA_EXPORT_CATEGORIES,
+  ]);
   const [allowMentions, setAllowMentions] = useState<boolean>(
     (profile as { allow_mentions?: boolean } | null)?.allow_mentions ?? true,
   );
@@ -95,6 +104,56 @@ function AccountPage() {
     enabled: Boolean(profile),
     staleTime: 15_000,
   });
+
+  // Back from the Google account chooser: finish the deletion request once.
+  const reauthHandled = useRef(false);
+  useEffect(() => {
+    if (!user || reauthHandled.current) return;
+    let raw: string | null = null;
+    try {
+      raw = window.localStorage.getItem(DELETION_REAUTH_KEY);
+    } catch {
+      return;
+    }
+    if (!raw) return;
+    reauthHandled.current = true;
+    try {
+      window.localStorage.removeItem(DELETION_REAUTH_KEY);
+    } catch {
+      // ignore
+    }
+    let pending: {
+      userId?: string;
+      includeExport?: boolean;
+      categories?: unknown;
+      at?: number;
+    } = {};
+    try {
+      pending = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    if (typeof pending.at !== "number" || Date.now() - pending.at > 10 * 60 * 1000) return;
+    if (pending.userId !== user.id) {
+      toast.error("That Google account doesn't match this account. No request was sent.");
+      return;
+    }
+    const validIds = new Set<string>(ALL_DATA_EXPORT_CATEGORIES);
+    const savedCategories = Array.isArray(pending.categories)
+      ? (pending.categories.filter(
+          (item): item is DataExportCategory => typeof item === "string" && validIds.has(item),
+        ) as DataExportCategory[])
+      : [];
+    const categories = savedCategories.length ? savedCategories : [...ALL_DATA_EXPORT_CATEGORIES];
+    setIncludeExport(Boolean(pending.includeExport));
+    setExportCategories(categories);
+    void confirmDeletionRequest({
+      verified: true,
+      withExport: Boolean(pending.includeExport),
+      categories,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   const saveEmail = async () => {
     if (!newEmail.trim() || newEmail === user?.email) return;
@@ -164,32 +223,95 @@ function AccountPage() {
     ]);
   };
 
-  const requestPrivacyAction = async (request_type: "export" | "deletion") => {
-    if (request_type === "deletion") {
-      setDeleteDialogOpen(true);
+  const requestPrivacyAction = (request_type: "export" | "deletion") => {
+    if (request_type === "deletion") setDeleteDialogOpen(true);
+    else setExportDialogOpen(true);
+  };
+
+  const submitExportRequest = async () => {
+    if (exportCategories.length === 0) {
+      toast.error("Choose at least one kind of data.");
       return;
     }
     setBusy(true);
-    const result = await requestDataFn({ data: { request_type } });
-    setBusy(false);
-    if (!result.ok) {
-      toast.error(result.error);
-      return;
+    try {
+      const result = await requestDataFn({
+        data: { request_type: "export", categories: exportCategories },
+      });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success("Data export requested.");
+      setExportDialogOpen(false);
+      setExportCategories([...ALL_DATA_EXPORT_CATEGORIES]);
+      await queryClient.invalidateQueries({ queryKey: ["account-data-requests"] });
+    } catch (error) {
+      toast.error(serverErrorMessage(error, "Could not request your data export."));
+    } finally {
+      setBusy(false);
     }
-    toast.success(
-      request_type === "export" ? "Data export requested." : "Deletion request received.",
-    );
-    await queryClient.invalidateQueries({ queryKey: ["account-data-requests"] });
   };
 
-  const confirmDeletionRequest = async () => {
-    if (!user?.email || (isEmailAuth && !deletePassword)) {
+  /** Google accounts: pick a Google account again; we come back here and finish the request. */
+  const startGoogleReauth = async () => {
+    if (!user) return;
+    setBusy(true);
+    try {
+      try {
+        window.localStorage.setItem(
+          DELETION_REAUTH_KEY,
+          JSON.stringify({
+            userId: user.id,
+            includeExport,
+            categories: exportCategories,
+            at: Date.now(),
+          }),
+        );
+      } catch {
+        toast.error("Your browser blocked storage, so Google confirmation can't continue.");
+        setBusy(false);
+        return;
+      }
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: new URL("/account", window.location.origin).toString(),
+          queryParams: { prompt: "select_account" },
+        },
+      });
+      if (error) throw error;
+      if (data.url) window.location.assign(data.url);
+    } catch (error) {
+      try {
+        window.localStorage.removeItem(DELETION_REAUTH_KEY);
+      } catch {
+        // ignore
+      }
+      toast.error(authErrorMessage(error, "google sign in"));
+      setBusy(false);
+    }
+  };
+
+  const confirmDeletionRequest = async (options?: {
+    verified?: boolean;
+    withExport?: boolean;
+    categories?: DataExportCategory[];
+  }) => {
+    const verified = options?.verified === true;
+    const wantsExport = options?.withExport ?? includeExport;
+    const categories = options?.categories ?? exportCategories;
+    if (wantsExport && categories.length === 0) {
+      toast.error("Choose at least one kind of data to export, or untick the export.");
+      return;
+    }
+    if (!user?.email || (isEmailAuth && !deletePassword && !verified)) {
       toast.error("Enter your account password to continue.");
       return;
     }
     setBusy(true);
     try {
-      if (isEmailAuth) {
+      if (isEmailAuth && !verified) {
         const { error: authError } = await supabase.auth.signInWithPassword({
           email: user.email,
           password: deletePassword,
@@ -204,14 +326,17 @@ function AccountPage() {
         toast.error(result.error);
         return;
       }
-      if (includeExport) {
-        const exportResult = await requestDataFn({ data: { request_type: "export" } });
+      if (wantsExport) {
+        const exportResult = await requestDataFn({
+          data: { request_type: "export", categories },
+        });
         if (!exportResult.ok) toast.error(exportResult.error);
       }
       toast.success("Deletion scheduled for 30 days without a new login.");
       setDeleteDialogOpen(false);
       setDeletePassword("");
       setIncludeExport(false);
+      setExportCategories([...ALL_DATA_EXPORT_CATEGORIES]);
       await refreshProfile();
       await queryClient.invalidateQueries({ queryKey: ["account-data-requests"] });
     } catch (error) {
@@ -557,7 +682,7 @@ function AccountPage() {
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
             <button
               type="button"
-              onClick={() => void requestPrivacyAction("export")}
+              onClick={() => requestPrivacyAction("export")}
               disabled={busy}
               className="flex items-center justify-center gap-2 rounded-full border border-border bg-background px-3 py-2.5 text-sm text-foreground hover:border-accent disabled:opacity-50"
             >
@@ -565,7 +690,7 @@ function AccountPage() {
             </button>
             <button
               type="button"
-              onClick={() => void requestPrivacyAction("deletion")}
+              onClick={() => requestPrivacyAction("deletion")}
               disabled={busy}
               className="flex items-center justify-center gap-2 rounded-full border border-destructive/50 px-3 py-2.5 text-sm text-destructive hover:bg-destructive/10 disabled:opacity-50"
             >
@@ -592,6 +717,45 @@ function AccountPage() {
           ) : null}
         </section>
         <AlertDialog
+          open={exportDialogOpen}
+          onOpenChange={(open) => {
+            if (!busy) setExportDialogOpen(open);
+          }}
+        >
+          <AlertDialogContent className="max-h-[90dvh] max-w-md overflow-y-auto rounded-3xl border-border bg-card p-6 shadow-2xl">
+            <AlertDialogHeader className="text-left">
+              <AlertDialogTitle className="font-serif text-2xl font-normal text-foreground">
+                Choose your data
+              </AlertDialogTitle>
+              <AlertDialogDescription className="text-sm leading-relaxed text-muted-foreground">
+                Pick what to include. We email the export as a JSON file to your account address.
+                You can request one export every 30 days.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <DataCategoryPicker
+              value={exportCategories}
+              onChange={setExportCategories}
+              disabled={busy}
+            />
+            <div className="flex justify-end gap-3 pt-2">
+              <AlertDialogCancel
+                disabled={busy}
+                className="rounded-full border-border bg-background text-muted-foreground"
+              >
+                Cancel
+              </AlertDialogCancel>
+              <button
+                type="button"
+                onClick={() => void submitExportRequest()}
+                disabled={busy || exportCategories.length === 0}
+                className="rounded-full bg-accent px-4 py-2 text-sm font-medium text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {busy ? "Requesting…" : "Email my data"}
+              </button>
+            </div>
+          </AlertDialogContent>
+        </AlertDialog>
+        <AlertDialog
           open={deleteDialogOpen}
           onOpenChange={(open) => {
             if (!busy) {
@@ -600,7 +764,7 @@ function AccountPage() {
             }
           }}
         >
-          <AlertDialogContent className="max-w-md rounded-3xl border-border bg-card p-6 shadow-2xl">
+          <AlertDialogContent className="max-h-[90dvh] max-w-md overflow-y-auto rounded-3xl border-border bg-card p-6 shadow-2xl">
             <AlertDialogHeader className="text-left">
               <AlertDialogTitle className="font-serif text-2xl font-normal text-foreground">
                 Request account deletion?
@@ -632,8 +796,9 @@ function AccountPage() {
               </div>
             ) : (
               <p className="rounded-xl border border-border bg-background p-3 text-xs leading-relaxed text-muted-foreground">
-                This account uses {provider} sign-in. Your recent sign-in will be used to confirm
-                this request.
+                {isGoogleAuth
+                  ? "This account uses Google sign-in. To confirm, you'll be asked to choose your Google account again. Use the same account you signed in with."
+                  : `This account uses ${provider} sign-in. Your recent sign-in will be used to confirm this request.`}
               </p>
             )}
             <label className="flex items-start gap-2 rounded-xl border border-border bg-background p-3 text-xs leading-relaxed text-muted-foreground">
@@ -645,6 +810,13 @@ function AccountPage() {
               />
               <span>Also prepare my data export and email it to my account address.</span>
             </label>
+            {includeExport && (
+              <DataCategoryPicker
+                value={exportCategories}
+                onChange={setExportCategories}
+                disabled={busy}
+              />
+            )}
             <div className="flex justify-end gap-3 pt-2">
               <AlertDialogCancel
                 disabled={busy}
@@ -655,11 +827,19 @@ function AccountPage() {
               </AlertDialogCancel>
               <button
                 type="button"
-                onClick={() => void confirmDeletionRequest()}
+                onClick={() =>
+                  isGoogleAuth ? void startGoogleReauth() : void confirmDeletionRequest()
+                }
                 disabled={busy || (isEmailAuth && !deletePassword)}
                 className="rounded-full bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {busy ? "Scheduling…" : "Schedule deletion"}
+                {busy
+                  ? isGoogleAuth
+                    ? "Confirming…"
+                    : "Scheduling…"
+                  : isGoogleAuth
+                    ? "Continue with Google"
+                    : "Schedule deletion"}
               </button>
             </div>
           </AlertDialogContent>
