@@ -130,7 +130,7 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "How does PremiumThing. work?",
-    a: "PremiumThing. includes all 11 premium app themes, the full Premium profile-icon and share-card palette catalogue, AI tag suggestions, more custom-tag room, supported Credit-free Boost and Time Capsule paths, free saved theme changes, Premium styling and 25 Same Credits once per active month. The Research API is under development and temporarily unavailable. Payment activation is not currently live.",
+    a: "PremiumThing. includes all 11 premium app themes, the full Premium profile-icon and share-card palette catalogue, AI tag suggestions, more custom-tag room, Time Capsule, Find my twin, supported Credit-free Boost paths, free saved theme changes, Premium styling and 25 Same Credits once per active month. The Research API is under development and temporarily unavailable. Payment activation is not currently live.",
   },
   {
     q: "What are the profile icons?",

@@ -53,6 +53,8 @@ export type ShareCardModalProps = {
   /** Records the share for achievements / ranking signals. Failures are ignored. */
   recordIntent: () => Promise<unknown>;
   onClose: () => void;
+  /** Lets the parent update its own copy after a successful save. */
+  onStyleSaved?: (palette: SharePaletteKey, font: ShareFontKey) => void;
 };
 
 export function ShareCardModal({
@@ -68,6 +70,7 @@ export function ShareCardModal({
   invalidateKeys,
   recordIntent,
   onClose,
+  onStyleSaved,
 }: ShareCardModalProps) {
   const { user, profile, refreshProfile } = useAuth();
   const queryClient = useQueryClient();
@@ -150,6 +153,7 @@ export function ShareCardModal({
       }
       setSavedPalette(paletteKey);
       setSavedFont(fontKey);
+      onStyleSaved?.(paletteKey, fontKey);
       await Promise.all([
         refreshProfile(),
         ...invalidateKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })),

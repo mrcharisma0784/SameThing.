@@ -14,9 +14,11 @@ import { ShareChoiceModal } from "@/components/ShareChoiceModal";
 export function MyThingShareModal({
   thing,
   onClose,
+  onStyleSaved,
 }: {
   thing: ThingCardData;
   onClose: () => void;
+  onStyleSaved?: (palette: string, font: string) => void;
 }) {
   const { user } = useAuth();
   const [step, setStep] = useState<"choose" | "card">("choose");
@@ -58,7 +60,8 @@ export function MyThingShareModal({
       isOwner={isOwnThing}
       initialPalette={thing.share_palette}
       initialFont={thing.share_font}
-      invalidateKeys={[["feed"], ["my-things"]]}
+      invalidateKeys={[["feed"], ["my-things"], ["thing", thing.id]]}
+      onStyleSaved={onStyleSaved}
       recordIntent={recordIntent}
       onClose={onClose}
     />

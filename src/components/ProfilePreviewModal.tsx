@@ -14,8 +14,8 @@ type PreviewProfile = Parameters<typeof profileDisplayTags>[0];
 /**
  * Read-only view of the profile exactly as other people see it (same layout as the public
  * user page, including the actions menu and the watch button), using the (possibly unsaved)
- * username and bio from the edit form. Everything below the header is inert: nothing in the
- * preview can be tapped, focused or activated; it only scrolls.
+ * username and bio from the edit form. The two action buttons react to taps but are mocks
+ * that do nothing; the Things below are inert.
  */
 export function ProfilePreviewModal({
   username,
@@ -84,19 +84,17 @@ export function ProfilePreviewModal({
         </div>
       </header>
 
-      <main
-        inert
-        aria-readonly="true"
-        className="pointer-events-none mx-auto w-full max-w-md select-none px-4 pb-16 pt-4 md:max-w-6xl md:px-8 md:pt-8"
-      >
+      <main className="mx-auto w-full max-w-md select-none px-4 pb-16 pt-4 md:max-w-6xl md:px-8 md:pt-8">
         <section className="relative mb-8 rounded-2xl border border-border bg-card p-5">
           <div className="flex items-start gap-4">
-            <AvatarZoom
-              emoji={emoji}
-              photoUrl={avatarUrl}
-              username={cleanUsername}
-              premium={plan === "premium"}
-            />
+            <div inert className="pointer-events-none">
+              <AvatarZoom
+                emoji={emoji}
+                photoUrl={avatarUrl}
+                username={cleanUsername}
+                premium={plan === "premium"}
+              />
+            </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="truncate font-serif text-xl text-foreground">@{cleanUsername}</p>
@@ -118,9 +116,15 @@ export function ProfilePreviewModal({
               </div>
               <p className="mt-1 text-sm text-muted-foreground">{displayBio(bio)}</p>
             </div>
-            <span aria-hidden="true" className="rounded-full p-2 text-muted-foreground">
+            {/* Mock: reacts to taps like the real button, but does nothing. */}
+            <button
+              type="button"
+              aria-label="More actions (preview only)"
+              onClick={() => {}}
+              className="pressable rounded-full p-2 text-muted-foreground hover:text-foreground"
+            >
               <MoreHorizontal className="h-5 w-5" />
-            </span>
+            </button>
           </div>
 
           <div className="mt-4 grid grid-cols-2 gap-2">
@@ -130,18 +134,20 @@ export function ProfilePreviewModal({
             <PreviewStat value={publicProfile?.following_count ?? 0} label="Watching" />
           </div>
 
-          <div
-            aria-hidden="true"
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-full border border-border bg-background px-4 py-3 text-sm text-foreground"
+          {/* Mock: reacts to taps like the real button, but does nothing. */}
+          <button
+            type="button"
+            onClick={() => {}}
+            className="pressable mt-5 flex w-full items-center justify-center gap-2 rounded-full border border-border bg-background px-4 py-3 text-sm text-foreground hover:border-accent"
           >
             <Eye className="h-4 w-4" /> Keep an eye on
-          </div>
+          </button>
         </section>
 
         <h2 className="brand-mark text-3xl text-foreground">
           Public Things<span className="dot">.</span>
         </h2>
-        <div className="mt-4 flex flex-col gap-4">
+        <div inert className="pointer-events-none mt-4 flex flex-col gap-4">
           {isLoading && (
             <div className="h-44 animate-pulse rounded-2xl border border-border bg-card" />
           )}

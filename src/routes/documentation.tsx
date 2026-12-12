@@ -306,7 +306,7 @@ const DOC_GROUPS: DocGroup[] = [
             heading: "What Premium can change",
             bullets: [
               "All premium app themes (Midnight., Paper., Moss., Plum., Noir., Ocean., Sunset., Crimson., Mocha., Rose. and Glacier.) and selected profile icons. Ember. is the free default theme.",
-              "Premium treatment for selected product tools such as Boost and Time Capsule credit exemption.",
+              "Premium-only tools such as Time Capsule and Find my twin, and credit-free Boost.",
               "A small visual marker on Premium-owned Things, using the current theme rather than a fixed color.",
             ],
           },
@@ -338,9 +338,9 @@ const DOC_GROUPS: DocGroup[] = [
           {
             heading: "How credits are spent",
             paragraphs: [
-              "Free accounts can use credits for repeat Time Capsules, Boost MyThing. durations, Feed filter pill edits and non-Premium share-card styles. Current duration levels are intentionally visible before confirmation, so a user can understand the cost before spending. PremiumThing. accounts are exempt on the supported paths.",
-              "The live Credit screen links directly to supported paths. A real saved Thing or Quote theme change by a non-Premium account uses 5 Credits for one of the last three palettes and adds 2 Credits when the font changes; editing Feed filter pills costs 5 Credits per actual saved change. Premium accounts save supported theme and filter changes without a Credit debit. Selecting the current theme, previewing a style or cancelling does not charge.",
-              "A free account’s first Time Capsule is free; later durations use 10, 15, 20, 30 or 60 Same Credits, with five years priced at 60. Ideas such as capsule replays or a one-time profile aura are labelled as shaping only; they are not active or chargeable features until the product says otherwise.",
+              "Free accounts can use credits for Boost MyThing. durations and non-Premium share-card styles. Current duration levels are intentionally visible before confirmation, so a user can understand the cost before spending. PremiumThing. accounts are exempt on the supported paths.",
+              "The live Credit screen links directly to supported paths. A real saved Thing or Quote theme change by a non-Premium account uses 5 Credits for a non-default palette and adds 2 Credits when the font changes. Feed filter pill changes are free for all accounts. Premium accounts save supported share-card themes without a Credit debit. Selecting the current theme, previewing a style or cancelling does not charge.",
+              "Time Capsule is a PremiumThing. feature. Active Premium accounts can seal capsules without Same Credits; free accounts see an upgrade notice. Ideas such as capsule replays or a one-time profile aura are labelled as shaping only; they are not active or chargeable features until the product says otherwise.",
             ],
           },
         ],
@@ -445,7 +445,7 @@ const DOC_GROUPS: DocGroup[] = [
           {
             heading: "Credit rules",
             paragraphs: [
-              "The first capsule is free for a free account. Later capsules use the duration price shown before confirmation, with current levels of 10, 15, 20, 30 or 60 Same Credits; five years uses 60. Active PremiumThing. accounts do not spend credits on the supported capsule path.",
+              "Time Capsule is a PremiumThing. feature. Active PremiumThing. accounts can seal capsules without spending Same Credits; free accounts see an upgrade notice instead of the capsule form.",
             ],
           },
           {

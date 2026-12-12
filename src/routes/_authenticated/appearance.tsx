@@ -53,8 +53,6 @@ function AppearancePage() {
   const matchingTags = inactiveTags.filter((tag) =>
     tag.toLowerCase().includes(tagSearch.trim().toLowerCase()),
   );
-  const tagsDirty = draftTags.join("\u0000") !== savedTags.join("\u0000");
-  const tagEditCost = tagsDirty && !isPremium ? 5 : 0;
 
   const saveTags = async (next: string[]) => {
     const previousTags = draftTags;
@@ -67,7 +65,6 @@ function AppearancePage() {
         toast.error(result.error);
         return;
       }
-      if (result.cost) toast.success(`Feed filter pills updated · −${result.cost} Credits.`);
       await refreshProfile();
     } catch {
       setDraftTags(previousTags);
@@ -81,6 +78,8 @@ function AppearancePage() {
   const listRef = useRef<HTMLDivElement>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dragOffset, setDragOffset] = useState(0);
+  const [dragTarget, setDragTarget] = useState(0);
+  const [dragShift, setDragShift] = useState(0);
   const dragRef = useRef<{ from: number; to: number; startY: number; rects: DOMRect[] } | null>(
     null,
   );
@@ -97,6 +96,8 @@ function AppearancePage() {
     };
     event.currentTarget.setPointerCapture(event.pointerId);
     setDragIndex(index);
+    setDragTarget(index);
+    setDragShift((rows[index]?.getBoundingClientRect().height ?? 0) + 6);
     setDragOffset(0);
   };
   const moveDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
@@ -113,6 +114,14 @@ function AppearancePage() {
     if (centerY < drag.rects[0].top) target = 0;
     if (centerY > drag.rects[drag.rects.length - 1].bottom) target = drag.rects.length - 1;
     drag.to = target;
+    setDragTarget(target);
+  };
+  // While dragging, the rows between the old and new slot slide out of the way.
+  const rowShift = (i: number) => {
+    if (dragIndex === null) return 0;
+    if (dragIndex < dragTarget && i > dragIndex && i <= dragTarget) return -dragShift;
+    if (dragIndex > dragTarget && i >= dragTarget && i < dragIndex) return dragShift;
+    return 0;
   };
   const endDrag = () => {
     const drag = dragRef.current;
@@ -376,11 +385,6 @@ function AppearancePage() {
             Feed filter pills
           </Label>
           <p className="mt-1 text-xs text-muted-foreground">What shows next to New & Trending.</p>
-          {tagsDirty && (
-            <p className="mt-2 text-[11px] uppercase tracking-widest text-accent">
-              {isPremium ? "Premium · free" : `Save filters · −${tagEditCost} Credits`}
-            </p>
-          )}
           <div ref={listRef} className="mt-3 space-y-1.5">
             {draftTags.map((tag, index) => (
               <div
@@ -388,7 +392,12 @@ function AppearancePage() {
                 data-pill-row
                 className={`flex items-center gap-2 rounded-xl border bg-background px-3 py-2 transition-shadow ${dragIndex === index ? "relative z-10 border-accent shadow-lg" : "border-border"}`}
                 style={
-                  dragIndex === index ? { transform: `translateY(${dragOffset}px)` } : undefined
+                  dragIndex === index
+                    ? { transform: `translateY(${dragOffset}px)`, transition: "box-shadow 150ms" }
+                    : {
+                        transform: `translateY(${rowShift(index)}px)`,
+                        transition: dragIndex === null ? undefined : "transform 150ms ease",
+                      }
                 }
               >
                 <button
@@ -523,12 +532,25 @@ function FeedDensitySection() {
             type="button"
             role="radio"
             aria-checked={density === key}
-            onClick={() => choose(key)}
-            className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors ${density === key ? "border-accent bg-accent/10" : "border-border hover:bg-secondary/40"}`}
+            onClick={() => {
+              if (key !== "standard") {
+                toast.info("Comfortable and Compact layouts are still in development.");
+                return;
+              }
+              choose(key);
+            }}
+            className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors ${key !== "standard" ? "border-border opacity-60" : density === key ? "border-accent bg-accent/10" : "border-border hover:bg-secondary/40"}`}
           >
             <DensityPreview density={key} />
             <span className="min-w-0 flex-1">
-              <span className="block text-sm text-foreground">{label}</span>
+              <span className="block text-sm text-foreground">
+                {label}
+                {key !== "standard" && (
+                  <span className="ml-2 rounded-full border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">
+                    Soon
+                  </span>
+                )}
+              </span>
               <span className="block text-xs text-muted-foreground">{hint}</span>
             </span>
             <span

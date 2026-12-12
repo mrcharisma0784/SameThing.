@@ -988,7 +988,15 @@ export function ThingCard({
           </div>
         </>
       )}
-      {shareOpen && <MyThingShareModal thing={local} onClose={() => setShareOpen(false)} />}
+      {shareOpen && (
+        <MyThingShareModal
+          thing={local}
+          onClose={() => setShareOpen(false)}
+          onStyleSaved={(share_palette, share_font) =>
+            setLocal((current) => ({ ...current, share_palette, share_font }))
+          }
+        />
+      )}
       {reportOtherOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 text-foreground shadow-2xl">

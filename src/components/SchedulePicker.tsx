@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CalendarDays, Clock } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -13,9 +13,6 @@ const pad = (n: number) => String(n).padStart(2, "0");
 function format(d: Date) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
-
-const HOURS = Array.from({ length: 24 }, (_, i) => i);
-const MINUTES = Array.from({ length: 12 }, (_, i) => i * 5);
 
 export function SchedulePicker({
   value,
@@ -34,13 +31,51 @@ export function SchedulePicker({
     onChange(format(next));
   };
   const hour = date?.getHours() ?? 9;
-  const minute = date ? (Math.round(date.getMinutes() / 5) * 5) % 60 : 0;
+  const minute = date?.getMinutes() ?? 0;
 
-  const chip = (active: boolean) =>
-    cn(
-      "rounded-lg px-2 py-1.5 text-center text-sm tabular-nums transition-colors",
-      active ? "bg-accent text-accent-foreground" : "text-foreground hover:bg-secondary/60",
-    );
+  // Free typing: the boxes keep what the person types and only commit valid times.
+  const [hh, setHh] = useState(pad(hour));
+  const [mm, setMm] = useState(pad(minute));
+  const editing = useRef(false);
+  useEffect(() => {
+    // Never rewrite the boxes while the person is typing in them ("1" must not become "01").
+    if (editing.current) return;
+    setHh(pad(hour));
+    setMm(pad(minute));
+  }, [hour, minute]);
+
+  const typeTime = (kind: "h" | "m", raw: string) => {
+    const digits = raw.replace(/\D/g, "").slice(0, 2);
+    const max = kind === "h" ? 23 : 59;
+    if (digits !== "" && Number(digits) > max) return;
+    if (kind === "h") setHh(digits);
+    else setMm(digits);
+    if (digits === "") return;
+    const nextH = kind === "h" ? Number(digits) : Number(hh || 0);
+    const nextM = kind === "m" ? Number(digits) : Number(mm || 0);
+    update(date ?? now, nextH, nextM);
+  };
+  const timeInput = (kind: "h" | "m", value: string) => (
+    <input
+      type="text"
+      inputMode="numeric"
+      autoComplete="off"
+      maxLength={2}
+      aria-label={kind === "h" ? "Hour (0-23)" : "Minute (0-59)"}
+      value={value}
+      onChange={(event) => typeTime(kind, event.target.value)}
+      onFocus={(event) => {
+        editing.current = true;
+        event.currentTarget.select();
+      }}
+      onBlur={() => {
+        editing.current = false;
+        setHh(pad(hour));
+        setMm(pad(minute));
+      }}
+      className="w-14 rounded-xl border border-border bg-background py-2 text-center text-lg tabular-nums text-foreground outline-none focus:border-accent"
+    />
+  );
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -65,7 +100,11 @@ export function SchedulePicker({
           <Clock className="h-4 w-4 text-muted-foreground" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[min(20rem,calc(100vw-2rem))] p-2">
+      <PopoverContent
+        align="center"
+        collisionPadding={16}
+        className="flex w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] flex-col items-center p-2"
+      >
         <Calendar
           mode="single"
           selected={date}
@@ -73,42 +112,16 @@ export function SchedulePicker({
           disabled={{ before: new Date(now.getFullYear(), now.getMonth(), now.getDate()) }}
           onSelect={(day) => day && update(day, hour, minute)}
         />
-        <div className="mt-1 grid grid-cols-2 gap-2 border-t border-border px-1 pt-2">
-          <div>
-            <p className="mb-1 text-[10px] uppercase tracking-widest text-muted-foreground">Hour</p>
-            <div className="grid max-h-32 grid-cols-4 gap-1 overflow-y-auto">
-              {HOURS.map((h) => (
-                <button
-                  type="button"
-                  key={h}
-                  className={chip(h === hour)}
-                  onClick={() => update(date ?? now, h, minute)}
-                >
-                  {pad(h)}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <p className="mb-1 text-[10px] uppercase tracking-widest text-muted-foreground">Min</p>
-            <div className="grid max-h-32 grid-cols-3 gap-1 overflow-y-auto">
-              {MINUTES.map((m) => (
-                <button
-                  type="button"
-                  key={m}
-                  className={chip(m === minute)}
-                  onClick={() => update(date ?? now, hour, m)}
-                >
-                  {pad(m)}
-                </button>
-              ))}
-            </div>
-          </div>
+        <div className="mt-1 flex w-full items-center justify-center gap-2 border-t border-border px-1 pt-3">
+          <Clock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          {timeInput("h", hh)}
+          <span className="text-lg text-muted-foreground">:</span>
+          {timeInput("m", mm)}
         </div>
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="mt-2 w-full rounded-xl bg-accent px-3 py-2 text-sm font-medium text-accent-foreground"
+          className="mt-3 w-full rounded-xl bg-accent px-3 py-2 text-sm font-medium text-accent-foreground"
         >
           Done
         </button>

@@ -532,34 +532,16 @@ export const updateMyProfile = createServerFn({ method: "POST" })
       if (normalizedTags.some((tag) => !allowedTags.has(tag))) {
         return { error: "Choose feed filters from your available tags." };
       }
-      const { data: billingResult, error: billingError } = await (supabaseAdmin as any).rpc(
-        "set_feed_filter_pills",
-        { _user_id: context.userId, _feed_tags: normalizedTags },
-      );
-      if (billingError) {
-        console.error("set_feed_filter_pills", billingError);
-        return { error: "Feed filter pills are temporarily unavailable." };
-      }
-      const payload = (billingResult ?? {}) as {
-        ok?: boolean;
-        reason?: string;
-        cost?: number;
-        credits?: number;
-      };
-      if (!payload.ok) {
-        if (payload.reason === "insufficient_credits") {
-          return {
-            error: `You need ${payload.cost ?? 5} Same Credits to edit Feed filter pills.`,
-            credits: payload.credits ?? 0,
-          };
-        }
+      // Reordering and choosing feed filter pills is free for everyone.
+      const { error: saveError } = await supabaseAdmin
+        .from("profiles")
+        .update({ feed_tags: normalizedTags } as never)
+        .eq("id", context.userId);
+      if (saveError) {
+        console.error("feed_tags update", saveError);
         return { error: "Could not save Feed filter pills." };
       }
-      return {
-        error: null as string | null,
-        cost: payload.cost ?? 0,
-        credits: payload.credits,
-      };
+      return { error: null as string | null, cost: 0 };
     }
 
     // PremiumThing. gating for themes

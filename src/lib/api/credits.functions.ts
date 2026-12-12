@@ -118,6 +118,18 @@ export const createTimeCapsule = createServerFn({ method: "POST" })
     }
     const capsuleCost = TIME_CAPSULE_COSTS[tier];
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: planRow } = await (supabaseAdmin as any)
+      .from("profiles")
+      .select("plan, premium_until")
+      .eq("id", context.userId)
+      .maybeSingle();
+    if (effectivePlan(planRow) !== "premium") {
+      return {
+        ok: false as const,
+        error: "Time Capsule is a PremiumThing. feature.",
+        reason: "premium_required",
+      };
+    }
     const { data: result, error } = await (supabaseAdmin as any).rpc("create_time_capsule", {
       _user_id: context.userId,
       _text: data.text.trim(),

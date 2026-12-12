@@ -3,7 +3,7 @@ import { SettingsBackLink } from "@/components/SettingsBackLink";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
-import { ArrowLeft, Coins, Hourglass, LockKeyhole, Trash2 } from "lucide-react";
+import { ArrowLeft, Coins, Hourglass, LockKeyhole, Sparkles, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { OnboardingGate } from "@/components/OnboardingGate";
 import { Button } from "@/components/ui/button";
@@ -166,107 +166,131 @@ function CapsulesPage() {
           </span>
         </div>
 
-        <section className="mt-5 rounded-3xl border border-border bg-card p-5">
-          <Textarea
-            value={text}
-            onChange={(event) => setText(event.target.value.slice(0, 600))}
-            placeholder="I hope next year I'm happier..."
-            className="min-h-[150px] resize-none rounded-2xl bg-background text-base"
-          />
-
-          <div className="mt-4 grid grid-cols-3 gap-2">
-            {[
-              ...DURATIONS.map((d) => ({ key: d.months, label: d.label })),
-              { key: "custom" as const, label: "Custom time" },
-            ].map((option) => {
-              const selected = option.key === months;
-              const cost = costFor(option.key);
-              return (
-                <button
-                  key={option.key}
-                  type="button"
-                  onClick={() => {
-                    setMonths(option.key);
-                    if (option.key === "custom" && !customDate) {
-                      setCustomDate(toLocalDateInput(addMonths(today, 2)));
-                    }
-                  }}
-                  className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 py-2.5 text-center text-xs transition-colors ${
-                    selected
-                      ? "border-accent bg-accent text-accent-foreground"
-                      : "border-border bg-background text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <span>{option.label}</span>
-                  <span className={selected ? "opacity-80" : "opacity-70"}>
-                    {cost === null ? "pick a date" : cost === 0 ? "free" : `${cost} credits`}
-                  </span>
-                </button>
-              );
-            })}
+        {isLoading ? (
+          <div className="mt-5">
+            <ListRowsSkeleton count={2} />
           </div>
-
-          {isCustom && (
-            <div className="mt-3">
-              <input
-                type="date"
-                value={customDate}
-                min={minDate}
-                max={maxDate}
-                onChange={(event) => setCustomDate(event.target.value)}
-                aria-label="Custom open date"
-                className="w-full rounded-2xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-accent"
-              />
-              {dateInvalid && customDate && (
-                <p className="mt-1.5 text-[11px] text-destructive">
-                  Pick a date between tomorrow and 5 years from now.
-                </p>
-              )}
-            </div>
-          )}
-
-          <div className="mt-5 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-            <Hourglass className="h-4 w-4 shrink-0" />
-            <span>
-              {openAt ? `Opens ${formatOpenDate(openAt)}` : "Pick a date"} · {text.length}/600
-            </span>
-          </div>
-          {(premium || !firstCapsule) && (
-            <p className="mt-2 text-[11px] uppercase tracking-widest text-muted-foreground">
-              {premium
-                ? "PremiumThing. · every capsule is free"
-                : `This capsule uses ${selectedCost} Same Credits`}
+        ) : !premium ? (
+          <section className="mt-6 rounded-2xl border border-accent/40 bg-card p-5 text-center">
+            <Sparkles className="mx-auto h-5 w-5 text-accent" />
+            <p className="mt-2 font-serif text-xl italic text-foreground">
+              A PremiumThing. feature.
             </p>
-          )}
+            <p className="mt-2 text-sm text-muted-foreground">
+              Seal a Thing for your future self and open it on the day you choose.
+            </p>
+            <Link
+              to="/premium"
+              className="mt-4 inline-block rounded-full bg-accent px-5 py-2.5 text-sm text-accent-foreground"
+            >
+              PremiumThing.
+            </Link>
+          </section>
+        ) : (
+          <section className="mt-5 rounded-3xl border border-border bg-card p-5">
+            <Textarea
+              value={text}
+              onChange={(event) => setText(event.target.value.slice(0, 600))}
+              placeholder="I hope next year I'm happier..."
+              className="min-h-[150px] resize-none rounded-2xl bg-background text-base"
+            />
 
-          <Button
-            onClick={() => void add()}
-            disabled={
-              busy ||
-              text.trim().length < 3 ||
-              dateInvalid ||
-              (!premium && !firstCapsule && (data?.credits ?? 0) < selectedCost)
-            }
-            className="mt-4 w-full rounded-full bg-accent text-accent-foreground hover:bg-accent/90"
-          >
-            <LockKeyhole className="mr-2 h-4 w-4" />
-            {busy
-              ? "Sealing…"
-              : selectedCost > 0
-                ? `Save · ${selectedCost} credits`
-                : "Save as Time Capsule"}
-          </Button>
-        </section>
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              {[
+                ...DURATIONS.map((d) => ({ key: d.months, label: d.label })),
+                { key: "custom" as const, label: "Custom time" },
+              ].map((option) => {
+                const selected = option.key === months;
+                const cost = costFor(option.key);
+                return (
+                  <button
+                    key={option.key}
+                    type="button"
+                    onClick={() => {
+                      setMonths(option.key);
+                      if (option.key === "custom" && !customDate) {
+                        setCustomDate(toLocalDateInput(addMonths(today, 2)));
+                      }
+                    }}
+                    className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 py-2.5 text-center text-xs transition-colors ${
+                      selected
+                        ? "border-accent bg-accent text-accent-foreground"
+                        : "border-border bg-background text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <span>{option.label}</span>
+                    <span className={selected ? "opacity-80" : "opacity-70"}>
+                      {cost === null ? "pick a date" : cost === 0 ? "free" : `${cost} credits`}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
 
-        <h2 className="mt-7 font-serif text-2xl italic text-foreground">Still sealed.</h2>
+            {isCustom && (
+              <div className="mt-3">
+                <input
+                  type="date"
+                  value={customDate}
+                  min={minDate}
+                  max={maxDate}
+                  onChange={(event) => setCustomDate(event.target.value)}
+                  aria-label="Custom open date"
+                  className="w-full rounded-2xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-accent"
+                />
+                {dateInvalid && customDate && (
+                  <p className="mt-1.5 text-[11px] text-destructive">
+                    Pick a date between tomorrow and 5 years from now.
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div className="mt-5 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+              <Hourglass className="h-4 w-4 shrink-0" />
+              <span>
+                {openAt ? `Opens ${formatOpenDate(openAt)}` : "Pick a date"} · {text.length}/600
+              </span>
+            </div>
+            {(premium || !firstCapsule) && (
+              <p className="mt-2 text-[11px] uppercase tracking-widest text-muted-foreground">
+                {premium
+                  ? "PremiumThing. · every capsule is free"
+                  : `This capsule uses ${selectedCost} Same Credits`}
+              </p>
+            )}
+
+            <Button
+              onClick={() => void add()}
+              disabled={
+                busy ||
+                text.trim().length < 3 ||
+                dateInvalid ||
+                (!premium && !firstCapsule && (data?.credits ?? 0) < selectedCost)
+              }
+              className="mt-4 w-full rounded-full bg-accent text-accent-foreground hover:bg-accent/90"
+            >
+              <LockKeyhole className="mr-2 h-4 w-4" />
+              {busy
+                ? "Sealing…"
+                : selectedCost > 0
+                  ? `Save · ${selectedCost} credits`
+                  : "Save as Time Capsule"}
+            </Button>
+          </section>
+        )}
+
+        {(premium || capsules.length > 0) && (
+          <h2 className="mt-7 font-serif text-2xl italic text-foreground">Still sealed.</h2>
+        )}
 
         <section className="mt-3 space-y-2">
-          {isLoading ? (
-            <ListRowsSkeleton count={3} />
-          ) : capsules.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-              Nothing sealed yet.
-            </div>
+          {isLoading ? null : capsules.length === 0 ? (
+            premium ? (
+              <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+                Nothing sealed yet.
+              </div>
+            ) : null
           ) : (
             capsules.map((capsule) => (
               <article key={capsule.id} className="rounded-2xl border border-border bg-card p-4">

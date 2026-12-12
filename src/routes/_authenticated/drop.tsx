@@ -30,7 +30,16 @@ import {
 } from "@/lib/safe-retry";
 import { toast } from "sonner";
 import { OnboardingGate } from "@/components/OnboardingGate";
-import { ArrowRight, FileText, Plus, Save, Sparkles, Trash2 } from "lucide-react";
+import {
+  ArrowRight,
+  FileText,
+  Heart,
+  MessageCircle,
+  Plus,
+  Save,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -583,39 +592,6 @@ function DropPage() {
             )}
           </div>
 
-          <div
-            role="group"
-            aria-label="Thing type (optional)"
-            className="rounded-2xl border border-border bg-card p-4"
-          >
-            <div className="mb-2 flex items-center justify-between">
-              <Label className="text-xs uppercase tracking-widest text-muted-foreground">
-                Type
-              </Label>
-              <span className="text-[11px] uppercase tracking-widest text-muted-foreground">
-                optional
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {(["confession", "question"] as const).map((type) => (
-                <button
-                  key={type}
-                  type="button"
-                  aria-pressed={thingType === type}
-                  onClick={() => setThingType((current) => (current === type ? null : type))}
-                  className={cn(
-                    "rounded-full border px-3 py-1.5 text-xs transition-colors",
-                    thingType === type
-                      ? "border-accent bg-accent/15 text-accent"
-                      : "border-border text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {type === "confession" ? "Confession" : "Question"}
-                </button>
-              ))}
-            </div>
-          </div>
-
           <div className="rounded-2xl border border-border bg-card p-4">
             <div className="mb-2 flex items-center justify-between">
               <Label className="text-xs uppercase tracking-widest text-muted-foreground">
@@ -726,6 +702,46 @@ function DropPage() {
               <div className="mt-2">
                 <VisibilityPicker value={visibility} onChange={setVisibility} />
               </div>
+            </div>
+            <div>
+              <Label className="text-xs uppercase tracking-widest text-muted-foreground">
+                Type · optional
+              </Label>
+              <div
+                role="radiogroup"
+                aria-label="Thing type (optional)"
+                className="mt-2 grid grid-cols-2 gap-1.5"
+              >
+                {(
+                  [
+                    { value: "confession", label: "Confession", Icon: Heart },
+                    { value: "question", label: "Question", Icon: MessageCircle },
+                  ] as const
+                ).map(({ value, label, Icon }) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={thingType === value}
+                    onClick={() => setThingType((current) => (current === value ? null : value))}
+                    className={cn(
+                      "flex items-center justify-center gap-1.5 rounded-full border px-2 py-2 text-xs transition-colors",
+                      thingType === value
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border text-muted-foreground hover:bg-secondary",
+                    )}
+                  >
+                    <Icon className="h-3.5 w-3.5" /> {label}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                {thingType === "confession"
+                  ? "Shared as a confession. Tap again to clear."
+                  : thingType === "question"
+                    ? "Shared as a question. Tap again to clear."
+                    : "Optional. Tap one to label your Thing."}
+              </p>
             </div>
             <ToggleRow
               label="Post anonymously"

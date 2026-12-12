@@ -53,7 +53,9 @@ const PERKS = [
   "All 11 premium app themes — Midnight., Paper., Moss., Plum., Noir., Ocean., Sunset., Crimson., Mocha., Rose. and Glacier.",
   "Exclusive profile icons",
   "Golden ring around your icon, everywhere",
-  "Full feed filter control",
+  "Premium share-card palettes and font options",
+  "Time Capsule: seal a Thing for your future self",
+  "Find my twin: meet the stranger who feels the same things",
   "25 Same Credits every active month and zero-cost premium paths",
   "Priority on feedback replies",
 ];

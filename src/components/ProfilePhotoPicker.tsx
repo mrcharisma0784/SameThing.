@@ -110,14 +110,15 @@ export function ProfilePhotoPicker({
           </span>
         </span>
       </Button>
-      {(error || uploadError) && (
-        <div role="alert" className="space-y-1">
-          {error && <p className="text-xs text-destructive">{error}</p>}
-          <p className="text-[12px] leading-relaxed text-muted-foreground">
-            Still photos: up to 5 MiB. Premium GIFs: up to 2 MiB, 5 seconds and 12 fps. Camera
-            capture is not enabled in the app.
-          </p>
-        </div>
+      {error || uploadError ? (
+        <p role="alert" className="text-xs text-destructive">
+          {error || "Could not save this photo. Please try another one."}
+        </p>
+      ) : (
+        <p className="text-[12px] leading-relaxed text-muted-foreground">
+          Still photos: up to 5 MiB. Premium GIFs: up to 2 MiB, 5 seconds and 12 fps. Camera capture
+          is not enabled in the app.
+        </p>
       )}
     </div>
   );
