@@ -5,6 +5,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { BirthDatePicker } from "@/components/BirthDatePicker";
 import { Brand } from "@/components/Brand";
 import { completeOnboarding } from "@/lib/api/things.functions";
 import { saveDemographics } from "@/lib/api/me.functions";
@@ -33,8 +34,6 @@ const MONTHS = [
   "November",
   "December",
 ];
-const selectClass =
-  "h-10 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground outline-none focus:border-accent";
 
 /** Wraps a screen and ensures the user has completed onboarding and demographics. */
 export function OnboardingGate({ children }: { children: ReactNode }) {
@@ -290,47 +289,17 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
                 <Label className="text-xs uppercase tracking-widest text-muted-foreground">
                   Date of birth
                 </Label>
-                <div className="mt-1 grid grid-cols-[1fr_1.4fr_1.2fr] gap-2">
-                  <select
-                    aria-label="Day of birth"
-                    value={birthDay}
-                    onChange={(e) => setBirthDay(e.target.value)}
-                    className={selectClass}
-                  >
-                    <option value="">Day</option>
-                    {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((d) => (
-                      <option key={d} value={String(d)}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label="Month of birth"
-                    value={birthMonth}
-                    onChange={(e) => setBirthMonth(e.target.value)}
-                    className={selectClass}
-                  >
-                    <option value="">Month</option>
-                    {MONTHS.map((m, i) => (
-                      <option key={m} value={String(i + 1)}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label="Year of birth"
-                    value={birthYear}
-                    onChange={(e) => setBirthYear(e.target.value)}
-                    className={selectClass}
-                  >
-                    <option value="">Year</option>
-                    {birthYears.map((y) => (
-                      <option key={y} value={String(y)}>
-                        {y}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <BirthDatePicker
+                  day={birthDay}
+                  month={birthMonth}
+                  year={birthYear}
+                  daysInMonth={daysInMonth}
+                  years={birthYears}
+                  months={MONTHS}
+                  onDay={setBirthDay}
+                  onMonth={setBirthMonth}
+                  onYear={setBirthYear}
+                />
                 <p className="mt-1 text-[11px] text-muted-foreground">
                   The general minimum age is 15. Under-15 registration requires verified parent or
                   guardian approval, but that verification is not available yet. Higher local age

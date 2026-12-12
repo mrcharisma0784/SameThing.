@@ -67,8 +67,8 @@ function PrivacyPage() {
             </li>
             <li>
               <strong>Profile data:</strong> selected icon, bio, language, theme, feed tags,
-              notification preferences, mention and message settings, age range and gender where
-              voluntarily provided.
+              notification preferences, mention and message settings, date of birth (used to
+              calculate age and enforce minimum-age requirements), derived age range, and gender.
             </li>
             <li>
               <strong>Content and activity:</strong> Things, daily quotes, comments, replies, votes,

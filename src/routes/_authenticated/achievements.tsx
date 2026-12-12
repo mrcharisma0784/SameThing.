@@ -75,13 +75,14 @@ function AchievementsPage() {
   const refreshAchievements = () => queryClient.invalidateQueries({ queryKey: ["achievements"] });
 
   const items = (data?.items ?? []) as AchievementItem[];
-  const oneTime = items.filter((item) => item.cadence === "one_time" && !item.claimed);
-  const daily = [...items.filter((item) => item.cadence === "daily")].sort(
-    (a, b) => Number(a.completed) - Number(b.completed),
-  );
-  const weekly = [...items.filter((item) => item.cadence === "weekly")].sort(
-    (a, b) => Number(a.completed) - Number(b.completed),
-  );
+  // Within each list: finished and waiting to be claimed first, then open tasks, then claimed.
+  const rank = (item: AchievementItem) =>
+    item.claimed ? 2 : item.claimable || item.completed ? 0 : 1;
+  const listFor = (cadence: AchievementItem["cadence"]) =>
+    items.filter((item) => item.cadence === cadence).sort((a, b) => rank(a) - rank(b));
+  const oneTime = listFor("one_time").filter((item) => !item.claimed);
+  const daily = listFor("daily");
+  const weekly = listFor("weekly");
 
   const cycleKeys = currentCycleKeys();
 

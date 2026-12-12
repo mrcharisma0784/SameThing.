@@ -397,7 +397,7 @@ function DropPage() {
       return;
     }
     setNewTag("");
-    toast.success("Tag saved.");
+    toast.success(res.cost ? `Tag saved · −${res.cost} credits.` : "Tag saved.");
     void qc.invalidateQueries({ queryKey: ["my-profile"] });
     setTags((cur) => (cur.includes(t) || cur.length >= 3 ? cur : [...cur, t]));
   };
@@ -692,6 +692,13 @@ function DropPage() {
                 ✦ Premium: 15 tags
               </Link>
             )}
+            {!isPremium && customTags.length < tagLimit && (
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {customTags.length === 0
+                  ? "Your first custom tag is free, then 2 Same Credits each."
+                  : "Next custom tag: 2 Same Credits."}
+              </p>
+            )}
           </div>
 
           <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
@@ -705,11 +712,11 @@ function DropPage() {
             </div>
             <div>
               <Label className="text-xs uppercase tracking-widest text-muted-foreground">
-                Type · optional
+                Type
               </Label>
               <div
                 role="radiogroup"
-                aria-label="Thing type (optional)"
+                aria-label="Thing type"
                 className="mt-2 grid grid-cols-2 gap-1.5"
               >
                 {(

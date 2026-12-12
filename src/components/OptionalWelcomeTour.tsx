@@ -31,6 +31,7 @@ export function OptionalWelcomeTour() {
   const [step, setStep] = useState(0);
   const [dismissed, setDismissed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
   // Read the "already shown" flag only once per user. Reading it on every render made the
   // guide vanish right after appearing, because the effect below writes the flag as soon
   // as the guide becomes visible.
@@ -93,8 +94,27 @@ export function OptionalWelcomeTour() {
       <DialogContent
         className="[&>button:last-child]:hidden fixed bottom-3 left-1/2 top-auto z-50 grid w-[calc(100%-1.5rem)] max-w-[440px] translate-x-[-50%] translate-y-0 gap-0 overflow-hidden rounded-[1.35rem] border-border bg-card p-0 shadow-2xl sm:bottom-6"
         onPointerDownOutside={(event) => event.preventDefault()}
+        onTouchStart={(event) => {
+          const touch = event.touches[0];
+          swipeStart.current =
+            event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
+        }}
+        onTouchEnd={(event) => {
+          const start = swipeStart.current;
+          swipeStart.current = null;
+          if (!start || saving) return;
+          const dx = event.changedTouches[0].clientX - start.x;
+          const dy = event.changedTouches[0].clientY - start.y;
+          // Ignore taps and mostly vertical drags.
+          if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+          // Left = next, right = previous. Swiping never closes the guide.
+          setStep((value) => Math.min(STEPS.length - 1, Math.max(0, value + (dx < 0 ? 1 : -1))));
+        }}
+        onTouchCancel={() => {
+          swipeStart.current = null;
+        }}
       >
-        <div className="p-4 pb-[calc(0.85rem+env(safe-area-inset-bottom))] sm:p-5 sm:pb-5">
+        <div className="touch-pan-y select-none p-4 pb-[calc(0.85rem+env(safe-area-inset-bottom))] sm:p-5 sm:pb-5">
           <div className="flex items-center justify-end">
             <button
               type="button"

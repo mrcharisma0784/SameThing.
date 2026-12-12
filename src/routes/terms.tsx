@@ -238,21 +238,19 @@ function TermsPage() {
           </p>
           <p className="text-muted-foreground">
             PremiumThing. currently includes the Premium app themes, icon and share-card catalogue,
-            AI tag suggestions, larger custom-tag room, Premium-only Time Capsule and Find my twin,
-            Credit-free supported Boost paths, free saved share-card theme changes and a monthly
-            Same Credit allowance. The Research API is under development and temporarily
-            unavailable. The exact active features and price shown in the product control the
-            applicable plan at the time.
+            AI tag suggestions, larger custom-tag room, Credit-free supported Boost and Time Capsule
+            paths, free saved share-card theme changes and a monthly Same Credit allowance. The
+            Research API is under development and temporarily unavailable. The exact active features
+            and price shown in the product control the applicable plan at the time.
           </p>
           <p className="text-muted-foreground">
             Same Credits are an internal, non-cash feature balance. Free accounts may spend them on
-            eligible product paths and non-Premium share-card changes; Feed filter pill edits are
-            free for everyone. Active Premium accounts can seal Time Capsules without Same Credits;
-            free accounts see an upgrade notice. The Credit screen may show purchase packages and
-            create a pending checkout intent, but it does not charge a card or grant purchased
-            Credits until a supported payment provider is explicitly connected and the payment is
-            confirmed. Research API and API Credit features are currently unavailable while that
-            service is under development.
+            eligible product paths, non-Premium share-card changes and Feed filter pill edits. The
+            five-year Time Capsule option uses 60 Same Credits. The Credit screen may show purchase
+            packages and create a pending checkout intent, but it does not charge a card or grant
+            purchased Credits until a supported payment provider is explicitly connected and the
+            payment is confirmed. Research API and API Credit features are currently unavailable
+            while that service is under development.
           </p>
           <p className="text-muted-foreground">
             Card details must be entered through the payment processor&apos;s secure, tokenised

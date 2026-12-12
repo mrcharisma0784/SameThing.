@@ -103,10 +103,11 @@ export function SchedulePicker({
       <PopoverContent
         align="center"
         collisionPadding={16}
-        className="flex w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] flex-col items-center p-2"
+        className="flex w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] flex-col items-center overflow-hidden rounded-3xl p-2"
       >
         <Calendar
           mode="single"
+          className="rounded-2xl bg-transparent [&_button]:rounded-full [&_td]:rounded-full"
           selected={date}
           defaultMonth={date}
           disabled={{ before: new Date(now.getFullYear(), now.getMonth(), now.getDate()) }}
@@ -121,7 +122,7 @@ export function SchedulePicker({
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="mt-3 w-full rounded-xl bg-accent px-3 py-2 text-sm font-medium text-accent-foreground"
+          className="mt-3 w-full rounded-full bg-accent px-3 py-2 text-sm font-medium text-accent-foreground"
         >
           Done
         </button>

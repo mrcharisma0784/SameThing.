@@ -177,6 +177,7 @@ function AppearancePage() {
         toast.error(result.error);
         return;
       }
+      if (result.cost) toast.success(`Custom tag created · −${result.cost} credits.`);
       setTagSearch("");
       await saveTags([...draftTags, typedTag]);
     } catch {

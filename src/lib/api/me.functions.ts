@@ -463,39 +463,31 @@ export const addCustomTag = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const tag = data.tag.trim().toLowerCase();
-    const profileResult = (await supabaseAdmin
-      .from("profiles")
-      .select("custom_tags, plan, premium_until, is_test_user")
-      .eq("id", context.userId)
-      .maybeSingle()) as unknown as {
-      data: {
-        custom_tags?: string[] | null;
-        plan?: string | null;
-        premium_until?: string | null;
-        is_test_user?: boolean | null;
-      } | null;
-      error: unknown;
+    const { data: result, error } = await (supabaseAdmin as any).rpc("add_custom_tag", {
+      _user_id: context.userId,
+      _tag: tag,
+    });
+    const payload = (result ?? {}) as {
+      ok?: boolean;
+      reason?: string;
+      limit?: number;
+      cost?: number;
+      tags?: string[];
     };
-    const { data: prof } = profileResult;
-    const current: string[] = (prof?.custom_tags as string[] | null) ?? [];
-    const premium = effectivePlan(prof) === "premium";
-    const limit = premium ? 15 : 5;
-    if (current.includes(tag)) return { error: null, tags: current };
-    if (current.length >= limit)
-      return {
-        error: premium
-          ? "Tag limit reached (15)."
-          : "Free limit reached (5). ✦ PremiumThing. gives you 15.",
-        tags: current,
-      };
-
-    const next = [...current, tag];
-    const { error } = await supabaseAdmin
-      .from("profiles")
-      .update({ custom_tags: next })
-      .eq("id", context.userId);
-    if (error) return { error: "Could not save tag.", tags: current };
-    return { error: null as string | null, tags: next };
+    const tags = payload.tags ?? [];
+    if (error || !payload.ok) {
+      if (error) console.error("addCustomTag", error);
+      const message =
+        payload.reason === "limit"
+          ? payload.limit === 5
+            ? "SimpleThing. limit reached (5). ✦ PremiumThing. gives you 15."
+            : "Tag limit reached (15)."
+          : payload.reason === "insufficient_credits"
+            ? "You need 2 Same Credits for another custom tag."
+            : "Could not save tag.";
+      return { error: message as string | null, tags, cost: 0 };
+    }
+    return { error: null as string | null, tags, cost: payload.cost ?? 0 };
   });
 
 // ---- Edit profile -------------------------------------------------
@@ -541,7 +533,7 @@ export const updateMyProfile = createServerFn({ method: "POST" })
         console.error("feed_tags update", saveError);
         return { error: "Could not save Feed filter pills." };
       }
-      return { error: null as string | null, cost: 0 };
+      return { error: null as string | null, cost: 0, credits: undefined as number | undefined };
     }
 
     // PremiumThing. gating for themes
