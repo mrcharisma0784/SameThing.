@@ -29,7 +29,9 @@ export const scheduleThing = createServerFn({ method: "POST" })
     const db = supabaseAdmin as any;
     const { userId } = context;
     const when = new Date(data.publish_at).getTime();
-    if (when < Date.now() + 60_000) return { error: "Pick a time in the future." };
+    // Minute precision: the current minute is accepted and publishes on the next run.
+    if (when < Math.floor(Date.now() / 60_000) * 60_000)
+      return { error: "Pick a time in the future." };
     if (when > Date.now() + MAX_DAYS_AHEAD * 86_400_000) {
       return { error: `You can schedule up to ${MAX_DAYS_AHEAD} days ahead.` };
     }

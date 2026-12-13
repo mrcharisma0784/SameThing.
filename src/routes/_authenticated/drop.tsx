@@ -462,6 +462,10 @@ function DropPage() {
       if (scheduleOn) {
         const when = new Date(publishAt);
         if (Number.isNaN(when.getTime())) throw new DefinitiveError("Pick a date and time.");
+        // The current minute is allowed; anything before it is not.
+        if (when.getTime() < new Date().setSeconds(0, 0)) {
+          throw new DefinitiveError("Pick a time in the future.");
+        }
         const res = await schedule({
           data: {
             id: editingId ?? undefined,
@@ -838,7 +842,13 @@ function DropPage() {
                 onChange={setScheduleOn}
               />
             )}
-            {scheduleOn && <SchedulePicker value={publishAt} onChange={setPublishAt} />}
+            {scheduleOn && (
+              <SchedulePicker
+                value={publishAt}
+                onChange={setPublishAt}
+                keepTime={Boolean(editingId)}
+              />
+            )}
           </div>
 
           <ScheduledThings

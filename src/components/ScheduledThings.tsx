@@ -43,6 +43,7 @@ export function ScheduledThings({
               >
                 {item.failed_reason ??
                   new Date(item.publish_at).toLocaleString([], {
+                    hourCycle: "h23",
                     dateStyle: "medium",
                     timeStyle: "short",
                   })}

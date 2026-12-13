@@ -17,9 +17,12 @@ function format(d: Date) {
 export function SchedulePicker({
   value,
   onChange,
+  keepTime = false,
 }: {
   value: string;
   onChange: (value: string) => void;
+  /** Editing a saved schedule: opening the menu must not overwrite its time. */
+  keepTime?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const date = parse(value);
@@ -30,8 +33,25 @@ export function SchedulePicker({
     next.setHours(h, m, 0, 0);
     onChange(format(next));
   };
-  const hour = date?.getHours() ?? 9;
-  const minute = date?.getMinutes() ?? 0;
+  const hour = date?.getHours() ?? now.getHours();
+  const minute = date?.getMinutes() ?? now.getMinutes();
+  const isPast = Boolean(date) && date!.getTime() < new Date().setSeconds(0, 0);
+
+  // Re-render while shown, so the warning appears once the chosen minute has gone by.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setTick((n) => n + 1), 5_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  // Each opening starts from the current time, on the day already chosen (today if none).
+  const changeOpen = (next: boolean) => {
+    if (next && !(keepTime && date)) {
+      const current = new Date();
+      update(date && date > current ? date : current, current.getHours(), current.getMinutes());
+    }
+    setOpen(next);
+  };
 
   // Free typing: the boxes keep what the person types and only commit valid times.
   const [hh, setHh] = useState(pad(hour));
@@ -78,55 +98,59 @@ export function SchedulePicker({
   );
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label="Publish date and time"
-          className="flex w-full items-center gap-2 rounded-xl border border-border bg-background px-3 py-2.5 text-left text-sm outline-none focus:border-accent"
+    <>
+      <Popover open={open} onOpenChange={changeOpen}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            aria-label="Publish date and time"
+            className="flex w-full items-center gap-2 rounded-xl border border-border bg-background px-3 py-2.5 text-left text-sm outline-none focus:border-accent"
+          >
+            <CalendarDays className="h-4 w-4 text-muted-foreground" />
+            <span className={cn("flex-1", !date && "text-muted-foreground")}>
+              {date
+                ? date.toLocaleString(undefined, {
+                    hourCycle: "h23",
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })
+                : "Pick date & time"}
+            </span>
+            <Clock className="h-4 w-4 text-muted-foreground" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="center"
+          collisionPadding={16}
+          className="flex w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] flex-col items-center overflow-hidden rounded-3xl p-2"
         >
-          <CalendarDays className="h-4 w-4 text-muted-foreground" />
-          <span className={cn("flex-1", !date && "text-muted-foreground")}>
-            {date
-              ? date.toLocaleString(undefined, {
-                  weekday: "short",
-                  day: "numeric",
-                  month: "short",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })
-              : "Pick date & time"}
-          </span>
-          <Clock className="h-4 w-4 text-muted-foreground" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="center"
-        collisionPadding={16}
-        className="flex w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] flex-col items-center overflow-hidden rounded-3xl p-2"
-      >
-        <Calendar
-          mode="single"
-          className="rounded-2xl bg-transparent [&_button]:rounded-full [&_td]:rounded-full"
-          selected={date}
-          defaultMonth={date}
-          disabled={{ before: new Date(now.getFullYear(), now.getMonth(), now.getDate()) }}
-          onSelect={(day) => day && update(day, hour, minute)}
-        />
-        <div className="mt-1 flex w-full items-center justify-center gap-2 border-t border-border px-1 pt-3">
-          <Clock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          {timeInput("h", hh)}
-          <span className="text-lg text-muted-foreground">:</span>
-          {timeInput("m", mm)}
-        </div>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="mt-3 w-full rounded-full bg-accent px-3 py-2 text-sm font-medium text-accent-foreground"
-        >
-          Done
-        </button>
-      </PopoverContent>
-    </Popover>
+          <Calendar
+            mode="single"
+            className="rounded-2xl bg-transparent [&_button]:rounded-full [&_td]:rounded-full"
+            selected={date}
+            defaultMonth={date}
+            disabled={{ before: new Date(now.getFullYear(), now.getMonth(), now.getDate()) }}
+            onSelect={(day) => day && update(day, hour, minute)}
+          />
+          <div className="mt-1 flex w-full items-center justify-center gap-2 border-t border-border px-1 pt-3">
+            <Clock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            {timeInput("h", hh)}
+            <span className="text-lg text-muted-foreground">:</span>
+            {timeInput("m", mm)}
+          </div>
+          <button
+            type="button"
+            onClick={() => changeOpen(false)}
+            className="mt-3 w-full rounded-full bg-accent px-3 py-2 text-sm font-medium text-accent-foreground"
+          >
+            Done
+          </button>
+        </PopoverContent>
+      </Popover>
+      {isPast && <p className="text-xs text-destructive">Pick a time in the future.</p>}
+    </>
   );
 }
