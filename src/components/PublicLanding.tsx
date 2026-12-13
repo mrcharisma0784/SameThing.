@@ -190,10 +190,97 @@ function LandingMenu({ onClose }: { onClose: () => void }) {
   );
 }
 
+const SEARCH_VOCABULARY = [
+  "Welcome",
+  "Principles",
+  "Language",
+  "Quick start",
+  "Things",
+  "Quote of the Day",
+  "Feed",
+  "Discovery",
+  "Search",
+  "Same",
+  "Nah",
+  "Similarity",
+  "Instant matching",
+  "Matching",
+  "Profile",
+  "Identity",
+  "Premium",
+  "PremiumThing",
+  "Credits",
+  "Same Credits",
+  "Notifications",
+  "Inbox",
+  "Appearance",
+  "Themes",
+  "Filters",
+  "Achievements",
+  "Reference",
+  "Invitations",
+  "Activity",
+  "Archive",
+  "Device",
+  "Controls",
+  "Comments",
+  "Conversation",
+  "MyThing",
+  "MyQuote",
+  "Cards",
+  "Time Capsule",
+  "Guide",
+  "Community",
+  "Standards",
+  "Privacy",
+  "Account",
+  "Data",
+  "Report",
+  "Block",
+  "Moderation",
+  "Maintenance",
+  "Parent",
+  "Guardian",
+  "Approval",
+  "Research",
+  "API",
+  "Anonymous",
+  "Anonymity",
+  "Tags",
+  "Draft",
+  "Security",
+  "Session",
+  "Delete",
+  "Support",
+];
+
+function getSuggestion(value: string): string {
+  if (!value || /\s$/.test(value)) return "";
+  const lower = value.toLowerCase();
+  // Try the whole input first (multi-word entries), then the last word.
+  const whole = SEARCH_VOCABULARY.find(
+    (entry) => entry.toLowerCase().startsWith(lower) && entry.length > value.length,
+  );
+  if (whole) return whole.slice(value.length);
+  const lastWord = value.split(/\s+/).pop() ?? "";
+  if (!lastWord) return "";
+  const lw = lastWord.toLowerCase();
+  const match = SEARCH_VOCABULARY.map((entry) => entry.split(/\s+/)[0]).find(
+    (word) => word.toLowerCase().startsWith(lw) && word.length > lastWord.length,
+  );
+  return match ? match.slice(lastWord.length) : "";
+}
+
 export function PublicLanding() {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [quickSearch, setQuickSearch] = useState("");
+
+  const suggestion = getSuggestion(quickSearch);
+  const acceptSuggestion = () => {
+    if (!suggestion) return;
+    setQuickSearch((current) => (current + suggestion).slice(0, 80));
+  };
 
   const openQuickSearch = () => {
     const query = quickSearch.trim();
@@ -224,16 +311,52 @@ export function PublicLanding() {
       <div className="landing-search-row relative z-10 px-4 pt-4 sm:px-6 lg:px-8">
         <div className="landing-search-shell mx-auto flex w-full max-w-[22rem] items-center gap-2 rounded-full border border-border bg-card/70 px-4 py-3 shadow-sm transition-colors focus-within:border-accent/50 focus-within:bg-card">
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.7} />
-          <input
-            aria-label="Search in the documentation."
-            value={quickSearch}
-            onChange={(event) => setQuickSearch(event.target.value.slice(0, 80))}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") openQuickSearch();
-            }}
-            placeholder="Search in the documentation."
-            className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-          />
+          <div className="relative min-w-0 flex-1">
+            <input
+              aria-label="Search in the documentation."
+              value={quickSearch}
+              onChange={(event) => setQuickSearch(event.target.value.slice(0, 80))}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  if (suggestion) {
+                    event.preventDefault();
+                    acceptSuggestion();
+                  } else {
+                    openQuickSearch();
+                  }
+                } else if (
+                  (event.key === "Tab" || event.key === "ArrowRight") &&
+                  suggestion &&
+                  event.currentTarget.selectionStart === quickSearch.length
+                ) {
+                  event.preventDefault();
+                  acceptSuggestion();
+                }
+              }}
+              placeholder="Search in the documentation."
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              className="relative z-10 w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+            />
+            {suggestion && (
+              <div
+                className="pointer-events-none absolute inset-0 z-20 flex items-center overflow-hidden whitespace-pre text-sm"
+                aria-hidden="true"
+              >
+                <span className="invisible">{quickSearch}</span>
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={acceptSuggestion}
+                  className="pointer-events-auto cursor-pointer text-foreground/35"
+                >
+                  {suggestion}
+                </button>
+              </div>
+            )}
+          </div>
           <button
             type="button"
             onClick={openQuickSearch}
@@ -358,30 +481,6 @@ export function PublicLanding() {
                 </span>
               </div>
             ))}
-          </div>
-        </section>
-
-        <section className="mx-auto max-w-6xl px-4 pb-18 sm:px-6 lg:px-8 lg:pb-24">
-          <div className="landing-cta relative overflow-hidden rounded-3xl border border-accent/30 bg-accent/8 px-5 py-8 sm:px-8 lg:px-12 lg:py-10">
-            <div className="relative max-w-2xl">
-              <p className="text-[11px] uppercase tracking-[0.2em] text-accent">
-                There is room for one more.
-              </p>
-              <h2 className="mt-3 font-serif text-3xl leading-tight text-foreground sm:text-4xl">
-                Bring one small truth.
-              </h2>
-              <p className="mt-3 max-w-lg text-sm leading-5 text-muted-foreground sm:text-sm">
-                Join the space, write at your own pace and find out who else has been carrying the
-                same thought.
-              </p>
-              <Link
-                to="/auth"
-                search={{ mode: "signup" }}
-                className="pressable mt-5 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground"
-              >
-                Create your space <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
           </div>
         </section>
       </main>
