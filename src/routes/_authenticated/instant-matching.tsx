@@ -1,11 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useState } from "react";
 import { Vibrate } from "lucide-react";
+import { AgeRangeSlider } from "@/components/AgeRangeSlider";
 import { AppShell } from "@/components/AppShell";
 import { OnboardingGate } from "@/components/OnboardingGate";
 import { SettingsBackLink } from "@/components/SettingsBackLink";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/use-auth";
+import { getInstantMatchGroup } from "@/lib/api/instant-match.functions";
 import {
   setInstantMatchPrefs,
   useInstantMatchPrefs,
@@ -19,13 +23,30 @@ export const Route = createFileRoute("/_authenticated/instant-matching")({
 
 type MotionPermission = { requestPermission?: () => Promise<"granted" | "denied"> };
 
-const AGES = Array.from({ length: 87 }, (_, i) => i + 13);
-const SELECT = "mt-1 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm";
+const GENDER_OPTIONS = [
+  ["Anyone", null],
+  ["Man", "man"],
+  ["Woman", "woman"],
+] as const;
 
 function InstantMatchingPage() {
   const { user } = useAuth();
   const prefs = useInstantMatchPrefs(user?.id);
   const [error, setError] = useState<string | null>(null);
+  const fetchGroup = useServerFn(getInstantMatchGroup);
+  const { data: group } = useQuery({
+    queryKey: ["instant-match-group", user?.id],
+    queryFn: () => fetchGroup(),
+    enabled: Boolean(user),
+  });
+
+  // Drop limits saved outside this account's age group, so they cannot block every match.
+  useEffect(() => {
+    if (!user || typeof group?.adult !== "boolean") return;
+    const inRange = (age: number | null) => age === null || (group.adult ? age >= 18 : age <= 17);
+    if (inRange(prefs.minAge) && inRange(prefs.maxAge)) return;
+    setInstantMatchPrefs(user.id, { ...prefs, minAge: null, maxAge: null });
+  }, [user, group, prefs]);
 
   const save = (patch: Partial<InstantMatchPrefs>) => {
     if (user) setInstantMatchPrefs(user.id, { ...prefs, ...patch });
@@ -41,18 +62,6 @@ function InstantMatchingPage() {
     }
     save({ enabled: on });
   };
-
-  // Picking a bound that crosses the other one moves the other with it.
-  const setMin = (value: number | null) =>
-    save({
-      minAge: value,
-      maxAge: value && prefs.maxAge && prefs.maxAge < value ? value : prefs.maxAge,
-    });
-  const setMax = (value: number | null) =>
-    save({
-      maxAge: value,
-      minAge: value && prefs.minAge && prefs.minAge > value ? value : prefs.minAge,
-    });
 
   return (
     <OnboardingGate>
@@ -79,44 +88,35 @@ function InstantMatchingPage() {
           {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
 
           <section className="mt-3 space-y-3 rounded-2xl border border-border bg-card p-4">
-            <label className="block text-sm text-foreground">
-              Gender
-              <select
-                className={SELECT}
-                value={prefs.gender ?? ""}
-                onChange={(e) =>
-                  save({ gender: (e.target.value || null) as InstantMatchPrefs["gender"] })
-                }
-              >
-                <option value="">Anyone</option>
-                <option value="woman">Woman</option>
-                <option value="man">Man</option>
-              </select>
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              {(
-                [
-                  ["Minimum age", prefs.minAge, setMin],
-                  ["Maximum age", prefs.maxAge, setMax],
-                ] as const
-              ).map(([label, value, onPick]) => (
-                <label key={label} className="block text-sm text-foreground">
-                  {label}
-                  <select
-                    className={SELECT}
-                    value={value ?? ""}
-                    onChange={(e) => onPick(e.target.value ? Number(e.target.value) : null)}
+            <div>
+              <span className="text-sm text-foreground">Gender</span>
+              <div role="radiogroup" aria-label="Gender" className="mt-2 grid grid-cols-3 gap-2">
+                {GENDER_OPTIONS.map(([label, value]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    role="radio"
+                    aria-checked={prefs.gender === value}
+                    onClick={() => save({ gender: value })}
+                    className={`h-10 rounded-full border text-sm transition-colors ${
+                      prefs.gender === value
+                        ? "border-accent bg-accent/15 text-accent"
+                        : "border-border text-muted-foreground hover:text-foreground"
+                    }`}
                   >
-                    <option value="">Any</option>
-                    {AGES.map((age) => (
-                      <option key={age} value={age}>
-                        {age}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ))}
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
+            {typeof group?.adult === "boolean" && (
+              <AgeRangeSlider
+                adult={group.adult}
+                minAge={prefs.minAge}
+                maxAge={prefs.maxAge}
+                onChange={(minAge, maxAge) => save({ minAge, maxAge })}
+              />
+            )}
             <p className="text-xs text-muted-foreground">
               Filters apply both ways. Under-18s are only matched with under-18s.
             </p>

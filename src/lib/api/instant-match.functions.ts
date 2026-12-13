@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { ageFromBirthDate } from "@/lib/age";
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- migration RPC is not yet represented in generated types. */
 export const pingInstantMatch = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i) =>
@@ -17,7 +17,19 @@ export const pingInstantMatch = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: partnerId, error } = await (supabaseAdmin as any).rpc("instant_match_ping", {
+    const rpcClient = supabaseAdmin as unknown as {
+      rpc: (
+        fn: string,
+        args: {
+          _user_id: string;
+          _fresh: boolean;
+          _gender: "woman" | "man" | null;
+          _min_age: number | null;
+          _max_age: number | null;
+        },
+      ) => Promise<{ data: string | null; error: { message: string } | null }>;
+    };
+    const { data: partnerId, error } = await rpcClient.rpc("instant_match_ping", {
       _user_id: context.userId,
       _fresh: data.fresh,
       _gender: data.gender,
@@ -35,4 +47,18 @@ export const pingInstantMatch = createServerFn({ method: "POST" })
       .eq("id", partnerId as string)
       .maybeSingle();
     return { error: null, match };
+  });
+
+/** Which side of the 18 line the signed-in account is on; decides the selectable age range. */
+export const getInstantMatchGroup = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("profiles")
+      .select("birth_date")
+      .eq("id", context.userId)
+      .maybeSingle();
+    const age = ageFromBirthDate(data?.birth_date);
+    return { adult: age === null ? null : age >= 18 };
   });
