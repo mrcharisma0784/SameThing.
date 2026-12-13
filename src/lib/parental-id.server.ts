@@ -11,3 +11,26 @@ export async function removeParentId(userId: string): Promise<boolean> {
   if (error) console.error("parent id removal failed", error);
   return !error;
 }
+
+/** Returns the private ID photo only while its consent record remains under review. */
+export async function getParentIdIfReviewing(
+  db: any,
+  userId: string,
+): Promise<{ image: string | null }> {
+  const isReviewing = async () => {
+    const { data, error } = await db
+      .from("parental_consents")
+      .select("user_id")
+      .eq("user_id", userId)
+      .eq("status", "review")
+      .maybeSingle();
+    return !error && Boolean(data);
+  };
+
+  if (!(await isReviewing())) return { image: null };
+  const file = await db.storage.from(PARENT_ID_BUCKET).download(parentIdPath(userId));
+  if (file.error || !file.data) return { image: null };
+  const base64 = Buffer.from(await file.data.arrayBuffer()).toString("base64");
+  if (!(await isReviewing())) return { image: null };
+  return { image: `data:image/jpeg;base64,${base64}` };
+}

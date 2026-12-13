@@ -1,3 +1,4 @@
+import { PromotionsPanel } from "@/components/PromotionsPanel";
 import { ParentReviewPanel } from "@/components/ParentReviewPanel";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -86,6 +87,7 @@ type Tab =
   | "support"
   | "feedback"
   | "api"
+  | "promotions"
   | "messages"
   | "banned"
   | "maintenance"
@@ -132,6 +134,7 @@ const ADMIN_TAB_REQUIREMENTS: Record<Tab, string> = {
   support: "support:read",
   feedback: "support:read",
   api: "api:read",
+  promotions: "admin:manage",
   messages: "messages:write",
   banned: "content:read",
   maintenance: "maintenance:write",
@@ -183,6 +186,7 @@ function AdminPage() {
     "support",
     "feedback",
     "api",
+    "promotions",
     "messages",
     "banned",
     "maintenance",
@@ -256,6 +260,7 @@ function AdminPage() {
         {activeTab === "support" && <SupportPanel />}
         {activeTab === "feedback" && <FeedbackPanel />}
         {activeTab === "api" && <ApiAccessPanel />}
+        {activeTab === "promotions" && <PromotionsPanel />}
         {activeTab === "messages" && <MessagesPanel />}
         {activeTab === "banned" && <BannedPanel />}
         {activeTab === "maintenance" && <MaintenancePanel />}

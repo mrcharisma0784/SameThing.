@@ -793,9 +793,8 @@ const DOC_GROUPS: DocGroup[] = [
           {
             heading: "How approval works",
             bullets: [
-              "During registration, enter the parent or guardian’s email address. They receive a single-use link that expires after seven days.",
-              "The parent or guardian may decline, or submit a readable photo of the front of their own ID card and confirm they are the child’s parent or guardian and at least 18. ID and serial numbers may be covered.",
-              "An authorised reviewer checks the request. The account opens only after approval; if the photo is unreadable, the parent can receive a new link to try again.",
+              "During registration, send a photo of the front of a parent or guardian’s ID card, taken with the camera or chosen from the gallery, and confirm they are at least 18 and agree. ID and serial numbers may be covered.",
+              "An authorised reviewer checks the photo. The account opens only after approval; if the photo is unreadable, you see the reason and can send a new one.",
             ],
           },
           {

@@ -53,6 +53,7 @@ type LedgerEntry = {
 function reasonLabel(reason: string) {
   if (reason === "referral_referrer") return "Reference reward";
   if (reason === "referral_referred") return "Welcome from a reference";
+  if (reason === "promo") return "Promo gift";
   if (reason === "custom_tag") return "Custom tag";
   if (reason === "time_capsule") return "Time Capsule";
   if (reason.startsWith("boost:")) return "Boost MyThing.";

@@ -79,28 +79,22 @@ function TermsPage() {
           </p>
           <h3 className="pt-2 text-foreground">Parent or guardian verification</h3>
           <p className="text-muted-foreground">
-            If your date of birth shows that you are under 15, you are asked for the email address
-            of a parent or guardian. It must not be your own account address. We email that address
-            a link that expires after 7 days. A new link can be requested after one minute.
-          </p>
-          <p className="text-muted-foreground">
-            The person who receives the link may decline, or approve by uploading a photo of the
-            front of their own ID card. By approving, they declare that they are your parent or
-            guardian, are 18 or older and consent to the photo being checked. Their name, date of
-            birth and photo must be readable. ID and serial numbers may be covered.
+            If your date of birth shows that you are under 15, you are asked to send a photo of the
+            front of the ID card of a parent or guardian, taken with your camera or chosen from your
+            gallery. By sending it, you declare that the card belongs to your parent or guardian,
+            who is 18 or older, knows about the request and agrees to the photo being checked. Their
+            name, date of birth and photo must be readable. ID and serial numbers may be covered.
           </p>
           <p className="text-muted-foreground">
             An authorised administrator checks that the card appears genuine, is readable and not
             expired, and that the holder is 18 or older. The account opens only after approval. If
-            the photo cannot be verified, we email the reason and a new link. If the request is
-            declined, no access is given and another request cannot be sent from that account.
+            the photo cannot be verified, you see the reason and can send a new photo.
           </p>
           <p className="text-muted-foreground">
-            Do not enter false details, use another person&apos;s ID card or approve a request
-            unless you are the child&apos;s parent or guardian. We may refuse or withdraw access
-            where an approval is false or misleading. An ID check shows the age of the card holder;
-            it does not by itself prove the family relationship, which rests on the declaration
-            above.
+            Do not enter false details or send an ID card that does not belong to your parent or
+            guardian, or that they did not agree to share. We may refuse or withdraw access where an
+            approval is false or misleading. An ID check shows the age of the card holder; it does
+            not by itself prove the family relationship, which rests on the declaration above.
           </p>
         </Section>
 

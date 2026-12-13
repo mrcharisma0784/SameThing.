@@ -98,9 +98,9 @@ function PrivacyPage() {
               card, after 30 days or when you clear the site’s data in your browser.
             </li>
             <li>
-              <strong>Parent or guardian verification data:</strong> the parent or guardian’s email
-              address, the photo of their ID card, their declaration, the request status and dates,
-              any rejection reason, and the child’s selected gender.
+              <strong>Parent or guardian verification data:</strong> the photo of the parent or
+              guardian’s ID card, the declaration made when it was sent, the request status and
+              dates, any rejection reason, and the child’s selected gender.
             </li>
           </ul>
         </Section>
@@ -265,10 +265,8 @@ function PrivacyPage() {
             Terms or establish legal claims.
           </p>
           <p className="text-muted-foreground">
-            For parent or guardian verification, we use Resend to deliver emails. It processes the
-            parent or guardian’s email address and the message, which includes the child’s username
-            (if set) and the approval link, or the reason a photo was not accepted. The ID photo is
-            not attached to any email; it is stored in private Supabase storage.
+            For parent or guardian verification, no email is sent. The ID photo is stored in private
+            Supabase storage.
           </p>
         </Section>
 
@@ -293,8 +291,9 @@ function PrivacyPage() {
             <li>
               Parent ID photo: deleted after it is approved or rejected, or when the account or
               unfinished registration is deleted. Until then it stays in private storage awaiting
-              review. The verification record, including the parent’s email address and the answer,
-              is kept until the account is deleted.
+              review. If automatic deletion fails, an administrator is alerted to remove it
+              manually. The verification record, including the answer, is kept until the account is
+              deleted.
             </li>
             <li>
               Individual content: removed from ordinary views when you delete it. Copies already
@@ -358,12 +357,11 @@ function PrivacyPage() {
         <Section title="14. Children">
           <p className="text-muted-foreground">
             The general minimum age is 15. A person under 15 may use SameThing. only after verified
-            authorisation from a parent or guardian. For this we collect the parent or guardian’s
-            email address and send them a single-use approval link. To approve, they upload a photo
-            of their own ID card, and may cover the ID and serial numbers. The photo is kept in
-            private storage, seen only by authorised administrators, and deleted once it is approved
-            or rejected, or when the account is deleted. We keep the answer with its date, and use
-            the address and photo only for this check. Any higher local minimum age or parental
+            authorisation from a parent or guardian. For this, you send us a photo of the front of
+            your parent or guardian’s ID card, who may cover the ID and serial numbers. The photo is
+            kept in private storage, seen only by authorised administrators, and deleted once it is
+            approved or rejected, or when the account is deleted. We keep the answer with its date,
+            and use the photo only for this check. Any higher local minimum age or parental
             authorisation rule also applies.
           </p>
           <p className="text-muted-foreground">
@@ -399,9 +397,6 @@ function PrivacyPage() {
           <h3 className="pt-2 text-foreground">How parent or guardian verification works</h3>
           <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
             <li>
-              The approval link expires after 7 days. We store only a hashed form of its token.
-            </li>
-            <li>
               Before upload, the photo is resized and re-encoded in the browser, which removes
               location and other camera metadata.
             </li>
@@ -411,8 +406,7 @@ function PrivacyPage() {
               decisions are logged.
             </li>
             <li>
-              A parent or guardian can decline. To ask about, correct, delete or withdraw an
-              approval, contact privacy@samething.app.
+              To ask about, correct, delete or withdraw an approval, contact privacy@samething.app.
             </li>
           </ul>
         </Section>

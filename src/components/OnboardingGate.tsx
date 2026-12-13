@@ -9,7 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Brand } from "@/components/Brand";
 import { completeOnboarding } from "@/lib/api/things.functions";
 import { cancelSignup, saveDemographics } from "@/lib/api/me.functions";
-import { getParentalConsent, requestParentalConsent } from "@/lib/api/parental.functions";
+import { getParentalConsent } from "@/lib/api/parental.functions";
+import { ParentIdStep } from "@/components/ParentIdStep";
 import { BirthDatePicker } from "@/components/BirthDatePicker";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -52,9 +53,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   const [birthMonth, setBirthMonth] = useState("");
   const [birthYear, setBirthYear] = useState("");
   const [saving, setSaving] = useState(false);
-  const [parentEmail, setParentEmail] = useState("");
   const getConsent = useServerFn(getParentalConsent);
-  const askConsent = useServerFn(requestParentalConsent);
   const cancel = useServerFn(cancelSignup);
 
   const thisYear = new Date().getFullYear();
@@ -78,7 +77,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
     queryKey: ["parental-consent", user?.id],
     queryFn: () => getConsent(),
     enabled: isUnder15,
-    // The parent answers on another device, so check again while waiting.
+    // A reviewer decides elsewhere, so check again while waiting.
     refetchInterval: (q) => (q.state.data?.status === "approved" ? false : 10_000),
   });
   const approved = consent.data?.status === "approved";
@@ -103,24 +102,6 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (approved && profile && !profile.demographics_completed_at) void refreshProfile();
   }, [approved, profile, refreshProfile]);
-
-  const sendConsent = async () => {
-    setSaving(true);
-    try {
-      const res = await askConsent({
-        data: { parent_email: parentEmail, gender: gender || profile?.gender || "unspecified" },
-      });
-      if (res.error) toast.error(res.error);
-      else {
-        toast.success("Approval email sent.");
-        await consent.refetch();
-      }
-    } catch {
-      toast.error("Check the email address and try again.");
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const cancelRegistration = async () => {
     if (saving) return;
@@ -206,43 +187,23 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
                   ? "Not approved."
                   : consent.data?.status === "review"
                     ? "Almost there."
-                    : "Ask a parent."}
+                    : "Parent approval."}
               </p>
               {consent.isPending ? (
                 <p className="text-sm text-muted-foreground">Checking…</p>
               ) : consent.data?.status === "denied" ? (
-                <p className="text-sm text-muted-foreground">
-                  A parent or guardian declined this request.
-                </p>
+                <p className="text-sm text-muted-foreground">This request was declined.</p>
               ) : consent.data?.status === "review" ? (
                 <p className="text-sm text-muted-foreground">
-                  Your parent sent their ID photo. We are checking it, and this screen will update
+                  Your parent’s ID photo was sent. We are checking it, and this screen will update
                   on its own.
                 </p>
               ) : (
-                <>
-                  <p className="text-sm text-muted-foreground">
-                    {consent.data
-                      ? `We emailed ${consent.data.parent_email}. This screen updates after they approve. You can also send a new link.`
-                      : "Because you are under 15, a parent or guardian needs to approve your account. Enter their email and we will send them a link."}
-                  </p>
-                  <Input
-                    type="email"
-                    inputMode="email"
-                    aria-label="Parent or guardian email"
-                    placeholder="Parent or guardian email"
-                    value={parentEmail}
-                    onChange={(e) => setParentEmail(e.target.value)}
-                    className="bg-background"
-                  />
-                  <Button
-                    onClick={sendConsent}
-                    disabled={saving || !parentEmail.includes("@")}
-                    className="w-full rounded-full bg-accent text-accent-foreground hover:bg-accent/90"
-                  >
-                    {consent.data ? "Send again" : "Send approval email"}
-                  </Button>
-                </>
+                <ParentIdStep
+                  gender={gender || profile?.gender || "unspecified"}
+                  rejectReason={consent.data?.reject_reason}
+                  onSent={() => consent.refetch()}
+                />
               )}
               <Button
                 variant="ghost"

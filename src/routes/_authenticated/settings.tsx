@@ -313,7 +313,7 @@ function SettingsPage() {
             <Row
               icon={<Vibrate className="h-4 w-4" />}
               label="Instant matching"
-              hint="Shake your phone to meet someone shaking too"
+              hint="Shake to meet someone new"
               onClick={() => navigate({ to: "/instant-matching" })}
             />
           </SettingsGroup>
@@ -492,8 +492,8 @@ function Row({
       className="relative flex w-full items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-colors hover:bg-secondary/40 disabled:opacity-50"
     >
       {topRightAdornment && <span className="absolute right-3 top-3">{topRightAdornment}</span>}
-      <div className="flex items-center gap-3">
-        <div className="grid h-9 w-9 place-items-center rounded-full bg-background text-muted-foreground">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-background text-muted-foreground">
           {icon}
         </div>
         <div className="min-w-0 flex-1">
@@ -501,7 +501,7 @@ function Row({
           <p className="truncate whitespace-nowrap text-xs text-muted-foreground">{hint}</p>
         </div>
       </div>
-      <span className="flex items-center gap-2 text-muted-foreground">
+      <span className="flex shrink-0 items-center gap-2 text-muted-foreground">
         {endAdornment}
         <span aria-hidden="true">›</span>
       </span>

@@ -27,7 +27,7 @@ export const adminListParentReviews = createServerFn({ method: "GET" }).handler(
     const p = (profiles ?? []).find((x: any) => x.id === r.user_id);
     return {
       user_id: r.user_id as string,
-      parent_email: r.parent_email as string,
+      parent_email: (r.parent_email ?? null) as string | null,
       submitted_at: r.submitted_at as string,
       username: (p?.username ?? null) as string | null,
       birth_date: (p?.birth_date ?? null) as string | null,
@@ -40,11 +40,8 @@ export const adminGetParentId = createServerFn({ method: "POST" })
   .inputValidator((i) => z.object({ user_id: z.string().uuid() }).parse(i))
   .handler(async ({ data }) => {
     const db = await guard(`adminViewParentId:${data.user_id}`);
-    const { PARENT_ID_BUCKET, parentIdPath } = await import("@/lib/parental-id.server");
-    const file = await db.storage.from(PARENT_ID_BUCKET).download(parentIdPath(data.user_id));
-    if (file.error) return { image: null };
-    const base64 = Buffer.from(await file.data.arrayBuffer()).toString("base64");
-    return { image: `data:image/jpeg;base64,${base64}` };
+    const { getParentIdIfReviewing } = await import("@/lib/parental-id.server");
+    return getParentIdIfReviewing(db, data.user_id);
   });
 
 const Decision = z.object({
@@ -59,70 +56,10 @@ export const adminDecideParentReview = createServerFn({ method: "POST" })
     const db = await guard(
       `adminParentReview:${data.approve ? "approve" : "reject"}:${data.user_id}`,
     );
-    const { removeParentId } = await import("@/lib/parental-id.server");
-    const fail = (error: string) => ({
-      error: error as string | null,
-      warning: null as string | null,
+    const { decideParentReview } = await import("@/lib/parental-review.server");
+    return decideParentReview(db, {
+      userId: data.user_id,
+      approve: data.approve,
+      reason: data.reason,
     });
-
-    if (data.approve) {
-      const { data: row } = await db
-        .from("parental_consents")
-        .update({ status: "approved", decided_at: new Date().toISOString(), reject_reason: null })
-        .eq("user_id", data.user_id)
-        .eq("status", "review")
-        .select("gender")
-        .maybeSingle();
-      if (!row) return fail("This request was already decided.");
-      const { error } = await db
-        .from("profiles")
-        .update({ gender: row.gender, demographics_completed_at: new Date().toISOString() })
-        .eq("id", data.user_id);
-      if (error) {
-        await db
-          .from("parental_consents")
-          .update({ status: "review", decided_at: null })
-          .eq("user_id", data.user_id);
-        return fail("Could not activate the account.");
-      }
-      const removed = await removeParentId(data.user_id);
-      return {
-        error: null as string | null,
-        warning: removed ? null : "Approved, but delete the photo from Storage by hand.",
-      };
-    }
-
-    if (!data.reason) return fail("Write a short reason for the parent.");
-    const { createParentToken, sendParentEmail, LINK_DAYS } =
-      await import("@/lib/api/parental.server");
-    const { token, hash } = await createParentToken();
-    const { data: row } = await db
-      .from("parental_consents")
-      .update({
-        status: "pending",
-        reject_reason: data.reason,
-        submitted_at: null,
-        token_hash: hash,
-        expires_at: new Date(Date.now() + LINK_DAYS * 86_400_000).toISOString(),
-      })
-      .eq("user_id", data.user_id)
-      .eq("status", "review")
-      .select("parent_email")
-      .maybeSingle();
-    if (!row) return fail("This request was already decided.");
-    const removed = await removeParentId(data.user_id);
-    const sent = await sendParentEmail(
-      row.parent_email,
-      "Please send the ID photo again · SameThing.",
-      `We could not verify the photo: ${data.reason}\n\nYou can try again here:`,
-      token,
-    );
-    const problems = [
-      !removed && "delete the photo from Storage by hand",
-      !sent && "the email was not sent; the child can send a new link",
-    ].filter(Boolean);
-    return {
-      error: null as string | null,
-      warning: problems.length ? `Rejected, but ${problems.join(" and ")}.` : null,
-    };
   });

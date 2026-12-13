@@ -3,15 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { ageFromBirthDate, MIN_AGE } from "@/lib/age";
-import {
-  LINK_DAYS,
-  createParentToken,
-  parentEmailConfigured,
-  sendParentEmail,
-  sha256,
-} from "@/lib/api/parental.server";
-
-const RESEND_WAIT_MS = 60_000;
+import { LINK_DAYS, sha256 } from "@/lib/api/parental.server";
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -24,78 +16,79 @@ export const getParentalConsent = createServerFn({ method: "GET" })
     const db = await admin();
     const { data, error } = await db
       .from("parental_consents")
-      .select("status, parent_email, expires_at")
+      .select("status, reject_reason")
       .eq("user_id", context.userId)
       .maybeSingle();
     if (error) throw new Error("Could not check parent approval.");
     return data as null | {
       status: "pending" | "review" | "approved" | "denied";
-      parent_email: string;
-      expires_at: string;
+      reject_reason: string | null;
     };
   });
 
-const RequestInput = z.object({
-  parent_email: z.string().trim().toLowerCase().email().max(200),
+const ChildSubmitInput = z.object({
   gender: z.string().min(1).max(24),
+  /** JPEG, base64 without the data: prefix. */
+  image: z.string().min(1000).max(4_000_000),
+  declared: z.literal(true),
 });
 
-export const requestParentalConsent = createServerFn({ method: "POST" })
+/** The child sends a photo of a parent or guardian's ID card; an administrator reviews it. */
+export const submitParentalId = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i) => RequestInput.parse(i))
+  .inputValidator((i) => ChildSubmitInput.parse(i))
   .handler(async ({ data, context }) => {
     const db = await admin();
     const fail = (error: string) => ({ error: error as string | null });
     const { data: profile } = await db
       .from("profiles")
-      .select("birth_date, username")
+      .select("birth_date")
       .eq("id", context.userId)
       .maybeSingle();
     const age = ageFromBirthDate(profile?.birth_date);
     if (age === null || age >= MIN_AGE) return fail("Parent approval is not needed.");
 
-    const { data: auth } = await db.auth.admin.getUserById(context.userId);
-    if (auth?.user?.email?.toLowerCase() === data.parent_email)
-      return fail("Use your parent’s email address, not your own.");
-
     const { data: current } = await db
       .from("parental_consents")
-      .select("status, sent_at")
+      .select("status")
       .eq("user_id", context.userId)
       .maybeSingle();
     if (current?.status === "approved") return { error: null as string | null };
     if (current?.status === "review") return fail("The ID photo is being reviewed.");
-    if (current?.status === "denied") return fail("A parent or guardian declined this request.");
-    if (current && Date.now() - new Date(current.sent_at).getTime() < RESEND_WAIT_MS)
-      return fail("Please wait a minute before sending another email.");
+    if (current?.status === "denied") return fail("This request was declined.");
 
-    if (!parentEmailConfigured()) return fail("Email delivery is not configured yet.");
+    const bytes = Buffer.from(data.image, "base64");
+    if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes.length > 3_000_000)
+      return fail("The photo could not be read. Please take it again.");
 
-    const { token, hash } = await createParentToken();
+    const { PARENT_ID_BUCKET, parentIdPath, removeParentId } =
+      await import("@/lib/parental-id.server");
+    const upload = await db.storage
+      .from(PARENT_ID_BUCKET)
+      .upload(parentIdPath(context.userId), bytes, { contentType: "image/jpeg", upsert: true });
+    if (upload.error) return fail("The photo could not be saved. Please try again.");
+
+    const now = new Date();
     const { error } = await db.from("parental_consents").upsert({
       user_id: context.userId,
-      parent_email: data.parent_email,
+      parent_email: null,
       gender: data.gender,
-      token_hash: hash,
-      status: "pending",
-      sent_at: new Date().toISOString(),
-      expires_at: new Date(Date.now() + LINK_DAYS * 86_400_000).toISOString(),
+      token_hash: null,
+      status: "review",
+      sent_at: now.toISOString(),
+      expires_at: new Date(now.getTime() + LINK_DAYS * 86_400_000).toISOString(),
+      submitted_at: now.toISOString(),
       decided_at: null,
       reject_reason: null,
-      submitted_at: null,
     });
-    if (error) return fail("Could not create the request.");
-
-    const sent = await sendParentEmail(
-      data.parent_email,
-      "A child asks for your approval to join SameThing.",
-      `Someone under ${MIN_AGE} (username: ${profile?.username ?? "not set"}) entered your email as their parent or guardian on SameThing.\n\nReview the request. To approve you will need a photo of your own ID card:`,
-      token,
-    );
-    if (!sent) return fail("The email could not be sent. Please try again.");
+    if (error) {
+      await removeParentId(context.userId);
+      return fail("Could not send the photo. Please try again.");
+    }
     return { error: null as string | null };
   });
 
+// Legacy handlers retained for unexpired parent approval links.
 const DeclineInput = z.object({ token: z.string().min(30).max(100) });
 const SubmitInput = DeclineInput.extend({
   /** JPEG, base64 without the data: prefix. */

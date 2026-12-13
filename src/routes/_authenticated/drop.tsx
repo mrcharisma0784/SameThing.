@@ -335,7 +335,7 @@ function DropPage() {
     }
   };
 
-  // Debounced deterministic draft checks plus optional Premium AI tag suggestions.
+  // Debounced deterministic draft checks (everyone) plus AI tag suggestions (Premium only).
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     const runId = ++scanRunRef.current;
@@ -595,7 +595,7 @@ function DropPage() {
             </div>
             <div className="mt-1 flex justify-between text-[11px] uppercase tracking-widest text-muted-foreground">
               <span>{charCount}/1000</span>
-              {thinking && (
+              {isPremium && thinking && (
                 <span className="flex items-center gap-1">
                   <span className="ai-dot" />
                   <span className="ai-dot" />

@@ -13,6 +13,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { getPaymentMethods, preparePaymentMethodSetup } from "@/lib/api/billing.functions";
 import { getSiteUrl } from "@/lib/site-url";
 import { toast } from "sonner";
+import { getMyDiscounts, redeemPromo } from "@/lib/api/promo.functions";
+import { describePromo } from "@/lib/promo";
 import { PREMIUM_MONTHLY_SAME_CREDITS } from "@/lib/api/api-catalog";
 
 export const Route = createFileRoute("/_authenticated/subscription")({
@@ -43,14 +45,29 @@ type Method = {
 };
 
 function SubscriptionPage() {
-  const { profile } = useAuth();
+  const { profile, refreshProfile } = useAuth();
   const premium = profile?.plan === "premium";
   const [selected, setSelected] = useState<PlanKey>("yearly");
   const [code, setCode] = useState("");
-  const [discount, setDiscount] = useState(false);
+  const [applying, setApplying] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
   const plan = PLANS.find((item) => item.key === selected) ?? PLANS[1];
-  const total = discount ? plan.price * 0.7 : plan.price;
+  const redeem = useServerFn(redeemPromo);
+  const listDiscounts = useServerFn(getMyDiscounts);
+  const discounts = useQuery({ queryKey: ["my-discounts"], queryFn: () => listDiscounts() });
+  // Best reserved discount for the selected plan; discounts do not stack.
+  const offers = (discounts.data ?? [])
+    .filter((d) => d.plan === "any" || d.plan === selected)
+    .map((d) => ({
+      ...d,
+      total:
+        d.kind === "price"
+          ? Math.min(plan.price, Number(d.value))
+          : plan.price * (1 - Number(d.value) / 100),
+    }))
+    .sort((a, b) => a.total - b.total);
+  const discount = offers[0];
+  const total = discount?.total ?? plan.price;
   const listMethods = useServerFn(getPaymentMethods);
   const prepareSetup = useServerFn(preparePaymentMethodSetup);
   const { data: paymentData } = useQuery({
@@ -59,14 +76,20 @@ function SubscriptionPage() {
   });
   const methods = (paymentData?.methods ?? []) as Method[];
 
-  const applyCode = () => {
-    if (code.trim().toUpperCase() !== "SAME2026") {
-      setDiscount(false);
-      toast.error("That code isn't valid.");
-      return;
+  const applyCode = async () => {
+    if (code.trim().length < 3 || applying) return;
+    setApplying(true);
+    try {
+      const result = await redeem({ data: { code } });
+      if (result.error) return void toast.error(result.error);
+      toast.success(`Code applied: ${describePromo(result)}.`);
+      setCode("");
+      await Promise.all([refreshProfile(), discounts.refetch()]);
+    } catch {
+      toast.error("Could not apply the code. Try again.");
+    } finally {
+      setApplying(false);
     }
-    setDiscount(true);
-    toast.success("Code applied — 30% off your first term.");
   };
 
   const openSetup = async () => {
@@ -201,6 +224,29 @@ function SubscriptionPage() {
           </div>
         </section>
 
+        <section className="mt-5 rounded-2xl border border-border bg-card p-5">
+          <Label htmlFor="promo" className="text-sm text-foreground">
+            Promo code
+          </Label>
+          <div className="mt-2 flex gap-2">
+            <Input
+              id="promo"
+              value={code}
+              onChange={(event) => setCode(event.target.value.toUpperCase().slice(0, 24))}
+              onKeyDown={(event) => event.key === "Enter" && void applyCode()}
+              className="h-10 bg-background"
+            />
+            <Button
+              variant="secondary"
+              disabled={applying}
+              onClick={() => void applyCode()}
+              className="h-10 rounded-full px-4"
+            >
+              Apply
+            </Button>
+          </div>
+        </section>
+
         {!premium && (
           <section className="mt-5 rounded-2xl border border-border bg-card p-5">
             <p className="text-xs uppercase tracking-widest text-muted-foreground">Choose a plan</p>
@@ -222,27 +268,6 @@ function SubscriptionPage() {
                 </button>
               ))}
             </div>
-            <Label className="mt-4 block text-xs uppercase tracking-widest text-muted-foreground">
-              Discount code
-            </Label>
-            <div className="mt-1.5 flex gap-2">
-              <Input
-                value={code}
-                onChange={(event) => setCode(event.target.value.toUpperCase().slice(0, 20))}
-                placeholder="e.g. SAME2026"
-                className="h-10 bg-background"
-              />
-              <Button
-                variant="secondary"
-                onClick={applyCode}
-                className="h-10 shrink-0 rounded-full px-4"
-              >
-                Apply
-              </Button>
-            </div>
-            {discount && (
-              <p className="mt-1.5 text-xs text-accent">30% off your first term applied.</p>
-            )}
             <div className="mt-4 space-y-1 border-t border-border pt-3">
               <Summary label="Subtotal" value={`$${plan.price.toFixed(2)}`} />
               {discount && (

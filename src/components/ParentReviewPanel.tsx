@@ -65,7 +65,10 @@ function ReviewCard({ review, onDone }: { review: Review; onDone: () => void }) 
         return;
       }
       if (res.warning) toast.warning(res.warning);
-      else toast.success(approve ? "Approved. Photo deleted." : "Rejected. Parent emailed.");
+      else
+        toast.success(
+          approve ? "Approved. Photo deleted." : "Rejected. The child can send a new photo.",
+        );
       setImage(null);
       onDone();
     });
@@ -75,7 +78,8 @@ function ReviewCard({ review, onDone }: { review: Review; onDone: () => void }) 
       <div className="text-sm">
         <p className="font-medium">@{review.username ?? "unknown"}</p>
         <p className="text-muted-foreground">
-          Child born {review.birth_date ?? "?"} · Parent {review.parent_email}
+          Child born {review.birth_date ?? "?"}
+          {review.parent_email ? ` · Parent ${review.parent_email}` : ""}
         </p>
         <p className="text-xs text-muted-foreground">
           Sent {new Date(review.submitted_at).toLocaleString()}
@@ -99,7 +103,7 @@ function ReviewCard({ review, onDone }: { review: Review; onDone: () => void }) 
         value={reason}
         maxLength={200}
         onChange={(e) => setReason(e.target.value)}
-        placeholder="Reason, required to reject (sent to the parent)"
+        placeholder="Reason, required to reject (shown to the child)"
         aria-label="Rejection reason"
       />
       <div className="flex gap-2">
