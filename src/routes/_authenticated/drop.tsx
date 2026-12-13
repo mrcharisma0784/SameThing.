@@ -1,4 +1,3 @@
-import { AnonymousToggle } from "@/components/AnonymousToggle";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import {
   VisibilityPicker,
@@ -819,7 +818,11 @@ function DropPage() {
                 <p className="text-sm text-foreground">Post anonymously</p>
                 <p className="text-xs text-muted-foreground">Your username stays hidden.</p>
               </div>
-              <AnonymousToggle checked={anonymous} onChange={setAnonymous} />
+              <Switch
+                checked={anonymous}
+                onCheckedChange={setAnonymous}
+                aria-label="Post anonymously"
+              />
             </div>
             <ToggleRow
               label="Close to comments"

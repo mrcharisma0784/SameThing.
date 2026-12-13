@@ -22,6 +22,7 @@ import { relativeTime } from "@/lib/thing-helpers";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { MentionTextarea, renderWithMentions } from "@/components/MentionTextarea";
+import { useCommentDrafts } from "@/hooks/use-comment-drafts";
 import { ProfileGlyph } from "@/components/ProfileGlyph";
 import { useValidMentions } from "@/hooks/use-valid-mentions";
 import { getSiteUrl } from "@/lib/site-url";
@@ -122,10 +123,14 @@ function ThingDetail() {
   const pin = useServerFn(pinComment);
   const editComment = useServerFn(updateComment);
   const removeComment = useServerFn(deleteComment);
-  const [text, setText] = useState("");
-  const [anon, setAnon] = useState(false);
+  const {
+    draft,
+    setDraft,
+    anonymous: anon,
+    setAnonymous: setAnon,
+  } = useCommentDrafts(user?.id, `thing:${id}`);
+  const text = draft("root");
   const [replyTo, setReplyTo] = useState<string | null>(null);
-  const [replyText, setReplyText] = useState("");
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const [editingText, setEditingText] = useState("");
   const [deleteCommentId, setDeleteCommentId] = useState<string | null>(null);
@@ -181,10 +186,9 @@ function ThingDetail() {
       });
       if ((res as { error?: string }).error) throw new Error((res as { error: string }).error);
     },
-    onSuccess: () => {
-      setText("");
-      setReplyText("");
-      setReplyTo(null);
+    onSuccess: (_result, vars) => {
+      setDraft(vars.parent_id ?? "root", "");
+      if (vars.parent_id) setReplyTo(null);
       void qc.invalidateQueries({ queryKey: ["thing", id] });
     },
     onError: (e: Error) =>
@@ -364,7 +368,6 @@ function ThingDetail() {
                   aria-label="Reply"
                   onClick={() => {
                     setReplyTo(replyTo === c.id ? null : c.id);
-                    setReplyText("");
                   }}
                   className="hover:text-foreground"
                 >
@@ -434,22 +437,45 @@ function ThingDetail() {
             {c.edited_at ? " · Edited" : ""}
           </p>
         </div>
+        {replyTo !== c.id && draft(c.id) && user && depth === 0 && (
+          <div className="ml-6 mt-1 flex items-center gap-3 text-[11px] text-muted-foreground">
+            <button type="button" className="text-accent" onClick={() => setReplyTo(c.id)}>
+              Draft saved · continue
+            </button>
+            <button type="button" onClick={() => setDraft(c.id, "")}>
+              Delete draft
+            </button>
+          </div>
+        )}
         {replyTo === c.id && (
           <div className="ml-6 mt-2 rounded-2xl border border-border bg-card p-3">
             <MentionTextarea
-              value={replyText}
-              onChange={setReplyText}
+              value={draft(c.id)}
+              onChange={(value) => setDraft(c.id, value)}
               placeholder="Write a reply…"
               className="min-h-[60px] resize-none border-0 bg-transparent focus-visible:ring-0"
             />
             <div className="flex items-center justify-end gap-2 border-t border-border pt-2">
+              {draft(c.id) && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="mr-auto text-destructive"
+                  onClick={() => {
+                    setDraft(c.id, "");
+                    setReplyTo(null);
+                  }}
+                >
+                  Delete draft
+                </Button>
+              )}
               <Button size="sm" variant="ghost" onClick={() => setReplyTo(null)}>
                 Cancel
               </Button>
               <Button
                 size="sm"
-                disabled={replyText.trim().length === 0 || m.isPending}
-                onClick={() => m.mutate({ text: replyText, parent_id: c.id })}
+                disabled={draft(c.id).trim().length === 0 || m.isPending}
+                onClick={() => m.mutate({ text: draft(c.id), parent_id: c.id })}
                 className="rounded-full bg-accent text-accent-foreground hover:bg-accent/90"
               >
                 Reply
@@ -506,7 +532,7 @@ function ThingDetail() {
               <div className="mt-3 rounded-2xl border border-border bg-card p-3">
                 <MentionTextarea
                   value={text}
-                  onChange={setText}
+                  onChange={(value) => setDraft("root", value)}
                   placeholder="Add your thoughts…"
                   className="min-h-[80px] resize-none border-0 bg-transparent focus-visible:ring-0"
                 />

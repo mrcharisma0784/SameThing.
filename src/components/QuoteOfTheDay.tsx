@@ -775,9 +775,6 @@ export function QuoteOfTheDay() {
             <span className="text-[11px] uppercase tracking-widest text-muted-foreground">
               {text.length}/220 · one per day
             </span>
-            <span className="text-[11px] text-muted-foreground/70">
-              {anonymous ? "anonymous" : "your name"}
-            </span>
           </div>
           <div className="mt-2 flex items-center justify-between gap-3">
             <AnonymousToggle checked={anonymous} onChange={setAnonymous} />

@@ -18,13 +18,14 @@ export function AnonymousToggle({
       title={checked ? "Anonymous" : "Your name is visible"}
       onClick={() => onChange(!checked)}
       className={cn(
-        "grid h-9 w-9 shrink-0 place-items-center rounded-full border transition-colors",
+        "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs transition-colors",
         checked
           ? "border-accent bg-accent/15 text-accent"
           : "border-border text-muted-foreground hover:text-foreground",
       )}
     >
       <Icon className="h-4 w-4" />
+      anonymous
     </button>
   );
 }

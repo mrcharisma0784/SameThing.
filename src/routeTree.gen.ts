@@ -32,6 +32,7 @@ import { Route as AuthenticatedCreditsRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedDeviceRouteImport } from './routes/_authenticated/device'
 import { Route as AuthenticatedDropRouteImport } from './routes/_authenticated/drop'
 import { Route as AuthenticatedFeedPrefsRouteImport } from './routes/_authenticated/feed-prefs'
+import { Route as AuthenticatedInstantMatchingRouteImport } from './routes/_authenticated/instant-matching'
 import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated/leaderboard'
 import { Route as AuthenticatedMeRouteImport } from './routes/_authenticated/me'
 import { Route as AuthenticatedMyActivityRouteImport } from './routes/_authenticated/my-activity'
@@ -176,6 +177,12 @@ const AuthenticatedFeedPrefsRoute = AuthenticatedFeedPrefsRouteImport.update({
   path: '/feed-prefs',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedInstantMatchingRoute =
+  AuthenticatedInstantMatchingRouteImport.update({
+    id: '/instant-matching',
+    path: '/instant-matching',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedLeaderboardRoute =
   AuthenticatedLeaderboardRouteImport.update({
     id: '/leaderboard',
@@ -338,6 +345,7 @@ export interface FileRoutesByFullPath {
   '/device': typeof AuthenticatedDeviceRoute
   '/drop': typeof AuthenticatedDropRoute
   '/feed-prefs': typeof AuthenticatedFeedPrefsRoute
+  '/instant-matching': typeof AuthenticatedInstantMatchingRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/me': typeof AuthenticatedMeRoute
   '/my-activity': typeof AuthenticatedMyActivityRoute
@@ -389,6 +397,7 @@ export interface FileRoutesByTo {
   '/device': typeof AuthenticatedDeviceRoute
   '/drop': typeof AuthenticatedDropRoute
   '/feed-prefs': typeof AuthenticatedFeedPrefsRoute
+  '/instant-matching': typeof AuthenticatedInstantMatchingRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/me': typeof AuthenticatedMeRoute
   '/my-activity': typeof AuthenticatedMyActivityRoute
@@ -442,6 +451,7 @@ export interface FileRoutesById {
   '/_authenticated/device': typeof AuthenticatedDeviceRoute
   '/_authenticated/drop': typeof AuthenticatedDropRoute
   '/_authenticated/feed-prefs': typeof AuthenticatedFeedPrefsRoute
+  '/_authenticated/instant-matching': typeof AuthenticatedInstantMatchingRoute
   '/_authenticated/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/_authenticated/me': typeof AuthenticatedMeRoute
   '/_authenticated/my-activity': typeof AuthenticatedMyActivityRoute
@@ -495,6 +505,7 @@ export interface FileRouteTypes {
     | '/device'
     | '/drop'
     | '/feed-prefs'
+    | '/instant-matching'
     | '/leaderboard'
     | '/me'
     | '/my-activity'
@@ -546,6 +557,7 @@ export interface FileRouteTypes {
     | '/device'
     | '/drop'
     | '/feed-prefs'
+    | '/instant-matching'
     | '/leaderboard'
     | '/me'
     | '/my-activity'
@@ -598,6 +610,7 @@ export interface FileRouteTypes {
     | '/_authenticated/device'
     | '/_authenticated/drop'
     | '/_authenticated/feed-prefs'
+    | '/_authenticated/instant-matching'
     | '/_authenticated/leaderboard'
     | '/_authenticated/me'
     | '/_authenticated/my-activity'
@@ -819,6 +832,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFeedPrefsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/instant-matching': {
+      id: '/_authenticated/instant-matching'
+      path: '/instant-matching'
+      fullPath: '/instant-matching'
+      preLoaderRoute: typeof AuthenticatedInstantMatchingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/leaderboard': {
       id: '/_authenticated/leaderboard'
       path: '/leaderboard'
@@ -1021,6 +1041,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDeviceRoute: typeof AuthenticatedDeviceRoute
   AuthenticatedDropRoute: typeof AuthenticatedDropRoute
   AuthenticatedFeedPrefsRoute: typeof AuthenticatedFeedPrefsRoute
+  AuthenticatedInstantMatchingRoute: typeof AuthenticatedInstantMatchingRoute
   AuthenticatedLeaderboardRoute: typeof AuthenticatedLeaderboardRoute
   AuthenticatedMeRoute: typeof AuthenticatedMeRoute
   AuthenticatedMyActivityRoute: typeof AuthenticatedMyActivityRoute
@@ -1046,6 +1067,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDeviceRoute: AuthenticatedDeviceRoute,
   AuthenticatedDropRoute: AuthenticatedDropRoute,
   AuthenticatedFeedPrefsRoute: AuthenticatedFeedPrefsRoute,
+  AuthenticatedInstantMatchingRoute: AuthenticatedInstantMatchingRoute,
   AuthenticatedLeaderboardRoute: AuthenticatedLeaderboardRoute,
   AuthenticatedMeRoute: AuthenticatedMeRoute,
   AuthenticatedMyActivityRoute: AuthenticatedMyActivityRoute,

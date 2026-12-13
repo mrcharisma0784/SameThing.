@@ -164,6 +164,24 @@ function PrivacyPage() {
             SameThing. for moderation, abuse prevention and legal compliance. Anonymous does not
             mean that the service cannot associate content with the account that created it.
           </p>
+          <h3 className="pt-2 text-foreground">Instant matching</h3>
+          <p className="text-muted-foreground">
+            Instant matching is off until you switch it on. While it is on and you are signed in
+            with the site open, shaking your phone starts a search. Motion readings are processed on
+            your device to detect the shake and are not sent to us.
+          </p>
+          <p className="text-muted-foreground">
+            While you search, we process your account ID, the time of your latest search signal,
+            your chosen gender and age range filters, and your date of birth and gender to apply the
+            filters and age rules. A match sees your username, profile photo or emoji, and bio. A
+            filtered match may let the other person infer that you fit their filters.
+          </p>
+          <p className="text-muted-foreground">
+            Under-18s are only matched with under-18s, and blocked accounts are not matched. Your
+            on/off choice and filters are stored in your browser. Matching records on our server are
+            removed when stale, during later searches, after about one hour, or with account
+            deletion. You can switch the feature off at any time.
+          </p>
         </Section>
 
         <Section title="5. Following, notifications and blocking">

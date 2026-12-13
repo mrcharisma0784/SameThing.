@@ -12,6 +12,7 @@ import { OnboardingGate } from "@/components/OnboardingGate";
 import {
   Bell,
   ShieldCheck,
+  Vibrate,
   MessageSquareText,
   HelpCircle,
   LogOut,
@@ -308,6 +309,12 @@ function SettingsPage() {
               disabled={isMaintenancePaused("/capsules")}
               endAdornment={maintenanceAdornment("/capsules")}
               onClick={() => navigate({ to: "/capsules" })}
+            />
+            <Row
+              icon={<Vibrate className="h-4 w-4" />}
+              label="Instant matching"
+              hint="Shake your phone to meet someone shaking too"
+              onClick={() => navigate({ to: "/instant-matching" })}
             />
           </SettingsGroup>
 

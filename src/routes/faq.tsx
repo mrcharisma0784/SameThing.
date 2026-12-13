@@ -220,10 +220,27 @@ const FAQS: Array<{ q: string; a: string }> = [
     q: "What if the request is rejected or declined?",
     a: "If we cannot verify the photo, the parent receives the reason and a new link. If the parent or guardian declines, no access is given and another request cannot be sent from that account. Contact privacy@samething.app if you believe this is a mistake.",
   },
+  {
+    q: "What is Instant matching?",
+    a: "It connects you with another person who shakes their phone at the same moment. When you match, you see their username, photo and bio and can open their profile.",
+  },
+  {
+    q: "How do I turn Instant matching on or off?",
+    a: "Open Settings, then Activity & discovery, then Instant matching. It is off by default. Once on, it works on any SameThing. page while you are signed in and the site is open on your screen.",
+  },
+  {
+    q: "Can I choose who I match with?",
+    a: "You can choose a gender and an age range. Both people’s filters must fit. Under-18s are only matched with under-18s, and blocked accounts are not matched.",
+  },
+  {
+    q: "Why am I not getting a match?",
+    a: "Both people need the feature on and must be shaking at the same time. Narrow filters reduce matches. On iPhone, allow motion access and tap the page once after reloading.",
+  },
 ];
 
 const FAQ_CATEGORY_ORDER = [
   "Getting started",
+  "Instant matching",
   "Parent verification",
   "Things, votes & comments",
   "People & privacy",
@@ -288,6 +305,10 @@ const FAQ_CATEGORY_BY_QUESTION: Record<string, FaqCategory> = {
   "What happens to the parent’s ID photo?": "Parent verification",
   "The approval email did not arrive or the link expired. What can I do?": "Parent verification",
   "What if the request is rejected or declined?": "Parent verification",
+  "What is Instant matching?": "Instant matching",
+  "How do I turn Instant matching on or off?": "Instant matching",
+  "Can I choose who I match with?": "Instant matching",
+  "Why am I not getting a match?": "Instant matching",
 };
 
 const CATEGORIZED_FAQS = FAQS.map((faq) => {

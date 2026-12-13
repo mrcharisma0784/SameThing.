@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useDevicePref } from "@/lib/device-prefs";
 
-const IDLE_MS = 30_000;
+const IDLE_MS = 60_000;
 const DOUBLE_TAP_MS = 350;
 
 /** Frosts the whole screen after leaving the app or a while without touching it. Double tap reveals. */
@@ -52,11 +52,7 @@ export function ScreenShield() {
       type="button"
       aria-label="Double tap to reveal"
       onClick={onTap}
-      className="fixed inset-0 z-[200] flex touch-none select-none items-center justify-center bg-background/40 backdrop-blur-2xl backdrop-saturate-150"
-    >
-      <span className="rounded-full border border-border/60 bg-card/70 px-4 py-2 text-xs text-muted-foreground shadow-lg">
-        Double tap to reveal
-      </span>
-    </button>
+      className="fixed inset-0 z-[200] touch-none select-none bg-background/20 backdrop-blur-[10px]"
+    />
   );
 }

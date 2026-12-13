@@ -289,7 +289,7 @@ function MePage() {
                   </Button>
                   <Button
                     onClick={() => setEditing(false)}
-                    variant="ghost"
+                    variant="outline"
                     className="flex-1 rounded-full"
                   >
                     Cancel

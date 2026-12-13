@@ -40,6 +40,7 @@ import {
   renderSpecialTerms,
   renderWithMentions,
 } from "@/components/MentionTextarea";
+import { useCommentDrafts } from "@/hooks/use-comment-drafts";
 import { useValidMentions } from "@/hooks/use-valid-mentions";
 import {
   AlertDialog,
@@ -103,10 +104,14 @@ function QuoteDetailPage() {
   const editComment = useServerFn(updateComment);
   const removeCommentServer = useServerFn(deleteComment);
   const pinComment = useServerFn(pinQuoteComment);
-  const [commentText, setCommentText] = useState("");
-  const [commentAnonymous, setCommentAnonymous] = useState(false);
+  const {
+    draft,
+    setDraft,
+    anonymous: commentAnonymous,
+    setAnonymous: setCommentAnonymous,
+  } = useCommentDrafts(user?.id, `quote:${id}`);
+  const commentText = draft("root");
   const [replyTo, setReplyTo] = useState<string | null>(null);
-  const [replyText, setReplyText] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuPanelRef = useRef<HTMLDivElement>(null);
@@ -149,7 +154,7 @@ function QuoteDetailPage() {
         quote_id: id,
         text: commentText.trim(),
         is_anonymous: commentAnonymous,
-        parent_id: replyTo,
+        parent_id: null,
       },
     });
     setBusy(false);
@@ -157,9 +162,7 @@ function QuoteDetailPage() {
       toast.error(result.error);
       return;
     }
-    setCommentText("");
-    setReplyText("");
-    setReplyTo(null);
+    setDraft("root", "");
     refresh();
   };
 
@@ -232,6 +235,7 @@ function QuoteDetailPage() {
   };
 
   const submitReply = async (commentId: string) => {
+    const replyText = draft(commentId);
     if (!replyText.trim()) return;
     setBusy(true);
     const result = await addComment({
@@ -247,7 +251,7 @@ function QuoteDetailPage() {
       toast.error(result.error);
       return;
     }
-    setReplyText("");
+    setDraft(commentId, "");
     setReplyTo(null);
     refresh();
   };
@@ -377,7 +381,6 @@ function QuoteDetailPage() {
                   aria-label="Reply"
                   onClick={() => {
                     setReplyTo(replyTo === comment.id ? null : comment.id);
-                    setReplyText("");
                   }}
                   className="hover:text-foreground"
                 >
@@ -448,21 +451,44 @@ function QuoteDetailPage() {
             {comment.edited_at ? " · Edited" : ""}
           </p>
         </div>
+        {replyTo !== comment.id && draft(comment.id) && user && depth === 0 && (
+          <div className="ml-6 mt-1 flex items-center gap-3 text-[11px] text-muted-foreground">
+            <button type="button" className="text-accent" onClick={() => setReplyTo(comment.id)}>
+              Draft saved · continue
+            </button>
+            <button type="button" onClick={() => setDraft(comment.id, "")}>
+              Delete draft
+            </button>
+          </div>
+        )}
         {replyTo === comment.id && (
           <div className="ml-6 mt-2 rounded-2xl border border-border bg-card p-3">
             <MentionTextarea
-              value={replyText}
-              onChange={setReplyText}
+              value={draft(comment.id)}
+              onChange={(value) => setDraft(comment.id, value)}
               placeholder="Write a reply…"
               className="min-h-[60px] resize-none border-0 bg-transparent focus-visible:ring-0"
             />
             <div className="flex items-center justify-end gap-2 border-t border-border pt-2">
+              {draft(comment.id) && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="mr-auto text-destructive"
+                  onClick={() => {
+                    setDraft(comment.id, "");
+                    setReplyTo(null);
+                  }}
+                >
+                  Delete draft
+                </Button>
+              )}
               <Button size="sm" variant="ghost" onClick={() => setReplyTo(null)}>
                 Cancel
               </Button>
               <Button
                 size="sm"
-                disabled={!replyText.trim() || busy}
+                disabled={!draft(comment.id).trim() || busy}
                 onClick={() => void submitReply(comment.id)}
                 className="rounded-full bg-accent text-accent-foreground hover:bg-accent/90"
               >
@@ -645,7 +671,7 @@ function QuoteDetailPage() {
             <div className="mt-3 rounded-2xl border border-border bg-card p-3">
               <MentionTextarea
                 value={commentText}
-                onChange={setCommentText}
+                onChange={(value) => setDraft("root", value)}
                 placeholder="Add your thoughts…"
                 className="min-h-[80px] resize-none border-0 bg-transparent focus-visible:ring-0"
               />
