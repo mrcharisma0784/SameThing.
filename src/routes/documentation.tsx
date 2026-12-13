@@ -5,6 +5,8 @@ import { z } from "zod";
 import {
   ArrowLeft,
   ArrowRight,
+  Archive,
+  Award,
   BookOpen,
   ChevronDown,
   ChevronRight,
@@ -15,10 +17,13 @@ import {
   Orbit,
   Quote,
   Search,
+  SlidersHorizontal,
+  Smartphone,
   ShieldCheck,
   Sparkles,
   Target,
   Users,
+  Vibrate,
 } from "lucide-react";
 import { Brand } from "@/components/Brand";
 import { cn } from "@/lib/utils";
@@ -163,20 +168,26 @@ const DOC_GROUPS: DocGroup[] = [
           {
             heading: "Writing a Thing",
             paragraphs: [
-              "The Drop a Thing flow gives you a text area, tags and controls for anonymity and comments. A short display label is derived from the submitted text; there is no separate Title field. Deterministic platform checks run before publication, and reports can be reviewed by human moderators. AI is limited to optional tag suggestions for Premium users while drafting; posted Things are not classified by AI.",
+              "The Drop a Thing flow gives you a text area, up to three tags, an optional Confession or Question label, and separate choices for anonymity, visibility and comments. There is no separate Title field; a short display label is derived from the submitted text. Deterministic platform checks run before publication, and reports may be reviewed by human moderators. AI is limited to optional tag suggestions for Premium users while drafting; posted Things are not classified by AI.",
               "You remain the owner of your Thing. Your owner menu can include edit, share, report and delete actions according to ownership and the state of the content.",
             ],
           },
           {
             heading: "Drafts",
             paragraphs: [
-              "Drop a Thing saves your work automatically while you write, so closing the tab or losing connection does not lose a half-finished thought. A draft keeps the text, up to three selected tags and your anonymity and comment choices, and is restored the next time you open Drop a Thing.",
+              "Save as Draft keeps your unfinished Thing in this browser so you can reopen it from Drop a Thing on the same device. A draft stores its text, up to three tags, anonymity, whether comments are closed and an optional Confession or Question label.",
             ],
             bullets: [
               "Where it is saved: in your browser’s local storage, on the device you are using. It is not uploaded, not visible to anyone else and does not sync between devices or browsers.",
               "How to delete it: tap Delete in the Draft card on the Drop a Thing screen and confirm. Posting the Thing also removes the draft.",
               "It also disappears after 30 days, or when you clear this site’s data in your browser. On a shared device, delete the draft before you leave.",
-              "Only one draft is kept per account on each device. Clearing the text field removes the saved draft after a moment.",
+              "You can keep up to 20 drafts per account in this browser. Drafts are not automatically published.",
+            ],
+          },
+          {
+            heading: "Schedule for later",
+            paragraphs: [
+              "Turn on Schedule for later, choose a date and time, then save the Thing. Scheduled posts appear in the Scheduled list on Drop a Thing: open one to edit it or use its delete control to cancel it before publication. If a scheduled post cannot be published, its list entry shows the reason.",
             ],
           },
           {
@@ -189,9 +200,21 @@ const DOC_GROUPS: DocGroup[] = [
             ],
           },
           {
-            heading: "Ownership and visibility",
+            heading: "Who can see a Thing",
             paragraphs: [
-              "An anonymous Thing still has an owner in the system for editing, deletion, moderation and account controls. The public presentation hides the author identity when the anonymous option is active.",
+              "Choose the audience separately for each Thing: Everyone means anyone can see it; Followers limits it to people who follow you; Only me keeps it private to you. The same audience choice can be set while creating or editing a Thing.",
+            ],
+          },
+          {
+            heading: "Who can comment",
+            paragraphs: [
+              "Comment permission is a separate choice from visibility. Everyone who can see the Thing may comment, only your followers may comment, or only you may comment. Close to comments is a stronger switch that disables the comment section for everyone while it is on.",
+            ],
+          },
+          {
+            heading: "Ownership and anonymity",
+            paragraphs: [
+              "An anonymous Thing still has an owner in the system for editing, deletion, moderation and account controls. Anonymous display hides the author identity from ordinary readers; it does not change who can see the Thing or remove the service’s owner association.",
             ],
           },
         ],
@@ -245,9 +268,40 @@ const DOC_GROUPS: DocGroup[] = [
         ],
       },
       {
+        id: "search",
+        title: "Search & discovery",
+        eyebrow: "How it works / 04",
+        icon: Search,
+        intro:
+          "Search is a quick way to find a Thing by its words or tag, or to find a person by username.",
+        sections: [
+          {
+            heading: "Three ways to search",
+            bullets: [
+              "Enter at least two characters to search Things by their text, title or tags.",
+              "Start with # to look for a tag; one character after the symbol is enough.",
+              "Start with @ to look for a username; one character after the symbol is enough.",
+            ],
+          },
+          {
+            heading: "Open a result",
+            paragraphs: [
+              "Search waits briefly while you type, then shows matching Things or profiles. Choose a Thing to open it, or choose a person to visit their profile. Results follow the visibility rules for the person viewing them.",
+              "The Search page finds content and people in SameThing. The search box in this Documentation menu is separate and finds help pages instead.",
+            ],
+          },
+          {
+            heading: "Tags in the Feed",
+            paragraphs: [
+              "Tags also act as Feed filters. Choose and order the filter pills that appear beside New and Trending from Settings → Appearance. See Appearance & feed filters for the available choices.",
+            ],
+          },
+        ],
+      },
+      {
         id: "same-nah",
         title: "Same, Nah & similarity",
-        eyebrow: "How it works / 04",
+        eyebrow: "How it works / 05",
         icon: Target,
         intro:
           "Same/Nah is a deliberately small response. It does not claim to measure a person; it shows one moment of resonance around one thought.",
@@ -261,7 +315,41 @@ const DOC_GROUPS: DocGroup[] = [
           {
             heading: "Similarity is a guide",
             paragraphs: [
-              "Similarity and Find my twin use available interaction and content signals to offer a discovery surface. Results are not a diagnosis, identity claim or statement of compatibility. They are an invitation to explore a nearby perspective.",
+              "Find my twin compares how people voted on the same Things; matches update as you vote. Anonymous Things stay anonymous. It is a PremiumThing. discovery feature, not a diagnosis, identity claim or statement of compatibility.",
+            ],
+          },
+          {
+            heading: "RareThing & “You’re the only one”",
+            paragraphs: [
+              "A Thing can become RareThing. when it reaches the configured vote and similarity thresholds. “You’re the only one” is a separate status with a higher threshold. Both are recalculated from votes and can change after moderation or when invalid activity is removed.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "instant-matching",
+        title: "Instant matching",
+        eyebrow: "How it works / 06",
+        icon: Vibrate,
+        intro:
+          "Shake your phone at the same moment as another opted-in person to make a quick connection.",
+        sections: [
+          {
+            heading: "Start a match",
+            paragraphs: [
+              "Instant matching is off by default. Turn it on under Settings → Activity & discovery → Instant matching. While you are signed in and SameThing. is open, shaking your phone starts a search; another person with the feature on must be shaking at the same time. Some devices ask for motion access before they can detect a shake.",
+            ],
+          },
+          {
+            heading: "Choose your filters",
+            paragraphs: [
+              "You can choose Anyone, Man or Woman, and set an age range. Both people’s filters apply to the match. Under-18s are only matched with under-18s, and blocked accounts are not matched.",
+            ],
+          },
+          {
+            heading: "What a match sees",
+            paragraphs: [
+              "A match sees your username, profile photo or icon, and bio, with a link to your profile. Motion readings are processed on your device to detect the shake and are not sent to SameThing. The service uses your account and the chosen filters to find an eligible match; you can switch the feature off at any time.",
             ],
           },
         ],
@@ -305,8 +393,8 @@ const DOC_GROUPS: DocGroup[] = [
           {
             heading: "What Premium can change",
             bullets: [
-              "All premium app themes (Midnight., Paper., Moss., Plum., Noir., Ocean., Sunset., Crimson., Mocha., Rose. and Glacier.) and selected profile icons. Ember. is the free default theme.",
-              "Premium-only tools such as Time Capsule and Find my twin, and credit-free Boost.",
+              "All premium app themes (Midnight., Paper., Moss., Plum., Noir., Ocean., Sunset., Crimson., Mocha., Rose. and Glacier.) and the full Premium profile-icon and share-card palette catalogue. Ember. is the free default theme.",
+              "AI tag suggestions while drafting, up to 15 custom tags, Time Capsule, Find my twin, credit-free Boost on supported paths, and 25 Same Credits once per active month.",
               "A small visual marker on Premium-owned Things, using the current theme rather than a fixed color.",
             ],
           },
@@ -338,8 +426,8 @@ const DOC_GROUPS: DocGroup[] = [
           {
             heading: "How credits are spent",
             paragraphs: [
-              "Free accounts can use credits for Boost MyThing. durations, Feed filter pill edits and non-Premium share-card styles. Current duration levels are intentionally visible before confirmation, so a user can understand the cost before spending. PremiumThing. accounts are exempt on the supported paths.",
-              "The live Credit screen links directly to supported paths. A real saved Thing or Quote theme change by a non-Premium account uses 5 Credits for one of the last three palettes and adds 2 Credits when the font changes; editing Feed filter pills costs 5 Credits per actual saved change. Premium accounts save supported theme and filter changes without a Credit debit. Selecting the current theme, previewing a style or cancelling does not charge.",
+              "Free accounts can use Credits for Boost MyThing. durations, custom tags after the first one, and non-Premium share-card styles. Choosing or reordering Feed filter pills is free on every plan. Current costs are shown before a paid action; active PremiumThing. accounts are exempt on supported paths.",
+              "A real saved Thing or Quote theme change by a non-Premium account uses 5 Credits for one of the last three palettes and adds 2 Credits when the font changes. Premium accounts save supported theme changes without a Credit debit. Selecting the current theme, previewing a style or cancelling does not charge.",
               "Time Capsule is a PremiumThing. feature. Ideas such as capsule replays or a one-time profile aura are labelled as shaping only; they are not active or chargeable features until the product says otherwise.",
             ],
           },
@@ -372,6 +460,124 @@ const DOC_GROUPS: DocGroup[] = [
           },
         ],
       },
+      {
+        id: "appearance",
+        title: "Appearance & feed filters",
+        eyebrow: "Your account / 05",
+        icon: SlidersHorizontal,
+        intro:
+          "Choose the look of SameThing. and shape which tags appear beside New and Trending in your Feed.",
+        sections: [
+          {
+            heading: "Tune your Feed",
+            paragraphs: [
+              "Open Settings → Appearance to add, remove or reorder up to 20 Feed filter pills. You can choose from available tags or add a custom tag; the pills appear next to New and Trending. Choosing or reordering pills is free. A custom tag may use Same Credits depending on your plan; the cost is shown before it is saved.",
+            ],
+          },
+          {
+            heading: "Mode, contrast and theme",
+            bullets: [
+              "Light, Dark and System mode are saved on this device. High contrast can be switched on or set to follow your device.",
+              "Your theme palette is saved to your profile and can follow you across devices; the selected color mode determines when it appears.",
+              "Standard is the available Feed layout. Comfortable and Compact layouts are still in development.",
+              "Choose the Feed language from Settings, separately from Appearance.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "achievements",
+        title: "Achievements",
+        eyebrow: "Your account / 06",
+        icon: Award,
+        intro:
+          "Small actions in the room can unlock Same Credits through one-time, daily and weekly tasks.",
+        sections: [
+          {
+            heading: "Complete, then claim",
+            paragraphs: [
+              "Open Settings → Activity & discovery → Achievements to see each task, its progress and its reward. Completing a task makes its reward claimable; tap the reward on that card to add the Same Credits to your balance. A task never posts or shares anything for you.",
+            ],
+          },
+          {
+            heading: "Task cycles",
+            bullets: [
+              "First-time achievements can be claimed once.",
+              "Daily tasks become available again on the next day; weekly tasks return the following week.",
+              "A reward cannot be claimed twice in the same task cycle. Claimed rewards appear in your Same Credit balance and activity.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "reference",
+        title: "Reference & invitations",
+        eyebrow: "Your account / 07",
+        icon: Users,
+        intro: "A Reference ID lets a new SameThing. account connect an invitation to its inviter.",
+        sections: [
+          {
+            heading: "Share your ID",
+            paragraphs: [
+              "Open Settings → Account settings → Reference and copy your Reference ID. When a new person applies it to their account, they receive 5 Same Credits and you receive 10. The Reference page shows successful referrals and your credit balance.",
+            ],
+          },
+          {
+            heading: "One use per new account",
+            bullets: [
+              "A Reference ID can be applied once per eligible new account.",
+              "You cannot apply your own code, and a code already used on an account cannot be applied again.",
+              "Referral rewards are recorded in the Same Credits ledger; they are not cash.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "my-activity",
+        title: "My activity & archive",
+        eyebrow: "Your account / 08",
+        icon: Archive,
+        intro:
+          "My activity keeps your past interactions and archived Things together, with ways to undo or restore them.",
+        sections: [
+          {
+            heading: "Your interactions",
+            paragraphs: [
+              "Open Settings → Account settings → My activity. The history tabs show your Likes, Votes, Comments and Saved Things. You can unlike, remove a vote, delete your comment or unsave a Thing from its row; deleting a comment asks you to confirm.",
+            ],
+          },
+          {
+            heading: "Archived Things",
+            paragraphs: [
+              "Archived Things are visible only to you. Restore one within 30 days to return it to your account; after that it is deleted for good. You can also permanently delete an archived Thing sooner. Permanent deletion removes its votes and comments as well.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "device-controls",
+        title: "Device controls",
+        eyebrow: "Your account / 09",
+        icon: Smartphone,
+        intro:
+          "Device controls are local preferences for the browser or device you are using, not account-wide settings.",
+        sections: [
+          {
+            heading: "Choose what helps",
+            bullets: [
+              "Screen shield frosts the page after five minutes of inactivity; double-tap to reveal it.",
+              "Data saver on phones loads profile photos only after you tap them.",
+              "Haptic feedback adds gentle vibration to selections and controls on supported devices.",
+            ],
+          },
+          {
+            heading: "Where to change them",
+            paragraphs: [
+              "Find these switches under Settings → Account settings → Device controls. Each preference is saved on that device. Instant matching has its own on/off switch and filters under Settings → Activity & discovery.",
+            ],
+          },
+        ],
+      },
     ],
   },
   {
@@ -389,7 +595,8 @@ const DOC_GROUPS: DocGroup[] = [
           {
             heading: "Comment controls",
             bullets: [
-              "Open comments on public Things are readable by guests and signed-in visitors. When an owner closes comments, the whole section—including older comments—is hidden from everyone until reopened.",
+              "On a public Thing with comments open, anyone who can see it can read the comments. The separate comment audience controls who may add a comment, not who may read a visible thread; Thing visibility still controls who can see the Thing.",
+              "When an owner closes comments, the whole section—including older comments—is hidden from everyone until reopened. Quotes do not currently have a close-comments setting or a separate comment audience.",
               "Your own comments can be edited or deleted from the edit control.",
               "Edited comments show a compact Edited marker next to the time.",
               "Report and moderation paths remain available when a comment breaks the room’s rules.",
@@ -565,6 +772,36 @@ const DOC_GROUPS: DocGroup[] = [
               "A maintenance notice may temporarily replace the full service or an affected page.",
               "Some parts of the service may remain available while another feature is paused.",
               "Existing content and account ownership are not changed by a maintenance pause.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "parent-approval",
+        title: "Parent & guardian approval",
+        eyebrow: "Trust & safety / 05",
+        icon: ShieldCheck,
+        intro:
+          "People under the general minimum age need a parent or guardian’s verified approval before the account can open.",
+        sections: [
+          {
+            heading: "The age gate",
+            paragraphs: [
+              "The general minimum age is 15. A person younger than 15 can use SameThing. only after a parent or guardian approves and the request is reviewed. Any higher local minimum age or parental-authorisation rule still applies.",
+            ],
+          },
+          {
+            heading: "How approval works",
+            bullets: [
+              "During registration, enter the parent or guardian’s email address. They receive a single-use link that expires after seven days.",
+              "The parent or guardian may decline, or submit a readable photo of the front of their own ID card and confirm they are the child’s parent or guardian and at least 18. ID and serial numbers may be covered.",
+              "An authorised reviewer checks the request. The account opens only after approval; if the photo is unreadable, the parent can receive a new link to try again.",
+            ],
+          },
+          {
+            heading: "The ID photo",
+            paragraphs: [
+              "The photo is stored privately, can be opened only by authorised administrators, and is deleted after the request is approved or rejected. It is not sent by email. See Privacy & account data for the related information and retention details.",
             ],
           },
         ],

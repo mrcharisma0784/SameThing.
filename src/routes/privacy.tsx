@@ -451,10 +451,9 @@ function PrivacyPage() {
             they are not cash, are not sold or transferred, and may be corrected or removed when an
             event is duplicated, reversed or abusive. Active Premium accounts may receive the
             published monthly Same Credit allowance once per active month; the grant is recorded in
-            the Same Credit ledger. Non-Premium accounts spend 5 Same Credits for an actual saved
-            Feed filter pill configuration change; Premium accounts can edit those filters without a
-            debit. Reward, referral and credit records are retained indefinitely as service records
-            and are not deleted with an account.
+            the Same Credit ledger. Choosing or reordering Feed filter pills is free for all
+            accounts; these changes do not deduct Same Credits. Reward, referral and credit records
+            are retained indefinitely as service records and are not deleted with an account.
           </p>
         </Section>
 

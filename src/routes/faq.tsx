@@ -114,7 +114,7 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "Do Thing and Quote themes cost Credits?",
-    a: "Premium accounts can save supported Thing and Quote theme changes without a Credit debit. For non-Premium accounts, the first palette remains free; the other three palettes use 5 Same Credits when saved, and changing the font adds 2 Credits. The displayed total is calculated before saving. Selecting the current theme or cancelling does not charge Credits.",
+    a: "Premium accounts can save supported Thing and Quote theme changes without a Credit debit. For non-Premium accounts, the first palette remains free; the other three palettes use 5 Same Credits when saved, and changing the font adds 2 Credits. The displayed total is calculated before saving. Selecting the current theme or cancelling does not charge Credits. Separately, choosing or reordering Feed filter pills is free on every plan.",
   },
   {
     q: "Is the share card uploaded to SameThing?",
