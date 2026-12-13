@@ -1,3 +1,4 @@
+import { AnonymousToggle } from "@/components/AnonymousToggle";
 import {
   useEffect,
   useLayoutEffect,
@@ -779,13 +780,7 @@ export function QuoteOfTheDay() {
             </span>
           </div>
           <div className="mt-2 flex items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => setAnonymous((value) => !value)}
-              className={`shrink-0 rounded-full border px-3 py-1.5 text-xs ${anonymous ? "border-accent bg-accent text-accent-foreground" : "border-border text-muted-foreground"}`}
-            >
-              anonymous
-            </button>
+            <AnonymousToggle checked={anonymous} onChange={setAnonymous} />
             <Button
               onClick={() => void save()}
               disabled={saving}

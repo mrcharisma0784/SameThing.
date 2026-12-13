@@ -36,7 +36,7 @@ function DevicePage() {
             id="screen-shield"
             Icon={EyeOff}
             title="Screen shield"
-            description="Blurs Thing text when you leave or pause for 30 seconds. One tap reveals it."
+            description="Frosts the screen when you leave or pause for 30 seconds. Double tap to reveal."
             checked={shield}
             onChange={(on) => setDevicePref("screen-shield", on)}
           />

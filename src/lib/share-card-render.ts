@@ -6,14 +6,11 @@ import {
   type ShareFormat,
   type SharePaletteKey,
 } from "@/lib/share-card-themes";
-import {
-  drawShareCardFooter,
-  layoutShareCardFooter,
-  wrapShareCardText,
-} from "@/lib/share-card-layout";
+import { wrapShareCardText } from "@/lib/share-card-layout";
 
 export type ShareCardInput = {
-  /** Small caps label at the top, e.g. "A THING" or "MYQUOTE". */
+  kind: "thing" | "quote";
+  /** Short label, e.g. "MyThing." or "A Quote, shared". */
   label: string;
   /** The main text of the card. */
   text: string;
@@ -21,6 +18,8 @@ export type ShareCardInput = {
   byline: string;
   /** Optional secondary line under the byline, e.g. "12 votes · 80% Same". */
   meta?: string;
+  /** Things only: share of "Same" votes (0-100). Omit when hidden or unvoted. */
+  samePercent?: number;
   /** Short host shown bottom-right, e.g. "samething.app". */
   site: string;
   paletteKey: SharePaletteKey;
@@ -30,7 +29,7 @@ export type ShareCardInput = {
 
 const UI_FONT = `"DM Sans", Arial, sans-serif`;
 const MARGIN_X = 96;
-const CLOSE_QUOTE = "\u201D";
+const SERIF = `"Instrument Serif", Georgia, serif`;
 
 export function shareCardSize(format: ShareFormat) {
   const found = SHARE_FORMATS.find((option) => option.key === format) ?? SHARE_FORMATS[0];
@@ -61,21 +60,74 @@ function mainFont(fontKey: ShareFontKey, size: number) {
   return `${font.style} ${font.weight} ${size}px ${font.family}`;
 }
 
+/** Cuts a single line to fit, ending in an ellipsis. Uses the current ctx.font. */
+function fitLine(ctx: CanvasRenderingContext2D, text: string, maxWidth: number) {
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  let cut = text;
+  while (cut.length > 1 && ctx.measureText(`${cut}…`).width > maxWidth) cut = cut.slice(0, -1);
+  return `${cut}…`;
+}
+
+/** The SameThing mark, "(• •)", drawn in a circle so it stays sharp at any size. */
+function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  ctx.fillStyle = "#f4efe6";
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = ctx.fillStyle = "#1c1b1b";
+  ctx.lineWidth = r * 0.15;
+  for (const center of [Math.PI, 0]) {
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.66, center - 0.77, center + 0.77);
+    ctx.stroke();
+  }
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.arc(x + side * r * 0.3, y, r * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/** Picks the largest type size at which the text fits, trimming only at the smallest. */
+function fitText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  fontKey: ShareFontKey,
+  box: { width: number; height: number; max: number },
+) {
+  const font = SHARE_FONTS[fontKey];
+  const min = Math.round(34 * font.scale);
+  let size = Math.round(box.max * font.scale);
+  for (;;) {
+    ctx.font = mainFont(fontKey, size);
+    let lines = wrapShareCardText(ctx, text, box.width);
+    const gap = size * Math.min(font.lineHeight, size > 80 ? 1.18 : font.lineHeight);
+    const maxLines = Math.max(1, Math.floor((box.height - size) / gap) + 1);
+    if (lines.length <= maxLines || size <= min) {
+      if (lines.length > maxLines) {
+        lines = lines.slice(0, maxLines);
+        lines[maxLines - 1] = fitLine(ctx, `${lines[maxLines - 1]}…`, box.width);
+      }
+      return { size, gap, lines, height: (lines.length - 1) * gap + size };
+    }
+    size -= 2;
+  }
+}
+
 /**
- * Draws a simple share card: one label, the text, a quiet footer.
- * No frames, halos or ornaments — the words carry the card.
+ * Two layouts. A Thing reads like a post: who, what, and how many felt the same.
+ * A Quote is centred, like an epigraph, with the name signed underneath.
  */
 export function drawShareCard(canvas: HTMLCanvasElement, input: ShareCardInput) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const palette = SHARE_PALETTES[input.paletteKey];
-  const font = SHARE_FONTS[input.fontKey];
   const { width, height } = shareCardSize(input.format);
   const isStory = input.format === "story";
   if (canvas.width !== width) canvas.width = width;
   if (canvas.height !== height) canvas.height = height;
   ctx.clearRect(0, 0, width, height);
-  ctx.textAlign = "start";
+  ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
 
   const background = ctx.createLinearGradient(0, 0, width * 0.6, height);
@@ -86,114 +138,119 @@ export function drawShareCard(canvas: HTMLCanvasElement, input: ShareCardInput) 
   ctx.fillRect(0, 0, width, height);
 
   // Story UIs cover the top and bottom of the frame, so keep copy inside a safe zone.
-  const safeTop = isStory ? 250 : 130;
-  const safeBottom = isStory ? 270 : 130;
+  const top = isStory ? 230 : 96;
+  const bottom = height - (isStory ? 250 : 96);
   const contentWidth = width - MARGIN_X * 2;
+  const text = input.text.trim();
 
-  // Label
-  const labelBaseline = safeTop + 24;
-  ctx.fillStyle = palette.accent;
-  ctx.font = `600 26px ${UI_FONT}`;
-  ctx.fillText(input.label.toUpperCase(), MARGIN_X, labelBaseline);
-  ctx.fillRect(MARGIN_X, labelBaseline + 22, 56, 3);
-
-  // Footer, laid out from the bottom up
-  const brandBaseline = height - safeBottom;
-  const footerDividerY = brandBaseline - 58;
-  const footerRows = [
-    { text: input.byline, font: `600 32px ${UI_FONT}`, color: palette.ink },
-    ...(input.meta
-      ? [{ text: input.meta, font: `400 26px ${UI_FONT}`, color: palette.muted }]
-      : []),
-  ];
-  const footer = layoutShareCardFooter(ctx, footerRows, {
-    left: MARGIN_X,
-    maxWidth: contentWidth,
-    bottom: footerDividerY - 40,
-    rowGap: 14,
-    minDividerY: labelBaseline + 260,
-  });
-
-  // Main text, fitted into the space between label and footer
-  const areaTop = labelBaseline + 90;
-  const areaBottom = footer.dividerY - 56;
-  const areaHeight = Math.max(200, areaBottom - areaTop);
-  const markHeight = 96;
-  const maxSize = Math.round((isStory ? 70 : 62) * font.scale);
-  const minSize = Math.round((isStory ? 34 : 30) * font.scale);
-  let size = maxSize;
-  let lines: string[] = [];
-  let lineGap = size * font.lineHeight;
-  let textHeight = Number.POSITIVE_INFINITY;
-  const available = areaHeight - markHeight;
-  while (size >= minSize) {
-    ctx.font = mainFont(input.fontKey, size);
-    // The closing mark is glued to the last word so it wraps together with it.
-    lines = wrapShareCardText(ctx, `${input.text.trim()}${CLOSE_QUOTE}`, contentWidth);
-    lineGap = size * font.lineHeight;
-    textHeight = (lines.length - 1) * lineGap + size;
-    if (textHeight <= available) break;
-    size -= 2;
-  }
-  if (textHeight > available) {
-    size = Math.max(size, minSize);
-    ctx.font = mainFont(input.fontKey, size);
-    lineGap = size * font.lineHeight;
-    const maxLines = Math.max(1, Math.floor((available - size) / lineGap) + 1);
-    lines = lines.slice(0, maxLines);
-    const lastIndex = lines.length - 1;
-    let lastLine = (lines[lastIndex] ?? "").replace(/\u201D$/, "");
-    while (
-      lastLine.length > 1 &&
-      ctx.measureText(`${lastLine}…${CLOSE_QUOTE}`).width > contentWidth
-    ) {
-      lastLine = lastLine.slice(0, -1);
-    }
-    lines[lastIndex] = `${lastLine}…${CLOSE_QUOTE}`;
-    textHeight = (lines.length - 1) * lineGap + size;
-  }
-  const blockHeight = markHeight + textHeight;
-  const blockTop = areaTop + Math.max(0, (areaHeight - blockHeight) / 2);
-
-  // Opening quote mark in the accent colour
-  ctx.fillStyle = palette.accent;
-  ctx.font = `italic 400 150px "Instrument Serif", Georgia, serif`;
-  ctx.fillText("“", MARGIN_X - 6, blockTop + 100);
-
+  // Brand row, shared by both layouts
+  drawMark(ctx, MARGIN_X + 30, bottom - 30, 30);
   ctx.fillStyle = palette.ink;
-  ctx.font = mainFont(input.fontKey, size);
-  const firstBaseline = blockTop + markHeight + size * 0.82;
-  lines.forEach((line, index) => {
-    const y = firstBaseline + index * lineGap;
-    if (index === lines.length - 1 && line.endsWith(CLOSE_QUOTE)) {
-      // Closing quote mark in the accent colour, mirroring the opening one
-      const body = line.slice(0, -CLOSE_QUOTE.length);
-      ctx.fillStyle = palette.ink;
-      ctx.fillText(body, MARGIN_X, y);
-      const bodyWidth = ctx.measureText(body).width;
-      ctx.fillStyle = palette.accent;
-      ctx.fillText(CLOSE_QUOTE, MARGIN_X + bodyWidth, y);
-      ctx.fillStyle = palette.ink;
-    } else {
-      ctx.fillText(line, MARGIN_X, y);
-    }
-  });
-
-  // Footer
-  ctx.strokeStyle = palette.line;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(MARGIN_X, footerDividerY);
-  ctx.lineTo(width - MARGIN_X, footerDividerY);
-  ctx.stroke();
-  drawShareCardFooter(ctx, footer, MARGIN_X);
-
-  ctx.fillStyle = palette.accent;
-  ctx.font = `600 30px ${UI_FONT}`;
-  ctx.fillText("SameThing.", MARGIN_X, brandBaseline);
+  ctx.font = `400 46px ${SERIF}`;
+  ctx.fillText("SameThing.", MARGIN_X + 78, bottom - 15);
   ctx.fillStyle = palette.muted;
-  ctx.font = `400 22px ${UI_FONT}`;
+  ctx.font = `400 26px ${UI_FONT}`;
   ctx.textAlign = "right";
-  ctx.fillText(input.site, width - MARGIN_X, brandBaseline);
-  ctx.textAlign = "start";
+  ctx.fillText(fitLine(ctx, input.site, 420), width - MARGIN_X, bottom - 20);
+  ctx.textAlign = "left";
+  const footerTop = bottom - 60;
+
+  if (input.kind === "quote") {
+    const center = width / 2;
+    ctx.textAlign = "center";
+    ctx.fillStyle = palette.muted;
+    ctx.font = `500 30px ${UI_FONT}`;
+    ctx.fillText(input.label, center, top + 30);
+
+    const areaTop = top + 90;
+    const areaBottom = footerTop - 60;
+    const markSpace = 150;
+    const signSpace = 150;
+    const body = fitText(ctx, text, input.fontKey, {
+      width: contentWidth,
+      height: areaBottom - areaTop - markSpace - signSpace,
+      max: isStory ? 128 : 108,
+    });
+    const blockTop = areaTop + (areaBottom - areaTop - markSpace - body.height - signSpace) / 2;
+
+    ctx.fillStyle = palette.accent;
+    ctx.font = `400 260px ${SERIF}`;
+    ctx.fillText("“", center, blockTop + 195);
+    ctx.fillStyle = palette.ink;
+    ctx.font = mainFont(input.fontKey, body.size);
+    const first = blockTop + markSpace + body.size * 0.82;
+    body.lines.forEach((line, i) => ctx.fillText(line, center, first + i * body.gap));
+
+    const ruleY = blockTop + markSpace + body.height + 70;
+    ctx.fillStyle = palette.accent;
+    ctx.fillRect(center - 36, ruleY, 72, 3);
+    ctx.fillStyle = palette.ink;
+    ctx.font = `600 36px ${UI_FONT}`;
+    ctx.fillText(fitLine(ctx, input.byline, contentWidth), center, ruleY + 66);
+    ctx.textAlign = "left";
+    return;
+  }
+
+  // Thing: author row
+  const initial = (input.byline.split("@")[1]?.[0] ?? input.byline[0] ?? "?").toUpperCase();
+  ctx.fillStyle = palette.accent;
+  ctx.beginPath();
+  ctx.arc(MARGIN_X + 46, top + 46, 46, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = palette.end;
+  ctx.font = `600 40px ${UI_FONT}`;
+  ctx.textAlign = "center";
+  ctx.fillText(initial, MARGIN_X + 46, top + 60);
+  ctx.textAlign = "left";
+  ctx.fillStyle = palette.ink;
+  ctx.font = `600 38px ${UI_FONT}`;
+  ctx.fillText(fitLine(ctx, input.byline, contentWidth - 120), MARGIN_X + 120, top + 40);
+  ctx.fillStyle = palette.muted;
+  ctx.font = `400 28px ${UI_FONT}`;
+  ctx.fillText(input.label, MARGIN_X + 120, top + 82);
+
+  // Thing: result block, only as tall as what there is to show
+  const hasBar = input.samePercent !== undefined;
+  const statsHeight = hasBar ? 190 : input.meta ? 60 : 0;
+  const statsTop = footerTop - 64 - statsHeight;
+  if (hasBar) {
+    const percent = Math.round(Math.min(100, Math.max(0, input.samePercent ?? 0)));
+    ctx.fillStyle = palette.accent;
+    ctx.font = `400 128px ${SERIF}`;
+    ctx.fillText(`${percent}%`, MARGIN_X, statsTop + 108);
+    const percentWidth = ctx.measureText(`${percent}%`).width;
+    ctx.fillStyle = palette.ink;
+    ctx.font = `500 36px ${UI_FONT}`;
+    ctx.fillText("Same", MARGIN_X + percentWidth + 22, statsTop + 106);
+    ctx.fillStyle = palette.line;
+    ctx.beginPath();
+    ctx.roundRect(MARGIN_X, statsTop + 148, contentWidth, 18, 9);
+    ctx.fill();
+    if (percent > 0) {
+      ctx.fillStyle = palette.accent;
+      ctx.beginPath();
+      ctx.roundRect(MARGIN_X, statsTop + 148, Math.max(18, (contentWidth * percent) / 100), 18, 9);
+      ctx.fill();
+    }
+  }
+  if (input.meta) {
+    ctx.fillStyle = palette.muted;
+    ctx.font = `400 30px ${UI_FONT}`;
+    ctx.textAlign = "right";
+    ctx.fillText(input.meta, width - MARGIN_X, statsTop + (hasBar ? 106 : 40));
+    ctx.textAlign = "left";
+  }
+
+  // Thing: the words take all the room that is left
+  const areaTop = top + 150;
+  const areaHeight = statsTop - 60 - areaTop;
+  const body = fitText(ctx, text, input.fontKey, {
+    width: contentWidth,
+    height: areaHeight,
+    max: isStory ? 136 : 116,
+  });
+  ctx.fillStyle = palette.ink;
+  ctx.font = mainFont(input.fontKey, body.size);
+  const first = areaTop + (areaHeight - body.height) / 2 + body.size * 0.82;
+  body.lines.forEach((line, i) => ctx.fillText(line, MARGIN_X, first + i * body.gap));
 }

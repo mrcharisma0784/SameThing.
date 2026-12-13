@@ -37,9 +37,7 @@ export function ScheduledThings({
               aria-current={editingId === item.id}
               className="pressable min-w-0 flex-1 rounded-lg text-left"
             >
-              <span className="thing-text line-clamp-2 block text-sm text-foreground">
-                {item.raw_text}
-              </span>
+              <span className="line-clamp-2 block text-sm text-foreground">{item.raw_text}</span>
               <span
                 className={`block text-xs ${item.failed_reason ? "text-destructive" : "text-muted-foreground"}`}
               >

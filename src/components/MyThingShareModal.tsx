@@ -55,7 +55,12 @@ export function MyThingShareModal({
       meta={
         thing.hide_votes
           ? "Votes hidden"
-          : `${thing.total_votes ?? 0} ${(thing.total_votes ?? 0) === 1 ? "vote" : "votes"} · ${Math.round(thing.similarity_score ?? 0)}% Same`
+          : `${thing.total_votes ?? 0} ${(thing.total_votes ?? 0) === 1 ? "vote" : "votes"}`
+      }
+      samePercent={
+        !thing.hide_votes && (thing.total_votes ?? 0) > 0
+          ? (thing.similarity_score ?? 0)
+          : undefined
       }
       isOwner={isOwnThing}
       initialPalette={thing.share_palette}

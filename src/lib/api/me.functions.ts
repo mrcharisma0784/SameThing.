@@ -878,6 +878,8 @@ export const cancelSignup = createServerFn({ method: "POST" })
     if (profile.data.demographics_completed_at || !isNew || things.count || comments.count) {
       return { error: null as string | null };
     }
+    const { removeParentId } = await import("@/lib/parental-id.server");
+    if (!(await removeParentId(uid))) return { error: "Could not cancel registration." };
     const { error } = await db.auth.admin.deleteUser(uid);
     if (error) return { error: "Could not cancel registration." };
     await db.from("profiles").delete().eq("id", uid);
@@ -896,6 +898,8 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
     await supabaseAdmin.from("votes").delete().eq("user_id", uid);
     await supabaseAdmin.from("user_roles").delete().eq("user_id", uid);
     await supabaseAdmin.from("profiles").delete().eq("id", uid);
+    const { removeParentId } = await import("@/lib/parental-id.server");
+    await removeParentId(uid);
     const { error } = await supabaseAdmin.auth.admin.deleteUser(uid);
     if (error) {
       console.error("delete user error", error);

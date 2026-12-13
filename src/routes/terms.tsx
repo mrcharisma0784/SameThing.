@@ -41,7 +41,7 @@ function TermsPage() {
         Terms<span className="dot">.</span>
       </h1>
       <p className="mt-1 text-xs uppercase tracking-widest text-muted-foreground">
-        Last updated: October 2026
+        Last updated: December 2026
       </p>
 
       <article className="mt-6 space-y-6 text-sm leading-relaxed text-foreground">
@@ -65,16 +65,42 @@ function TermsPage() {
             By creating an account, signing in, or using a public part of the service, you agree to
             these Terms and the Privacy Policy. The general minimum age is 15. A person under 15 may
             use SameThing. only after verified authorisation from a parent or guardian, given
-            through an approval link sent to their email address. Any higher minimum age or
-            additional parental-authorisation requirement under local law also applies. In the EU,
-            GDPR Article 8 concerns consent-based processing when an information-society service is
-            offered directly to a child; the applicable Member State threshold varies from 13 to 16.
-            It is not a general EU “digital age” rule.
+            through an approval link sent to their email address together with a photo of their ID
+            card that we review. Any higher minimum age or additional parental-authorisation
+            requirement under local law also applies. In the EU, GDPR Article 8 concerns
+            consent-based processing when an information-society service is offered directly to a
+            child; the applicable Member State threshold varies from 13 to 16. It is not a general
+            EU “digital age” rule.
           </p>
           <p className="text-muted-foreground">
             If you use SameThing. for an organisation, you confirm that you are authorised to accept
             these Terms on its behalf. You may not use the service where doing so would violate
             applicable law or a binding restriction that applies to you.
+          </p>
+          <h3 className="pt-2 text-foreground">Parent or guardian verification</h3>
+          <p className="text-muted-foreground">
+            If your date of birth shows that you are under 15, you are asked for the email address
+            of a parent or guardian. It must not be your own account address. We email that address
+            a link that expires after 7 days. A new link can be requested after one minute.
+          </p>
+          <p className="text-muted-foreground">
+            The person who receives the link may decline, or approve by uploading a photo of the
+            front of their own ID card. By approving, they declare that they are your parent or
+            guardian, are 18 or older and consent to the photo being checked. Their name, date of
+            birth and photo must be readable. ID and serial numbers may be covered.
+          </p>
+          <p className="text-muted-foreground">
+            An authorised administrator checks that the card appears genuine, is readable and not
+            expired, and that the holder is 18 or older. The account opens only after approval. If
+            the photo cannot be verified, we email the reason and a new link. If the request is
+            declined, no access is given and another request cannot be sent from that account.
+          </p>
+          <p className="text-muted-foreground">
+            Do not enter false details, use another person&apos;s ID card or approve a request
+            unless you are the child&apos;s parent or guardian. We may refuse or withdraw access
+            where an approval is false or misleading. An ID check shows the age of the card holder;
+            it does not by itself prove the family relationship, which rests on the declaration
+            above.
           </p>
         </Section>
 

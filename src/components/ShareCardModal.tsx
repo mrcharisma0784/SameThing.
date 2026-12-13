@@ -45,6 +45,8 @@ export type ShareCardModalProps = {
   byline: string;
   /** Optional second footer line (votes, etc.). */
   meta?: string;
+  /** Things only: share of "Same" votes, shown as a bar. */
+  samePercent?: number;
   isOwner: boolean;
   initialPalette?: string | null;
   initialFont?: string | null;
@@ -64,6 +66,7 @@ export function ShareCardModal({
   label,
   byline,
   meta,
+  samePercent,
   isOwner,
   initialPalette,
   initialFont,
@@ -111,6 +114,8 @@ export function ShareCardModal({
     if (!canvas) return;
     let cancelled = false;
     const input = {
+      kind,
+      samePercent,
       label,
       text,
       byline,
@@ -130,7 +135,7 @@ export function ShareCardModal({
     return () => {
       cancelled = true;
     };
-  }, [label, text, byline, meta, paletteKey, fontKey, format]);
+  }, [kind, samePercent, label, text, byline, meta, paletteKey, fontKey, format]);
 
   const persistStyle = async () => {
     if (!isOwner || !styleDirty || styleSaving) return;
@@ -253,6 +258,16 @@ export function ShareCardModal({
           </button>
         </div>
 
+        <div className="mx-auto mt-4 max-w-[300px] overflow-hidden rounded-2xl bg-background shadow-lg">
+          <canvas
+            ref={canvasRef}
+            width={cardWidth}
+            height={cardHeight}
+            aria-label={`${cardName} preview`}
+            className={`block h-auto w-full ${rendered ? "opacity-100" : "opacity-0"}`}
+          />
+        </div>
+
         <div className="mt-4 grid grid-cols-2 gap-2">
           {SHARE_FORMATS.map((option) => {
             const active = format === option.key;
@@ -347,16 +362,6 @@ export function ShareCardModal({
             </button>
           </div>
         )}
-
-        <div className="mx-auto mt-4 max-w-[300px] overflow-hidden rounded-2xl bg-background shadow-lg">
-          <canvas
-            ref={canvasRef}
-            width={cardWidth}
-            height={cardHeight}
-            aria-label={`${cardName} preview`}
-            className={`block h-auto w-full ${rendered ? "opacity-100" : "opacity-0"}`}
-          />
-        </div>
 
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button

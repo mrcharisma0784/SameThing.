@@ -1,3 +1,4 @@
+import { ParentReviewPanel } from "@/components/ParentReviewPanel";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   adminBulkApply,
@@ -79,6 +80,7 @@ type Tab =
   | "overview"
   | "users"
   | "appeals"
+  | "parents"
   | "things"
   | "reports"
   | "support"
@@ -124,6 +126,7 @@ const ADMIN_TAB_REQUIREMENTS: Record<Tab, string> = {
   overview: "admin:read",
   users: "users:read",
   appeals: "users:read",
+  parents: "users:write",
   things: "content:read",
   reports: "reports:read",
   support: "support:read",
@@ -174,6 +177,7 @@ function AdminPage() {
     "overview",
     "users",
     "appeals",
+    "parents",
     "things",
     "reports",
     "support",
@@ -246,6 +250,7 @@ function AdminPage() {
         {activeTab === "overview" && <Overview />}
         {activeTab === "users" && <UsersPanel />}
         {activeTab === "appeals" && <AppealsPanel />}
+        {activeTab === "parents" && <ParentReviewPanel />}
         {activeTab === "things" && <ThingsPanel />}
         {activeTab === "reports" && <ReportsPanel targetId={reportTargetId} />}
         {activeTab === "support" && <SupportPanel />}

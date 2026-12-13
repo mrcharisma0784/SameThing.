@@ -1,3 +1,4 @@
+import { AnonymousToggle } from "@/components/AnonymousToggle";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import {
   VisibilityPicker,
@@ -754,13 +755,6 @@ function DropPage() {
                   : "Next custom tag: 2 Same Credits."}
               </p>
             )}
-            {!isPremium && customTags.length < tagLimit && (
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                {customTags.length === 0
-                  ? "Your first custom tag is free, then 2 Same Credits each."
-                  : "Next custom tag: 2 Same Credits."}
-              </p>
-            )}
           </div>
 
           <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
@@ -820,12 +814,13 @@ function DropPage() {
                     : "Optional. Tap one to label your Thing."}
               </p>
             </div>
-            <ToggleRow
-              label="Post anonymously"
-              hint="Your username stays hidden."
-              checked={anonymous}
-              onChange={setAnonymous}
-            />
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm text-foreground">Post anonymously</p>
+                <p className="text-xs text-muted-foreground">Your username stays hidden.</p>
+              </div>
+              <AnonymousToggle checked={anonymous} onChange={setAnonymous} />
+            </div>
             <ToggleRow
               label="Close to comments"
               hint="No one can comment on this thing."

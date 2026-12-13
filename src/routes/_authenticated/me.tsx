@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
 import { getMyThings, updateMyProfile } from "@/lib/api/me.functions";
 import { OnboardingGate } from "@/components/OnboardingGate";
-import { Eye, Settings as SettingsIcon } from "lucide-react";
+import { Eye, Settings as SettingsIcon, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { getSiteUrl } from "@/lib/site-url";
 import { ProfilePhotoPicker, type PreparedProfilePhoto } from "@/components/ProfilePhotoPicker";
@@ -245,16 +245,27 @@ function MePage() {
                     uploadError={photoFailed}
                     onPrepared={(photo: PreparedProfilePhoto) => void handleChangePhoto(photo)}
                   />
-                  {profile?.avatar_url && (
+                  <div className="flex gap-2">
+                    {profile?.avatar_url && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={photoBusy || saving}
+                        onClick={() => void handleRemovePhoto()}
+                        className="flex-1 rounded-full"
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" /> Remove photo
+                      </Button>
+                    )}
                     <Button
                       type="button"
-                      variant="ghost"
-                      disabled={photoBusy || saving}
-                      onClick={() => void handleRemovePhoto()}
+                      variant="outline"
+                      onClick={() => setPreviewOpen(true)}
+                      className="flex-1 rounded-full"
                     >
-                      Remove photo
+                      <Eye className="mr-2 h-4 w-4" /> Preview
                     </Button>
-                  )}
+                  </div>
                 </div>
                 <div>
                   <Label className="text-[11px] uppercase tracking-widest text-muted-foreground">
@@ -268,14 +279,6 @@ function MePage() {
                   />
                   <p className="mt-0.5 text-[11px] text-muted-foreground">{bio.length}/160</p>
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setPreviewOpen(true)}
-                  className="w-full rounded-full"
-                >
-                  <Eye className="mr-2 h-4 w-4" /> Preview
-                </Button>
                 <div className="flex gap-2">
                   <Button
                     onClick={saveEdit}

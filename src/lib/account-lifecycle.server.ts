@@ -222,6 +222,8 @@ async function deleteUserData(userId: string) {
       throw new Error(`${table} deletion failed: ${error.message}`);
     }
   }
+  const { removeParentId } = await import("@/lib/parental-id.server");
+  if (!(await removeParentId(userId))) throw new Error("Parent ID photo deletion failed.");
   const { error } = await db.auth.admin.deleteUser(userId);
   if (error) throw new Error(`Auth deletion failed: ${error.message}`);
 }

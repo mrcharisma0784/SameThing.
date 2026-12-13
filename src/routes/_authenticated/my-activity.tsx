@@ -126,7 +126,7 @@ function MyActivityPage() {
                         {thing.title || "Untitled"}
                       </span>
                       {thing.raw_text && (
-                        <span className="thing-text mt-0.5 line-clamp-2 text-sm text-muted-foreground">
+                        <span className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">
                           {thing.raw_text}
                         </span>
                       )}

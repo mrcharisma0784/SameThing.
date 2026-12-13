@@ -196,10 +196,35 @@ const FAQS: Array<{ q: string; a: string }> = [
     q: "How do I contact the team?",
     a: "Use Settings → Send feedback for product feedback and in-app support. Privacy and data-rights requests can be sent to privacy@samething.app. Never send a password, full card number or security code by email.",
   },
+  {
+    q: "Why is parent or guardian verification required?",
+    a: "The general minimum age is 15. If you are younger, your account opens only after a parent or guardian approves it and we have checked the request. Higher local age requirements still apply.",
+  },
+  {
+    q: "How does parent or guardian verification work?",
+    a: "Enter your parent or guardian’s email address, not your own. They receive a link, review the request, then either decline or upload a photo of their own ID card and confirm that they are your parent or guardian and at least 18. We review it, and your screen updates on its own.",
+  },
+  {
+    q: "What should the parent’s ID photo show?",
+    a: "The front of the parent or guardian’s own card, with their name, date of birth and photo readable. It should not be expired. ID and serial numbers may be covered. A very small or unreadable photo has to be taken again.",
+  },
+  {
+    q: "What happens to the parent’s ID photo?",
+    a: "It is kept in private storage, seen only by authorised administrators and deleted after it is approved or rejected. It is not sent by email. See the Privacy Policy for the other details we keep.",
+  },
+  {
+    q: "The approval email did not arrive or the link expired. What can I do?",
+    a: "Check the spam folder and the address, then send a new link from the waiting screen after one minute. Links expire after 7 days.",
+  },
+  {
+    q: "What if the request is rejected or declined?",
+    a: "If we cannot verify the photo, the parent receives the reason and a new link. If the parent or guardian declines, no access is given and another request cannot be sent from that account. Contact privacy@samething.app if you believe this is a mistake.",
+  },
 ];
 
 const FAQ_CATEGORY_ORDER = [
   "Getting started",
+  "Parent verification",
   "Things, votes & comments",
   "People & privacy",
   "Inbox & notifications",
@@ -257,6 +282,12 @@ const FAQ_CATEGORY_BY_QUESTION: Record<string, FaqCategory> = {
   "How does AI help?": "Features & availability",
   "What happens during maintenance?": "Features & availability",
   "Can I use SameThing. offline?": "Features & availability",
+  "Why is parent or guardian verification required?": "Parent verification",
+  "How does parent or guardian verification work?": "Parent verification",
+  "What should the parent’s ID photo show?": "Parent verification",
+  "What happens to the parent’s ID photo?": "Parent verification",
+  "The approval email did not arrive or the link expired. What can I do?": "Parent verification",
+  "What if the request is rejected or declined?": "Parent verification",
 };
 
 const CATEGORIZED_FAQS = FAQS.map((faq) => {

@@ -202,13 +202,22 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
           {step === 4 && needsUnder15 && (
             <div className="space-y-4 text-center">
               <p className="font-serif text-2xl italic text-foreground">
-                {consent.data?.status === "denied" ? "Not approved." : "Ask a parent."}
+                {consent.data?.status === "denied"
+                  ? "Not approved."
+                  : consent.data?.status === "review"
+                    ? "Almost there."
+                    : "Ask a parent."}
               </p>
               {consent.isPending ? (
                 <p className="text-sm text-muted-foreground">Checking…</p>
               ) : consent.data?.status === "denied" ? (
                 <p className="text-sm text-muted-foreground">
                   A parent or guardian declined this request.
+                </p>
+              ) : consent.data?.status === "review" ? (
+                <p className="text-sm text-muted-foreground">
+                  Your parent sent their ID photo. We are checking it, and this screen will update
+                  on its own.
                 </p>
               ) : (
                 <>

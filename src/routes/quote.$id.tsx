@@ -1,3 +1,4 @@
+import { AnonymousToggle } from "@/components/AnonymousToggle";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -620,14 +621,9 @@ function QuoteDetailPage() {
               placeholder="Source / author (optional)"
               className="mt-2 w-full rounded-xl border border-border bg-background p-3 text-sm text-foreground outline-none focus:border-accent"
             />
-            <label className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={editingAnonymous}
-                onChange={(event) => setEditingAnonymous(event.target.checked)}
-              />{" "}
-              Make anonymous
-            </label>
+            <div className="mt-3">
+              <AnonymousToggle checked={editingAnonymous} onChange={setEditingAnonymous} />
+            </div>
             <div className="mt-3 flex justify-end gap-2">
               <Button variant="ghost" onClick={() => setEditingQuote(false)}>
                 Cancel
@@ -654,15 +650,7 @@ function QuoteDetailPage() {
                 className="min-h-[80px] resize-none border-0 bg-transparent focus-visible:ring-0"
               />
               <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
-                <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <input
-                    type="checkbox"
-                    checked={commentAnonymous}
-                    onChange={(event) => setCommentAnonymous(event.target.checked)}
-                    className="accent-[var(--accent)]"
-                  />
-                  anonymous
-                </label>
+                <AnonymousToggle checked={commentAnonymous} onChange={setCommentAnonymous} />
                 <Button
                   size="sm"
                   onClick={() => void submitComment()}

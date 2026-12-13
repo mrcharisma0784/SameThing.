@@ -1,3 +1,4 @@
+import { AnonymousToggle } from "@/components/AnonymousToggle";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { commentAnchor } from "@/lib/notification-links";
@@ -510,15 +511,7 @@ function ThingDetail() {
                   className="min-h-[80px] resize-none border-0 bg-transparent focus-visible:ring-0"
                 />
                 <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
-                  <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <input
-                      type="checkbox"
-                      checked={anon}
-                      onChange={(e) => setAnon(e.target.checked)}
-                      className="accent-[var(--accent)]"
-                    />
-                    anonymous
-                  </label>
+                  <AnonymousToggle checked={anon} onChange={setAnon} />
                   <Button
                     size="sm"
                     disabled={text.trim().length === 0 || m.isPending}

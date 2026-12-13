@@ -3,19 +3,19 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { ageFromBirthDate, MIN_AGE } from "@/lib/age";
-import { getSiteUrl } from "@/lib/site-url";
+import {
+  LINK_DAYS,
+  createParentToken,
+  parentEmailConfigured,
+  sendParentEmail,
+  sha256,
+} from "@/lib/api/parental.server";
 
-const LINK_DAYS = 7;
 const RESEND_WAIT_MS = 60_000;
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   return supabaseAdmin as any;
-}
-
-async function sha256(value: string) {
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 export const getParentalConsent = createServerFn({ method: "GET" })
@@ -29,7 +29,7 @@ export const getParentalConsent = createServerFn({ method: "GET" })
       .maybeSingle();
     if (error) throw new Error("Could not check parent approval.");
     return data as null | {
-      status: "pending" | "approved" | "denied";
+      status: "pending" | "review" | "approved" | "denied";
       parent_email: string;
       expires_at: string;
     };
@@ -64,73 +64,102 @@ export const requestParentalConsent = createServerFn({ method: "POST" })
       .eq("user_id", context.userId)
       .maybeSingle();
     if (current?.status === "approved") return { error: null as string | null };
+    if (current?.status === "review") return fail("The ID photo is being reviewed.");
     if (current?.status === "denied") return fail("A parent or guardian declined this request.");
     if (current && Date.now() - new Date(current.sent_at).getTime() < RESEND_WAIT_MS)
       return fail("Please wait a minute before sending another email.");
 
-    const apiKey = process.env.RESEND_API_KEY;
-    const from = process.env.DATA_EXPORT_FROM_EMAIL;
-    if (!apiKey || !from) return fail("Email delivery is not configured yet.");
+    if (!parentEmailConfigured()) return fail("Email delivery is not configured yet.");
 
-    const token = `${crypto.randomUUID()}${crypto.randomUUID()}`;
+    const { token, hash } = await createParentToken();
     const { error } = await db.from("parental_consents").upsert({
       user_id: context.userId,
       parent_email: data.parent_email,
       gender: data.gender,
-      token_hash: await sha256(token),
+      token_hash: hash,
       status: "pending",
       sent_at: new Date().toISOString(),
       expires_at: new Date(Date.now() + LINK_DAYS * 86_400_000).toISOString(),
       decided_at: null,
+      reject_reason: null,
+      submitted_at: null,
     });
     if (error) return fail("Could not create the request.");
 
-    const link = getSiteUrl(`/parent-consent?token=${token}`);
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from,
-        to: [data.parent_email],
-        subject: "A child asks for your approval to join SameThing.",
-        text: `Someone under ${MIN_AGE} (username: ${profile?.username ?? "not set"}) entered your email as their parent or guardian on SameThing.\n\nReview the request and approve or decline it:\n${link}\n\nThe link expires in ${LINK_DAYS} days. If you do not know this person, decline or ignore this email.`,
-      }),
-    });
-    if (!response.ok) return fail("The email could not be sent. Please try again.");
+    const sent = await sendParentEmail(
+      data.parent_email,
+      "A child asks for your approval to join SameThing.",
+      `Someone under ${MIN_AGE} (username: ${profile?.username ?? "not set"}) entered your email as their parent or guardian on SameThing.\n\nReview the request. To approve you will need a photo of your own ID card:`,
+      token,
+    );
+    if (!sent) return fail("The email could not be sent. Please try again.");
     return { error: null as string | null };
   });
 
-const TokenInput = z.object({ token: z.string().min(30).max(100), approve: z.boolean() });
+const DeclineInput = z.object({ token: z.string().min(30).max(100) });
+const SubmitInput = DeclineInput.extend({
+  /** JPEG, base64 without the data: prefix. */
+  image: z.string().min(1000).max(4_000_000),
+  declared: z.literal(true),
+});
 
-/** Public: the emailed token is the credential. POST only, so link scanners cannot approve. */
-export const respondParentalConsent = createServerFn({ method: "POST" })
-  .inputValidator((i) => TokenInput.parse(i))
+/** Public: the emailed token is the credential. POST only, so link scanners cannot act. */
+export const declineParentalConsent = createServerFn({ method: "POST" })
+  .inputValidator((i) => DeclineInput.parse(i))
   .handler(async ({ data }) => {
     const db = await admin();
     const { data: row, error } = await db
       .from("parental_consents")
-      .update({
-        status: data.approve ? "approved" : "denied",
-        decided_at: new Date().toISOString(),
-      })
+      .update({ status: "denied", decided_at: new Date().toISOString() })
       .eq("token_hash", await sha256(data.token))
       .eq("status", "pending")
       .gt("expires_at", new Date().toISOString())
-      .select("user_id, gender")
+      .select("user_id")
       .maybeSingle();
-    if (error || !row) return { ok: false as const };
-    if (data.approve) {
-      const { error: profileError } = await db
-        .from("profiles")
-        .update({ gender: row.gender, demographics_completed_at: new Date().toISOString() })
-        .eq("id", row.user_id);
-      if (profileError) {
-        await db
-          .from("parental_consents")
-          .update({ status: "pending", decided_at: null })
-          .eq("user_id", row.user_id);
-        return { ok: false as const };
-      }
+    return { ok: !error && Boolean(row) };
+  });
+
+export const submitParentId = createServerFn({ method: "POST" })
+  .inputValidator((i) => SubmitInput.parse(i))
+  .handler(async ({ data }) => {
+    const db = await admin();
+    const bad = (reason: "link" | "photo") => ({ ok: false as const, reason });
+    const bytes = Buffer.from(data.image, "base64");
+    if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes.length > 3_000_000) return bad("photo");
+
+    const hash = await sha256(data.token);
+    const { data: row } = await db
+      .from("parental_consents")
+      .select("user_id")
+      .eq("token_hash", hash)
+      .eq("status", "pending")
+      .gt("expires_at", new Date().toISOString())
+      .maybeSingle();
+    if (!row) return bad("link");
+
+    const { PARENT_ID_BUCKET, parentIdPath, removeParentId } =
+      await import("@/lib/parental-id.server");
+    const upload = await db.storage
+      .from(PARENT_ID_BUCKET)
+      .upload(parentIdPath(row.user_id), bytes, { contentType: "image/jpeg", upsert: true });
+    if (upload.error) return bad("photo");
+
+    const { data: updated } = await db
+      .from("parental_consents")
+      .update({ status: "review", submitted_at: new Date().toISOString(), reject_reason: null })
+      .eq("token_hash", hash)
+      .eq("status", "pending")
+      .select("user_id")
+      .maybeSingle();
+    if (!updated) {
+      // Declined or replaced while uploading. Keep nothing, unless a twin request got in first.
+      const { data: now } = await db
+        .from("parental_consents")
+        .select("status")
+        .eq("user_id", row.user_id)
+        .maybeSingle();
+      if (now?.status !== "review") await removeParentId(row.user_id);
+      return bad("link");
     }
     return { ok: true as const };
   });
