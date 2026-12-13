@@ -16,7 +16,9 @@ import { HapticFeedback } from "@/components/HapticFeedback";
 import { ThemeSync, ThemedToaster } from "@/components/ThemeSync";
 import { APPEARANCE_BOOT_SCRIPT } from "@/lib/appearance";
 import { FEED_DENSITY_BOOT_SCRIPT } from "@/lib/feed-density";
+import { ScreenShield } from "@/components/ScreenShield";
 import { FeedDensitySync } from "@/hooks/use-feed-density";
+import { useInstantMatching } from "@/hooks/use-instant-matching";
 import { NewDeviceCheck } from "@/components/NewDeviceCheck";
 import { MaintenanceGuard } from "@/components/MaintenanceGuard";
 import { PostAuthRedirect } from "@/components/PostAuthRedirect";
@@ -159,6 +161,7 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  useInstantMatching();
   const { queryClient } = Route.useRouteContext();
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -181,6 +184,7 @@ function RootComponent() {
         <HapticFeedback />
         <ThemeSync />
         <FeedDensitySync />
+        <ScreenShield />
         <NewDeviceCheck />
         <PostAuthRedirect />
         <MaintenanceGuard>

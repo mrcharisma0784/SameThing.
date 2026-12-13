@@ -73,7 +73,7 @@ export function ProfilePreviewModal({
     >
       <header className="sticky top-0 z-10 border-b border-border/60 bg-background/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-md items-center justify-between gap-4 px-4 py-3 md:max-w-6xl md:px-8 md:py-4">
-          <Brand size="md" wordmarkClassName="text-[1.3rem]" markClassName="h-12 w-12" />
+          <Brand size="md" wordmarkClassName="text-[1.3rem]" />
           <button
             type="button"
             onClick={onClose}

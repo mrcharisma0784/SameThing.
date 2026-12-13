@@ -1,5 +1,10 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { VisibilityPicker, type ThingVisibility } from "@/components/VisibilityPicker";
+import {
+  VisibilityPicker,
+  type ThingVisibility,
+  CommentAudiencePicker,
+  type CommentAudience,
+} from "@/components/VisibilityPicker";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -169,6 +174,7 @@ function DropPage() {
   const [thinking, setThinking] = useState(false);
   const [anonymous, setAnonymous] = useState(false);
   const [visibility, setVisibility] = useState<ThingVisibility>("public");
+  const [commentAudience, setCommentAudience] = useState<CommentAudience>("everyone");
   const [commentsClosed, setCommentsClosed] = useState(false);
   const [thingType, setThingType] = useState<"confession" | "question" | null>(null);
   const [newTag, setNewTag] = useState("");
@@ -264,6 +270,7 @@ function DropPage() {
     setAnonymous(false);
     setCommentsClosed(false);
     setVisibility("public");
+    setCommentAudience("everyone");
     setScheduleOn(false);
     setPublishAt("");
     setActiveDraftId(null);
@@ -283,6 +290,7 @@ function DropPage() {
     setAnonymous(item.is_anonymous);
     setCommentsClosed(item.comments_closed);
     setVisibility(item.visibility);
+    setCommentAudience(item.comment_audience ?? "everyone");
     setThingType(item.thing_type);
     setScheduleOn(true);
     setPublishAt(
@@ -462,6 +470,7 @@ function DropPage() {
             is_anonymous: anonymous,
             comments_closed: commentsClosed,
             visibility,
+            comment_audience: commentAudience,
             publish_at: when.toISOString(),
             thing_type: thingType,
           },
@@ -478,6 +487,7 @@ function DropPage() {
         anonymous,
         commentsClosed,
         visibility,
+        commentAudience,
         thingType,
       ]);
       let pending =
@@ -496,6 +506,7 @@ function DropPage() {
             is_anonymous: anonymous,
             comments_closed: commentsClosed,
             visibility,
+            comment_audience: commentAudience,
             client_request_id: pending.id,
             thing_type: thingType,
           },
@@ -664,14 +675,6 @@ function DropPage() {
                   <Sparkles className="h-3 w-3" /> ai suggestions ready — tap to accept
                 </span>
               )}
-              {!isPremium && (
-                <Link
-                  to="/premium"
-                  className="flex items-center gap-1 text-accent/80 hover:text-accent"
-                >
-                  <Sparkles className="h-3 w-3" /> ✦ ai tag suggestions — premium
-                </Link>
-              )}
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -744,10 +747,12 @@ function DropPage() {
                 {customTags.length}/{tagLimit}
               </span>
             </div>
-            {!isPremium && (
-              <Link to="/premium" className="mt-1 block text-[11px] text-accent hover:underline">
-                ✦ Premium: 15 tags
-              </Link>
+            {!isPremium && customTags.length < tagLimit && (
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {customTags.length === 0
+                  ? "Your first custom tag is free, then 2 Same Credits each."
+                  : "Next custom tag: 2 Same Credits."}
+              </p>
             )}
             {!isPremium && customTags.length < tagLimit && (
               <p className="mt-1 text-[11px] text-muted-foreground">
@@ -765,6 +770,14 @@ function DropPage() {
               </Label>
               <div className="mt-2">
                 <VisibilityPicker value={visibility} onChange={setVisibility} />
+              </div>
+            </div>
+            <div>
+              <Label className="text-xs uppercase tracking-widest text-muted-foreground">
+                Who can comment
+              </Label>
+              <div className="mt-2">
+                <CommentAudiencePicker value={commentAudience} onChange={setCommentAudience} />
               </div>
             </div>
             <div>

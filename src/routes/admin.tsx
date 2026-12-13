@@ -3539,7 +3539,7 @@ function MaintenancePanel() {
   return (
     <section className="relative max-w-3xl rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
       <div className="flex items-start gap-3">
-        <div className="h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-accent/30 bg-[#f4efe6] p-0">
+        <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-accent/30 bg-[#f4efe6] p-0">
           <img src="/pp-logo.png" alt="SameThing." className="h-full w-full object-contain" />
         </div>
         <div>

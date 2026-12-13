@@ -29,6 +29,7 @@ import { Route as AuthenticatedApiDashboardRouteImport } from './routes/_authent
 import { Route as AuthenticatedAppearanceRouteImport } from './routes/_authenticated/appearance'
 import { Route as AuthenticatedCapsulesRouteImport } from './routes/_authenticated/capsules'
 import { Route as AuthenticatedCreditsRouteImport } from './routes/_authenticated/credits'
+import { Route as AuthenticatedDeviceRouteImport } from './routes/_authenticated/device'
 import { Route as AuthenticatedDropRouteImport } from './routes/_authenticated/drop'
 import { Route as AuthenticatedFeedPrefsRouteImport } from './routes/_authenticated/feed-prefs'
 import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated/leaderboard'
@@ -158,6 +159,11 @@ const AuthenticatedCapsulesRoute = AuthenticatedCapsulesRouteImport.update({
 const AuthenticatedCreditsRoute = AuthenticatedCreditsRouteImport.update({
   id: '/credits',
   path: '/credits',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedDeviceRoute = AuthenticatedDeviceRouteImport.update({
+  id: '/device',
+  path: '/device',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDropRoute = AuthenticatedDropRouteImport.update({
@@ -329,6 +335,7 @@ export interface FileRoutesByFullPath {
   '/appearance': typeof AuthenticatedAppearanceRoute
   '/capsules': typeof AuthenticatedCapsulesRoute
   '/credits': typeof AuthenticatedCreditsRoute
+  '/device': typeof AuthenticatedDeviceRoute
   '/drop': typeof AuthenticatedDropRoute
   '/feed-prefs': typeof AuthenticatedFeedPrefsRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
@@ -379,6 +386,7 @@ export interface FileRoutesByTo {
   '/appearance': typeof AuthenticatedAppearanceRoute
   '/capsules': typeof AuthenticatedCapsulesRoute
   '/credits': typeof AuthenticatedCreditsRoute
+  '/device': typeof AuthenticatedDeviceRoute
   '/drop': typeof AuthenticatedDropRoute
   '/feed-prefs': typeof AuthenticatedFeedPrefsRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
@@ -431,6 +439,7 @@ export interface FileRoutesById {
   '/_authenticated/appearance': typeof AuthenticatedAppearanceRoute
   '/_authenticated/capsules': typeof AuthenticatedCapsulesRoute
   '/_authenticated/credits': typeof AuthenticatedCreditsRoute
+  '/_authenticated/device': typeof AuthenticatedDeviceRoute
   '/_authenticated/drop': typeof AuthenticatedDropRoute
   '/_authenticated/feed-prefs': typeof AuthenticatedFeedPrefsRoute
   '/_authenticated/leaderboard': typeof AuthenticatedLeaderboardRoute
@@ -483,6 +492,7 @@ export interface FileRouteTypes {
     | '/appearance'
     | '/capsules'
     | '/credits'
+    | '/device'
     | '/drop'
     | '/feed-prefs'
     | '/leaderboard'
@@ -533,6 +543,7 @@ export interface FileRouteTypes {
     | '/appearance'
     | '/capsules'
     | '/credits'
+    | '/device'
     | '/drop'
     | '/feed-prefs'
     | '/leaderboard'
@@ -584,6 +595,7 @@ export interface FileRouteTypes {
     | '/_authenticated/appearance'
     | '/_authenticated/capsules'
     | '/_authenticated/credits'
+    | '/_authenticated/device'
     | '/_authenticated/drop'
     | '/_authenticated/feed-prefs'
     | '/_authenticated/leaderboard'
@@ -784,6 +796,13 @@ declare module '@tanstack/react-router' {
       path: '/credits'
       fullPath: '/credits'
       preLoaderRoute: typeof AuthenticatedCreditsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/device': {
+      id: '/_authenticated/device'
+      path: '/device'
+      fullPath: '/device'
+      preLoaderRoute: typeof AuthenticatedDeviceRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/drop': {
@@ -999,6 +1018,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAppearanceRoute: typeof AuthenticatedAppearanceRoute
   AuthenticatedCapsulesRoute: typeof AuthenticatedCapsulesRoute
   AuthenticatedCreditsRoute: typeof AuthenticatedCreditsRoute
+  AuthenticatedDeviceRoute: typeof AuthenticatedDeviceRoute
   AuthenticatedDropRoute: typeof AuthenticatedDropRoute
   AuthenticatedFeedPrefsRoute: typeof AuthenticatedFeedPrefsRoute
   AuthenticatedLeaderboardRoute: typeof AuthenticatedLeaderboardRoute
@@ -1023,6 +1043,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAppearanceRoute: AuthenticatedAppearanceRoute,
   AuthenticatedCapsulesRoute: AuthenticatedCapsulesRoute,
   AuthenticatedCreditsRoute: AuthenticatedCreditsRoute,
+  AuthenticatedDeviceRoute: AuthenticatedDeviceRoute,
   AuthenticatedDropRoute: AuthenticatedDropRoute,
   AuthenticatedFeedPrefsRoute: AuthenticatedFeedPrefsRoute,
   AuthenticatedLeaderboardRoute: AuthenticatedLeaderboardRoute,

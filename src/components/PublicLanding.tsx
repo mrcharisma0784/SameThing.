@@ -16,19 +16,11 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Brand } from "@/components/Brand";
-import { cn } from "@/lib/utils";
 
 function LandingBrand({ size = "sm" }: { size?: "sm" | "md" }) {
-  const markClassName =
-    size === "md" ? "h-[3.5rem] w-[3.5rem] rounded-xl" : "h-[3.1rem] w-[3.1rem] rounded-xl";
   return (
     <span className="inline-flex items-center gap-2.5">
-      <span
-        className={cn(
-          "grid shrink-0 place-items-center overflow-hidden border border-border/90 bg-[#f4efe6] p-0",
-          markClassName,
-        )}
-      >
+      <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border border-border/90 bg-[#f4efe6] p-0">
         <img src="/pp-logo.png" alt="SameThing. mark" className="h-full w-full object-contain" />
       </span>
       <Brand

@@ -3,6 +3,8 @@ import {
   VISIBILITY_OPTIONS,
   visibilityOption,
   type ThingVisibility,
+  COMMENT_OPTIONS,
+  type CommentAudience,
 } from "@/components/VisibilityPicker";
 import { menuPlacementStyle, useMenuPlacement } from "@/hooks/use-menu-placement";
 import { createPortal } from "react-dom";
@@ -43,6 +45,7 @@ import {
   reportTarget,
   setPinnedThing,
   unlikeThing,
+  getCommentAudience,
   updateThing,
   voteOnThing,
 } from "@/lib/api/things.functions";
@@ -127,6 +130,8 @@ export function ThingCard({
   const like = useServerFn(likeThing);
   const unlike = useServerFn(unlikeThing);
   const update = useServerFn(updateThing);
+  const loadCommentAudience = useServerFn(getCommentAudience);
+  const [commentAudience, setCommentAudience] = useState<CommentAudience | null>(null);
   const pinFn = useServerFn(setPinnedThing);
   const pinnedFn = useServerFn(getMyPinnedThing);
   const remove = useServerFn(deleteThing);
@@ -152,7 +157,11 @@ export function ThingCard({
   const [interactionFx, setInteractionFx] = useState<"same" | "nah" | "like" | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuPanelRef = useRef<HTMLDivElement>(null);
-  const menuPlacement = useMenuPlacement(menuOpen, menuRef, menuPanelRef, [interestMode, editOpen]);
+  const menuPlacement = useMenuPlacement(menuOpen, menuRef, menuPanelRef, [
+    interestMode,
+    editOpen,
+    commentAudience,
+  ]);
   const interactionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mentionTexts = useMemo(() => [local.simplified_text], [local.simplified_text]);
   const validMentions = useValidMentions(mentionTexts);
@@ -328,12 +337,26 @@ export function ThingCard({
     setShareOpen(true);
   };
 
+  useEffect(() => {
+    if (!editOpen || !isOwn) return;
+    let cancelled = false;
+    void loadCommentAudience({ data: { id: local.id } })
+      .then((res) => {
+        if (!cancelled) setCommentAudience(res.audience);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [editOpen, isOwn, local.id, loadCommentAudience]);
+
   const ownerUpdate = async (patch: {
     is_anonymous?: boolean;
     comments_closed?: boolean;
     hide_likes?: boolean;
     hide_votes?: boolean;
     visibility?: ThingVisibility;
+    comment_audience?: CommentAudience;
   }) => {
     if (!user || !isOwn) return;
     setOwnerActionBusy(true);
@@ -346,6 +369,7 @@ export function ThingCard({
     const next = { ...local, ...patch };
     setLocal(next);
     onUpdate?.(patch);
+    if (patch.comment_audience) setCommentAudience(patch.comment_audience);
   };
 
   const togglePin = async () => {
@@ -814,6 +838,36 @@ export function ThingCard({
                           disabled={ownerActionBusy}
                           onClick={() => {
                             if (!selected) void ownerUpdate({ visibility: value });
+                          }}
+                          className={cn(
+                            "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm hover:bg-secondary disabled:opacity-50",
+                            selected ? "text-foreground" : "text-muted-foreground",
+                          )}
+                        >
+                          <Icon className="h-4 w-4" />
+                          <span className="flex-1">{label}</span>
+                          {selected && <Check className="h-4 w-4 text-accent" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="mt-1 border-t border-border px-3 pb-2 pt-2">
+                  <p className="pb-2 text-[11px] uppercase tracking-widest text-muted-foreground">
+                    Who can comment
+                  </p>
+                  <div role="radiogroup" aria-label="Who can comment" className="-mx-3">
+                    {COMMENT_OPTIONS.map(({ value, label, Icon }) => {
+                      const selected = commentAudience === value;
+                      return (
+                        <button
+                          key={value}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          disabled={ownerActionBusy}
+                          onClick={() => {
+                            if (!selected) void ownerUpdate({ comment_audience: value });
                           }}
                           className={cn(
                             "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm hover:bg-secondary disabled:opacity-50",

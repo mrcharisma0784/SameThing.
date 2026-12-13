@@ -1485,3 +1485,10 @@ html[data-density="compact"] .thing-card:not(.thing-card--featured) > .grid.grid
   padding-block: 0.375rem;
   border-radius: 999px;
 }
+
+/* Screen shield */
+html[data-shield] .thing-title,
+html[data-shield] .thing-text {
+  filter: blur(8px);
+  user-select: none;
+}

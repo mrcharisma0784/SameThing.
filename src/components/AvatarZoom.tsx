@@ -110,7 +110,7 @@ export function AvatarZoom({
             {(onChangePhoto || (onRemovePhoto && photoUrl)) && (
               <div
                 onClick={(event) => event.stopPropagation()}
-                className="mt-1 flex w-full max-w-xs flex-col gap-2 sm:flex-row sm:justify-center"
+                className="mt-1 flex flex-row flex-wrap justify-center gap-2"
               >
                 {onChangePhoto && (
                   <>
@@ -129,7 +129,7 @@ export function AvatarZoom({
                       variant="secondary"
                       disabled={busy}
                       onClick={() => fileInput.current?.click()}
-                      className="flex-1 rounded-full"
+                      className="w-auto rounded-full"
                     >
                       {preparing ? "Preparing…" : photoBusy ? "Saving…" : "Change Photo"}
                     </Button>
@@ -141,7 +141,7 @@ export function AvatarZoom({
                     variant="outline"
                     disabled={busy}
                     onClick={() => void onRemovePhoto()}
-                    className="flex-1 rounded-full border-destructive/40 text-destructive hover:text-destructive"
+                    className="w-auto rounded-full border-destructive/40 text-destructive hover:text-destructive"
                   >
                     Remove Photo
                   </Button>

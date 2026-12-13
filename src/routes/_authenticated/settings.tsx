@@ -17,6 +17,7 @@ import {
   LogOut,
   CreditCard,
   SlidersHorizontal,
+  Smartphone,
   Users,
   Share2,
   LifeBuoy,
@@ -254,6 +255,12 @@ function SettingsPage() {
               label="Appearance"
               hint="Themes & feed filter pills"
               onClick={() => navigate({ to: "/appearance" })}
+            />
+            <Row
+              icon={<Smartphone className="h-4 w-4" />}
+              label="Device controls"
+              hint="Data saver, shake & screen shield"
+              onClick={() => navigate({ to: "/device" })}
             />
           </SettingsGroup>
 

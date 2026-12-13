@@ -19,19 +19,13 @@ export function Brand({
     lg: "text-[2rem]",
     xl: "text-[3rem]",
   } as const;
-  const markSizes = {
-    sm: "h-10 w-10 rounded-lg p-0",
-    md: "h-12 w-12 rounded-xl p-0",
-    lg: "h-14 w-14 rounded-2xl p-0",
-    xl: "h-16 w-16 rounded-2xl p-0",
-  } as const;
   return (
     <span className={cn("brand-mark inline-flex items-center gap-2", sizes[size], className)}>
       {showMark && (
         <span
           className={cn(
             "inline-grid shrink-0 place-items-center overflow-hidden border border-border/70 bg-[#f4efe6]",
-            markSizes[size],
+            "h-10 w-10 rounded-full p-0",
             markClassName,
           )}
         >

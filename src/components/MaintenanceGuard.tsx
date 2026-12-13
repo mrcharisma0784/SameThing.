@@ -14,11 +14,11 @@ function MaintenanceView({
   return (
     <div className="grid min-h-dvh place-items-center bg-background px-6 text-foreground">
       <main className="w-full max-w-sm text-center">
-        <div className="mx-auto grid h-16 w-16 place-items-center overflow-hidden rounded-[1.35rem] border border-accent/30 bg-[#f4efe6] shadow-[0_20px_60px_rgba(0,0,0,0.24)]">
+        <div className="mx-auto grid h-10 w-10 place-items-center overflow-hidden rounded-full border border-accent/30 bg-[#f4efe6] shadow-[0_20px_60px_rgba(0,0,0,0.24)]">
           <img
             src="/pp-logo.png"
             alt="SameThing."
-            className="h-full w-full rounded-[1.2rem] object-cover"
+            className="h-full w-full rounded-full object-cover"
           />
         </div>
         <h1 className="mt-7 font-serif text-4xl italic text-foreground">

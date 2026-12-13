@@ -705,7 +705,7 @@ function DocumentationPage() {
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/88 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[90rem] items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
           <Link to="/" aria-label="SameThing home" className="inline-flex items-center gap-2.5">
-            <span className="grid h-11 w-11 place-items-center overflow-hidden rounded-xl border border-border/90 bg-[#f4efe6] p-0">
+            <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-full border border-border/90 bg-[#f4efe6] p-0">
               <img
                 src="/pp-logo.png"
                 alt="SameThing. mark"

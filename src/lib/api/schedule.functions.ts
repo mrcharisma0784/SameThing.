@@ -16,6 +16,7 @@ const ScheduleInput = z.object({
   is_anonymous: z.boolean(),
   comments_closed: z.boolean(),
   visibility: z.enum(["public", "followers", "private"]),
+  comment_audience: z.enum(["everyone", "followers", "author"]).default("everyone"),
   publish_at: z.string().datetime(),
   thing_type: z.enum(["confession", "question"]).nullable(),
 });
@@ -110,6 +111,7 @@ export type ScheduledItem = {
   is_anonymous: boolean;
   comments_closed: boolean;
   visibility: "public" | "followers" | "private";
+  comment_audience?: "everyone" | "followers" | "author";
   thing_type: "confession" | "question" | null;
 };
 
@@ -120,7 +122,7 @@ export const getScheduledThings = createServerFn({ method: "GET" })
     const { data } = await (supabaseAdmin as any)
       .from("scheduled_things")
       .select(
-        "id, raw_text, publish_at, failed_reason, tags, is_anonymous, comments_closed, visibility, thing_type",
+        "id, raw_text, publish_at, failed_reason, tags, is_anonymous, comments_closed, visibility, comment_audience, thing_type",
       )
       .eq("user_id", context.userId)
       .order("publish_at", { ascending: true })

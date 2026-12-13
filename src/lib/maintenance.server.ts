@@ -98,7 +98,7 @@ export function renderMaintenancePage(note?: string | null): string {
       * { box-sizing: border-box; }
       body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at 50% 10%, rgba(190,151,95,.14), transparent 42%), #0f0e0c; }
       main { width: min(100%, 430px); text-align: center; }
-      .mark { width: 80px; height: 80px; margin: 0 auto 28px; padding: 0; display: grid; place-items: center; border: 1px solid rgba(190,151,95,.38); border-radius: 24px; background: #f4efe6; box-shadow: 0 20px 60px rgba(0,0,0,.28); }
+      .mark { width: 40px; height: 40px; overflow: hidden; margin: 0 auto 28px; padding: 0; display: grid; place-items: center; border: 1px solid rgba(190,151,95,.38); border-radius: 50%; background: #f4efe6; box-shadow: 0 20px 60px rgba(0,0,0,.28); }
       .mark img { width: 100%; height: 100%; display: block; object-fit: contain; }
       h1 { margin: 0; font: italic 42px/1.05 Georgia, serif; font-weight: 400; letter-spacing: -.03em; }
       .dot { color: #c49a61; }

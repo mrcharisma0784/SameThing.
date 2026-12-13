@@ -82,6 +82,7 @@ const DropInput = z.object({
   is_anonymous: z.boolean().default(false),
   comments_closed: z.boolean().default(false),
   visibility: z.enum(["public", "followers", "private"]).default("public"),
+  comment_audience: z.enum(["everyone", "followers", "author"]).default("everyone"),
   // One random id per post attempt. A retry with the same id returns the stored Thing.
   client_request_id: z.string().uuid().optional(),
   thing_type: z.enum(["confession", "question"]).nullable().optional(),
@@ -221,6 +222,9 @@ export const dropThing = createServerFn({ method: "POST" })
         is_open_to_chat: prof?.messages_open ?? false,
         comments_closed: data.comments_closed,
         visibility: data.visibility,
+        ...(data.comment_audience !== "everyone"
+          ? { comment_audience: data.comment_audience }
+          : {}),
         ...(data.thing_type ? { thing_type: data.thing_type } : {}),
         safety_flag: false,
         hidden: false,
@@ -385,6 +389,29 @@ export const addComment = createServerFn({ method: "POST" })
     }
     if (t.comments_closed) {
       return { error: "Comments are closed on this thing.", comment: null };
+    }
+    if (t.user_id !== userId) {
+      // Queried on its own so other actions keep working before the migration is applied.
+      const { data: row } = await supabaseAdmin
+        .from("things")
+        .select("comment_audience" as "id")
+        .eq("id", data.thing_id)
+        .maybeSingle();
+      const audience = (row as { comment_audience?: string } | null)?.comment_audience;
+      if (audience === "author") {
+        return { error: "Only the author can comment on this Thing.", comment: null };
+      }
+      if (audience === "followers") {
+        const { data: follow } = await supabaseAdmin
+          .from("follows")
+          .select("follower_id")
+          .eq("follower_id", userId)
+          .eq("followed_id", t.user_id)
+          .maybeSingle();
+        if (!follow) {
+          return { error: "Only followers can comment on this Thing.", comment: null };
+        }
+      }
     }
 
     const commentCooldown = await getCommentCooldown(supabaseAdmin, userId);
@@ -613,11 +640,29 @@ const ThingOwnerUpdateInput = z.object({
   hide_likes: z.boolean().optional(),
   hide_votes: z.boolean().optional(),
   visibility: z.enum(["public", "followers", "private"]).optional(),
+  comment_audience: z.enum(["everyone", "followers", "author"]).optional(),
 });
 const ThingBoostInput = z.object({
   id: z.string().uuid(),
   duration_hours: z.union([z.literal(6), z.literal(24), z.literal(72)]),
 });
+
+/** The owner's current choice, read on demand so feed queries stay unchanged. */
+export const getCommentAudience = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row, error } = await supabaseAdmin
+      .from("things")
+      .select("comment_audience" as "id")
+      .eq("id", data.id)
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    const value = (row as { comment_audience?: "everyone" | "followers" | "author" } | null)
+      ?.comment_audience;
+    return { audience: error ? null : (value ?? null) };
+  });
 
 export const updateThing = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -630,6 +675,7 @@ export const updateThing = createServerFn({ method: "POST" })
     if (data.hide_likes !== undefined) update.hide_likes = data.hide_likes;
     if (data.hide_votes !== undefined) update.hide_votes = data.hide_votes;
     if (data.visibility !== undefined) update.visibility = data.visibility;
+    if (data.comment_audience !== undefined) update.comment_audience = data.comment_audience;
     if (Object.keys(update).length === 0) return { error: "Nothing to update." };
     const { data: row, error } = await supabaseAdmin
       .from("things")

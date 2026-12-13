@@ -54,3 +54,46 @@ export function VisibilityPicker({
     </div>
   );
 }
+
+export type CommentAudience = "everyone" | "followers" | "author";
+
+export const COMMENT_OPTIONS = [
+  { value: "everyone", label: "Everyone", hint: "Anyone who can see it can comment.", Icon: Globe },
+  { value: "followers", label: "Followers", hint: "Only your followers can comment.", Icon: Users },
+  { value: "author", label: "Only me", hint: "Only you can comment.", Icon: Lock },
+] as const;
+
+export function CommentAudiencePicker({
+  value,
+  onChange,
+}: {
+  value: CommentAudience;
+  onChange: (next: CommentAudience) => void;
+}) {
+  return (
+    <div>
+      <div role="radiogroup" aria-label="Who can comment" className="grid grid-cols-3 gap-1.5">
+        {COMMENT_OPTIONS.map(({ value: v, label, Icon }) => (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={value === v}
+            onClick={() => onChange(v)}
+            className={cn(
+              "flex items-center justify-center gap-1.5 rounded-full border px-2 py-2 text-xs transition-colors",
+              value === v
+                ? "border-foreground bg-foreground text-background"
+                : "border-border text-muted-foreground hover:bg-secondary",
+            )}
+          >
+            <Icon className="h-3.5 w-3.5" /> {label}
+          </button>
+        ))}
+      </div>
+      <p className="mt-1.5 text-xs text-muted-foreground">
+        {COMMENT_OPTIONS.find((o) => o.value === value)?.hint}
+      </p>
+    </div>
+  );
+}
