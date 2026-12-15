@@ -27,6 +27,8 @@ import {
   Trophy,
   Coins,
   Archive,
+  FileCode2,
+  Megaphone,
 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { sendFeedback } from "@/lib/api/feedback.functions";
@@ -366,6 +368,21 @@ function SettingsPage() {
                 </div>
               </div>
             )}
+          </SettingsGroup>
+
+          <SettingsGroup title="Research API">
+            <Row
+              icon={<FileCode2 className="h-4 w-4" />}
+              label="Research API"
+              hint="Access status, plan and application"
+              onClick={() => navigate({ to: "/research-access" })}
+            />
+            <Row
+              icon={<Megaphone className="h-4 w-4" />}
+              label="Ads"
+              hint="Not available yet"
+              disabled
+            />
           </SettingsGroup>
 
           <SettingsGroup title="Record status">

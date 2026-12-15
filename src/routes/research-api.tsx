@@ -56,6 +56,12 @@ function ResearchApiPage() {
   const [website, setWebsite] = useState("");
   const [useCase, setUseCase] = useState("");
   const [plan, setPlan] = useState<ApiRatePlan>("hobby");
+  useEffect(() => {
+    // Preselect the plan chosen on the settings page.
+    const wanted = new URLSearchParams(window.location.search).get("plan");
+    const match = API_PLAN_KEYS.find((key) => key === wanted);
+    if (match) setPlan(match);
+  }, []);
   const [scopes, setScopes] = useState<Set<ApiOpenScope>>(new Set(API_SCOPES_OPEN));
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);

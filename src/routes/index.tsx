@@ -1,3 +1,4 @@
+import { AdCard } from "@/components/AdCard";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -412,6 +413,19 @@ function AuthenticatedFeedPage({ profile }: { profile: ReturnType<typeof useAuth
             {rest.map((t) => (
               <ThingCard key={t.id} thing={t} showInterestControls />
             ))}
+            {/* Design preview only (/?adpreview=1): no ad is served to anyone yet. */}
+            {typeof window !== "undefined" &&
+              new URLSearchParams(window.location.search).has("adpreview") && (
+                <AdCard
+                  ad={{
+                    id: "preview",
+                    advertiser: "Example brand",
+                    text: "A short, calm message from a sponsor would sit here.",
+                    cta: "Learn more",
+                    url: "https://example.com",
+                  }}
+                />
+              )}
             {isFetchingNextPage && (
               <>
                 <ThingCardSkeleton />

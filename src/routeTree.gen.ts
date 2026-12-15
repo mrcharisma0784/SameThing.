@@ -40,6 +40,7 @@ import { Route as AuthenticatedMyActivityRouteImport } from './routes/_authentic
 import { Route as AuthenticatedNotifPrefsRouteImport } from './routes/_authenticated/notif-prefs'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedReferenceRouteImport } from './routes/_authenticated/reference'
+import { Route as AuthenticatedResearchAccessRouteImport } from './routes/_authenticated/research-access'
 import { Route as AuthenticatedSearchRouteImport } from './routes/_authenticated/search'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedStreakRouteImport } from './routes/_authenticated/streak'
@@ -221,6 +222,12 @@ const AuthenticatedReferenceRoute = AuthenticatedReferenceRouteImport.update({
   path: '/reference',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedResearchAccessRoute =
+  AuthenticatedResearchAccessRouteImport.update({
+    id: '/research-access',
+    path: '/research-access',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSearchRoute = AuthenticatedSearchRouteImport.update({
   id: '/search',
   path: '/search',
@@ -359,6 +366,7 @@ export interface FileRoutesByFullPath {
   '/notif-prefs': typeof AuthenticatedNotifPrefsRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/reference': typeof AuthenticatedReferenceRoute
+  '/research-access': typeof AuthenticatedResearchAccessRoute
   '/search': typeof AuthenticatedSearchRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/streak': typeof AuthenticatedStreakRoute
@@ -412,6 +420,7 @@ export interface FileRoutesByTo {
   '/notif-prefs': typeof AuthenticatedNotifPrefsRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/reference': typeof AuthenticatedReferenceRoute
+  '/research-access': typeof AuthenticatedResearchAccessRoute
   '/search': typeof AuthenticatedSearchRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/streak': typeof AuthenticatedStreakRoute
@@ -467,6 +476,7 @@ export interface FileRoutesById {
   '/_authenticated/notif-prefs': typeof AuthenticatedNotifPrefsRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/reference': typeof AuthenticatedReferenceRoute
+  '/_authenticated/research-access': typeof AuthenticatedResearchAccessRoute
   '/_authenticated/search': typeof AuthenticatedSearchRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/streak': typeof AuthenticatedStreakRoute
@@ -522,6 +532,7 @@ export interface FileRouteTypes {
     | '/notif-prefs'
     | '/notifications'
     | '/reference'
+    | '/research-access'
     | '/search'
     | '/settings'
     | '/streak'
@@ -575,6 +586,7 @@ export interface FileRouteTypes {
     | '/notif-prefs'
     | '/notifications'
     | '/reference'
+    | '/research-access'
     | '/search'
     | '/settings'
     | '/streak'
@@ -629,6 +641,7 @@ export interface FileRouteTypes {
     | '/_authenticated/notif-prefs'
     | '/_authenticated/notifications'
     | '/_authenticated/reference'
+    | '/_authenticated/research-access'
     | '/_authenticated/search'
     | '/_authenticated/settings'
     | '/_authenticated/streak'
@@ -902,6 +915,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedReferenceRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/research-access': {
+      id: '/_authenticated/research-access'
+      path: '/research-access'
+      fullPath: '/research-access'
+      preLoaderRoute: typeof AuthenticatedResearchAccessRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/search': {
       id: '/_authenticated/search'
       path: '/search'
@@ -1069,6 +1089,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedNotifPrefsRoute: typeof AuthenticatedNotifPrefsRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedReferenceRoute: typeof AuthenticatedReferenceRoute
+  AuthenticatedResearchAccessRoute: typeof AuthenticatedResearchAccessRoute
   AuthenticatedSearchRoute: typeof AuthenticatedSearchRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedStreakRoute: typeof AuthenticatedStreakRoute
@@ -1094,6 +1115,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedNotifPrefsRoute: AuthenticatedNotifPrefsRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedReferenceRoute: AuthenticatedReferenceRoute,
+  AuthenticatedResearchAccessRoute: AuthenticatedResearchAccessRoute,
   AuthenticatedSearchRoute: AuthenticatedSearchRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedStreakRoute: AuthenticatedStreakRoute,

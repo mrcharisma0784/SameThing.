@@ -2985,6 +2985,7 @@ function ApiAccessPanel() {
     Record<string, { status: ApiAccessRequestItem["status"]; admin_note: string }>
   >({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | ApiAccessRequestItem["status"]>("all");
 
   const loadKeys = () =>
     listKeys()
@@ -3046,162 +3047,169 @@ function ApiAccessPanel() {
     }
   };
 
+  const shown = filter === "all" ? items : items.filter((item) => item.status === filter);
+  const tone: Record<ApiAccessRequestItem["status"], string> = {
+    pending: "bg-accent text-accent-foreground",
+    reviewing: "bg-secondary text-foreground",
+    approved: "bg-accent/10 text-foreground",
+    waitlist: "bg-secondary text-muted-foreground",
+    declined: "bg-destructive/10 text-destructive",
+  };
+  const day = (value: string) => new Date(value).toLocaleDateString("en-US");
+
   return (
     <div className="space-y-4">
       <Card title={`API access requests · ${items.length}`}>
-        <p className="mb-4 max-w-2xl text-sm leading-6 text-muted-foreground">
-          Review researcher applications. Approving a signed-in workspace request automatically
-          issues its scoped key to that workspace; the secret is never shown in Admin. Keep the
-          first pilot read-only and limited to approved public projections.
-        </p>
-        <div className="space-y-3">
-          {items.map((item) => {
+        <div className="no-scrollbar mb-4 flex gap-1.5 overflow-x-auto">
+          {(["all", "pending", "reviewing", "approved", "waitlist", "declined"] as const).map(
+            (key) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={filter === key}
+                onClick={() => setFilter(key)}
+                className={`shrink-0 rounded-full border px-3 py-1.5 text-xs capitalize ${filter === key ? "border-accent bg-accent text-accent-foreground" : "border-border text-muted-foreground"}`}
+              >
+                {key} {key === "all" ? items.length : items.filter((i) => i.status === key).length}
+              </button>
+            ),
+          )}
+        </div>
+        <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border">
+          {shown.map((item) => {
             const draft = drafts[item.id] ?? {
               status: item.status,
               admin_note: item.admin_note ?? "",
             };
             return (
-              <article
-                key={item.id}
-                className="rounded-2xl border border-border bg-background/40 p-4"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="text-sm text-foreground">{item.applicant_name}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
+              <li key={item.id}>
+                <details className="group">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4">
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium text-foreground">
+                        {item.applicant_name}
+                      </span>
+                      <span className="block truncate text-xs capitalize text-muted-foreground">
+                        {item.expected_volume} · {day(item.created_at)}
+                      </span>
+                    </span>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] capitalize ${tone[item.status]}`}
+                    >
+                      {item.status}
+                    </span>
+                  </summary>
+                  <div className="space-y-3 border-t border-border bg-background/40 p-4">
+                    <p className="break-words text-xs text-muted-foreground">
                       {item.contact || item.email || "—"}
                       {item.organization ? ` · ${item.organization}` : ""}
                     </p>
-                  </div>
-                  <span className="text-[11px] uppercase tracking-widest text-muted-foreground">
-                    {item.expected_volume} · {new Date(item.created_at).toLocaleDateString("en-US")}
-                  </span>
-                </div>
-                <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-foreground">
-                  {item.use_case}
-                </p>
-                <p className="mt-3 text-[11px] uppercase tracking-widest text-muted-foreground">
-                  Scope: {item.requested_scopes.join(" · ")}
-                </p>
-                <div className="mt-4 grid gap-2 sm:grid-cols-[auto_1fr_auto] sm:items-start">
-                  <AppSelect<ApiAccessRequestItem["status"]>
-                    label="Request status"
-                    value={draft.status}
-                    onChange={(status) =>
-                      setDrafts((current) => ({ ...current, [item.id]: { ...draft, status } }))
-                    }
-                    options={["pending", "reviewing", "approved", "waitlist", "declined"] as const}
-                    className="min-w-32 text-xs capitalize"
-                  />
-                  <textarea
-                    value={draft.admin_note}
-                    onChange={(event) =>
-                      setDrafts((current) => ({
-                        ...current,
-                        [item.id]: { ...draft, admin_note: event.target.value.slice(0, 2000) },
-                      }))
-                    }
-                    rows={2}
-                    placeholder="Internal note"
-                    className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
-                  />
-                  <div className="flex flex-wrap gap-2">
+                    <p className="whitespace-pre-wrap text-sm leading-6 text-foreground">
+                      {item.use_case}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Scopes: {item.requested_scopes.join(", ")}
+                    </p>
+                    <AppSelect<ApiAccessRequestItem["status"]>
+                      label="Request status"
+                      value={draft.status}
+                      onChange={(status) =>
+                        setDrafts((current) => ({ ...current, [item.id]: { ...draft, status } }))
+                      }
+                      options={
+                        ["pending", "reviewing", "approved", "waitlist", "declined"] as const
+                      }
+                      className="capitalize"
+                    />
+                    <textarea
+                      value={draft.admin_note}
+                      onChange={(event) =>
+                        setDrafts((current) => ({
+                          ...current,
+                          [item.id]: { ...draft, admin_note: event.target.value.slice(0, 2000) },
+                        }))
+                      }
+                      rows={2}
+                      placeholder="Internal note"
+                      className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
+                    />
                     <button
                       type="button"
                       disabled={busyId === item.id}
                       onClick={() => void save(item)}
-                      className="rounded-full bg-accent px-3 py-2 text-xs font-medium text-accent-foreground disabled:opacity-50"
+                      className="w-full rounded-full bg-accent py-2.5 text-sm font-medium text-accent-foreground disabled:opacity-50"
                     >
-                      {busyId === item.id ? "Saving…" : "Save"}
+                      {busyId === item.id ? "Saving…" : "Save decision"}
                     </button>
+                    <p className="text-[11px] text-muted-foreground">
+                      Approving a signed-in request issues its key to that workspace. The secret is
+                      never shown in Admin.
+                    </p>
                   </div>
-                </div>
-              </article>
+                </details>
+              </li>
             );
           })}
-          {!items.length && (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              No API access requests yet.
-            </p>
+          {!shown.length && (
+            <li className="p-6 text-center text-sm text-muted-foreground">No requests here.</li>
           )}
-        </div>
+        </ul>
       </Card>
       <Card title={`Issued API keys · ${keys.length}`}>
-        <p className="mb-4 text-sm leading-6 text-muted-foreground">
-          Secrets are never stored in readable form. This table shows only safe metadata; revoke a
-          key immediately if the company loses control of it.
-        </p>
-        <div className="space-y-2">
+        <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border">
           {keys.map((item) => (
-            <div key={item.id} className="rounded-2xl border border-border bg-background/40 p-3">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="text-sm text-foreground">{item.name}</p>
-                  <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-                    {item.key_prefix}… · {item.applicant_name}
+            <li key={item.id} className="p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-foreground">{item.name}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    <span className="font-mono">{item.key_prefix}…</span> · {item.applicant_name}
                   </p>
                 </div>
                 <span
-                  className={`rounded-full px-2 py-1 text-[11px] uppercase tracking-widest ${item.revoked_at ? "bg-destructive/10 text-destructive" : "bg-accent/10 text-accent"}`}
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] capitalize ${item.revoked_at ? tone.declined : tone.approved}`}
                 >
-                  {item.revoked_at ? "revoked" : item.rate_plan}
+                  {item.revoked_at ? "Revoked" : item.rate_plan}
                 </span>
               </div>
-              <p className="mt-2 text-[12px] text-muted-foreground">{item.scopes.join(" · ")}</p>
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <div className="rounded-xl border border-border/70 bg-background/50 px-2.5 py-2">
-                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
-                    Requests
-                  </p>
-                  <p className="mt-1 text-sm text-foreground">{item.usage.request_count}</p>
-                </div>
-                <div className="rounded-xl border border-border/70 bg-background/50 px-2.5 py-2">
-                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
-                    Success
-                  </p>
-                  <p className="mt-1 text-sm text-foreground">{item.usage.success_count}</p>
-                </div>
-                <div className="rounded-xl border border-border/70 bg-background/50 px-2.5 py-2">
-                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
-                    Errors
-                  </p>
-                  <p className="mt-1 text-sm text-foreground">{item.usage.error_count}</p>
-                </div>
-                <div className="rounded-xl border border-border/70 bg-background/50 px-2.5 py-2">
-                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
-                    Last request
-                  </p>
-                  <p className="mt-1 truncate text-xs text-foreground">
-                    {item.usage.last_request_at
-                      ? new Date(item.usage.last_request_at).toLocaleString("en-US")
-                      : "Never"}
-                  </p>
-                </div>
-              </div>
-              <div className="mt-3 flex items-center justify-between gap-3 text-[11px] uppercase tracking-widest text-muted-foreground">
-                <span>
-                  Created {new Date(item.created_at).toLocaleDateString("en-US")}
-                  {item.last_used_at
-                    ? ` · Last used ${new Date(item.last_used_at).toLocaleDateString("en-US")}`
-                    : ""}
+              <dl className="mt-3 grid grid-cols-3 text-center">
+                {(
+                  [
+                    ["Requests", item.usage.request_count],
+                    ["Errors", item.usage.error_count],
+                    [
+                      "Last used",
+                      item.usage.last_request_at ? day(item.usage.last_request_at) : "Never",
+                    ],
+                  ] as const
+                ).map(([name, value]) => (
+                  <div key={name}>
+                    <dt className="text-[11px] text-muted-foreground">{name}</dt>
+                    <dd className="text-sm text-foreground">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="mt-3 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                <span className="min-w-0">
+                  {item.scopes.join(", ")} · created {day(item.created_at)}
                 </span>
                 {!item.revoked_at && (
                   <button
                     type="button"
                     disabled={busyId === `revoke:${item.id}`}
                     onClick={() => void revokeKeyFromPanel(item)}
-                    className="rounded-full border border-destructive/40 px-3 py-1.5 text-destructive hover:bg-destructive/10 disabled:opacity-50"
+                    className="shrink-0 rounded-full border border-destructive/40 px-3 py-1.5 text-destructive disabled:opacity-50"
                   >
                     {busyId === `revoke:${item.id}` ? "Revoking…" : "Revoke"}
                   </button>
                 )}
               </div>
-            </div>
+            </li>
           ))}
           {!keys.length && (
-            <p className="py-6 text-center text-sm text-muted-foreground">No issued keys yet.</p>
+            <li className="p-6 text-center text-sm text-muted-foreground">No issued keys yet.</li>
           )}
-        </div>
+        </ul>
       </Card>
     </div>
   );
