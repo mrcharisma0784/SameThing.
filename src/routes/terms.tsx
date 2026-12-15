@@ -164,20 +164,20 @@ function TermsPage() {
           </p>
         </Section>
 
-        <Section title="7. AI tag suggestions">
+        <Section title="7. AI tag and Thing type suggestions">
           <p className="text-muted-foreground">
-            SameThing. uses Cloudflare Workers AI only to suggest tags for Premium users while they
-            draft a Thing. Applying a suggested tag is your choice. We do not use AI to classify or
-            review posted Things, and we do not offer AI writing or rewriting through the product.
-            Reports, deterministic platform rules and human moderation remain available under these
-            Terms. AI can be wrong, and its output is not professional, legal, medical or crisis
-            advice.
+            SameThing. uses Cloudflare Workers AI only for optional tag and Thing type (Confession
+            or Question) suggestions for Premium users while they draft a Thing. Applying either
+            suggestion is your choice. We do not use AI to review or classify posted Things, and we
+            do not offer AI writing or rewriting through the product. Reports, deterministic
+            platform rules and human moderation remain available under these Terms. AI can be wrong,
+            and its output is not professional, legal, medical or crisis advice.
           </p>
           <p className="text-muted-foreground">
-            A suggestion request processes draft text of at least eight characters and the permitted
-            tag choices; the text may contain personal or sensitive details. We do not intentionally
-            include your account email or user ID in the model prompt. See the Privacy Policy for
-            provider, location and retention details.
+            A suggestion request processes draft text of at least eight characters, the permitted
+            tag choices and Thing type labels; the text may contain personal or sensitive details.
+            We do not intentionally include your account email or user ID in the model prompt. See
+            the Privacy Policy for provider, location and retention details.
           </p>
         </Section>
 
@@ -252,10 +252,10 @@ function TermsPage() {
           </p>
           <p className="text-muted-foreground">
             PremiumThing. currently includes the Premium app themes, icon and share-card catalogue,
-            AI tag suggestions, larger custom-tag room, Credit-free supported Boost and Time Capsule
-            paths, free saved share-card theme changes and a monthly Same Credit allowance. The
-            exact active features and price shown in the product control the applicable plan at the
-            time.
+            AI tag and Thing type suggestions, larger custom-tag room, Credit-free supported Boost
+            and Time Capsule paths, free saved share-card theme changes and a monthly Same Credit
+            allowance. The exact active features and price shown in the product control the
+            applicable plan at the time.
           </p>
           <p className="text-muted-foreground">
             Same Credits are an internal, non-cash feature balance. Free accounts may spend them on

@@ -192,7 +192,7 @@ const DOC_GROUPS: DocGroup[] = [
           {
             heading: "Writing a Thing",
             paragraphs: [
-              "The Drop a Thing flow gives you a text area, up to three tags, an optional Confession or Question label, and separate choices for anonymity, visibility and comments. There is no separate Title field; a short display label is derived from the submitted text. Deterministic platform checks run before publication, and reports may be reviewed by human moderators. AI is limited to optional tag suggestions for Premium users while drafting; posted Things are not classified by AI.",
+              "The Drop a Thing flow gives you a text area, up to three tags, an optional Confession or Question label, and separate choices for anonymity, visibility and comments. There is no separate Title field; a short display label is derived from the submitted text. Deterministic platform checks run before publication, and reports may be reviewed by human moderators. Premium users can get optional AI tag and Confession/Question type suggestions while drafting; AI does not review or classify posted Things.",
               "You remain the owner of your Thing. Your owner menu can include edit, share, report and delete actions according to ownership and the state of the content.",
             ],
           },
@@ -442,7 +442,7 @@ const DOC_GROUPS: DocGroup[] = [
             heading: "What Premium can change",
             bullets: [
               "All premium app themes (Ember., Midnight., Paper., Moss., Plum., Ocean., Sunset., Crimson., Mocha., Rose. and Glacier.) and the full Premium profile-icon and share-card palette catalogue. Noir. is the free default theme.",
-              "AI tag suggestions while drafting, up to 15 custom tags, Time Capsule, Find my twin, credit-free Boost on supported paths, and 25 Same Credits once per active month.",
+              "AI tag and Confession/Question type suggestions while drafting, up to 15 custom tags, Time Capsule, Find my twin, credit-free Boost on supported paths, and 25 Same Credits once per active month.",
               "A small visual marker on Premium-owned Things, using the current theme rather than a fixed color.",
             ],
           },

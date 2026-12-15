@@ -218,10 +218,11 @@ function PrivacyPage() {
             inference stays within your country or the EEA.
           </p>
           <p className="text-muted-foreground">
-            We use this service only to suggest tags for Premium users while they draft. Draft text
-            with at least eight characters and the available tag choices are sent automatically
-            while typing; applying a suggested tag is optional. We do not use AI to classify or
-            review posted Things. We do not intentionally include your account email or user ID in
+            We use this service only for optional tag and Thing type (Confession or Question)
+            suggestions for Premium users while they draft. Draft text with at least eight
+            characters and the available tag choices and type labels are sent automatically while
+            typing; you choose whether to use either suggestion. We do not use AI to review or
+            classify posted Things. We do not intentionally include your account email or user ID in
             the model prompt. Drafts can contain personal or sensitive details, so please consider
             that before requesting a suggestion.
           </p>

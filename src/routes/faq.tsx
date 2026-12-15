@@ -131,7 +131,7 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "How does PremiumThing. work?",
-    a: "PremiumThing. includes all 11 premium app themes, the full Premium profile-icon and share-card palette catalogue, AI tag suggestions, more custom-tag room, Time Capsule, Find my twin, supported Credit-free Boost paths, free saved theme changes, Premium styling and 25 Same Credits once per active month. Payment activation is not currently live.",
+    a: "PremiumThing. includes all 11 premium app themes, the full Premium profile-icon and share-card palette catalogue, AI tag and Thing type suggestions, more custom-tag room, Time Capsule, Find my twin, supported Credit-free Boost paths, free saved theme changes, Premium styling and 25 Same Credits once per active month. Payment activation is not currently live.",
   },
   {
     q: "What are the profile icons?",
@@ -139,7 +139,7 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "How does AI help?",
-    a: "Cloudflare Workers AI is used only for optional tag suggestions for Premium users while they draft a Thing. It does not classify or review posted Things. AI can be wrong, and using a suggested tag is your choice. See the Privacy Policy for what text is processed and how it is handled.",
+    a: "Cloudflare Workers AI provides optional tag and Confession/Question type suggestions for Premium users while they draft a Thing. You choose whether to use either suggestion. AI does not review or classify posted Things. AI can be wrong. See the Privacy Policy for what text is processed and how it is handled.",
   },
   {
     q: "What triggers a warning or suspension?",
