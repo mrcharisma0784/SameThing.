@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { setShareCardTheme } from "@/lib/api/share-card.functions";
 import { useAuth } from "@/hooks/use-auth";
 import { effectivePlan } from "@/lib/premium";
-import { isLabThingActive } from "@/lib/test-user";
 import { getSiteUrl } from "@/lib/site-url";
 import { getDirectLink } from "@/lib/share-link";
 import {
@@ -93,8 +92,7 @@ export function ShareCardModal({
   const cardName = kind === "thing" ? "ThingCard" : "QuoteCard";
   const filePrefix = kind === "thing" ? "mything" : "myquote";
   const publicUrl = getDirectLink(kind, id);
-  const isLab = isLabThingActive(profile);
-  const isPremium = effectivePlan(profile) === "premium" || isLab;
+  const isPremium = effectivePlan(profile) === "premium";
   const styleDirty = paletteKey !== savedPalette || fontKey !== savedFont;
   const styleCost = shareThemeCost(savedPalette, savedFont, paletteKey, fontKey, isPremium);
   const shareTitle = isOwner ? `My${noun}. · SameThing.` : `A ${noun} on SameThing.`;
@@ -143,7 +141,7 @@ export function ShareCardModal({
       toast.error("Sign in to save a card style.");
       return;
     }
-    if (!isPremium && !isLab && Number(profile?.same_credits ?? 0) < styleCost) {
+    if (!isPremium && Number(profile?.same_credits ?? 0) < styleCost) {
       toast.error(`You need ${styleCost} Same Credits for this card style change.`);
       return;
     }
@@ -353,8 +351,7 @@ export function ShareCardModal({
               type="button"
               onClick={() => void persistStyle()}
               disabled={
-                styleSaving ||
-                (!isPremium && !isLab && Number(profile?.same_credits ?? 0) < styleCost)
+                styleSaving || (!isPremium && Number(profile?.same_credits ?? 0) < styleCost)
               }
               className="shrink-0 rounded-full bg-accent px-3 py-1.5 text-xs text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >

@@ -90,9 +90,7 @@ async function attachAuthors<T extends ThingRow>(rows: T[]) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: profs } = (await supabaseAdmin
     .from("profiles")
-    .select(
-      "id, username, emoji, avatar_url, plan, premium_until, is_test_user, test_user_until, test_user_label",
-    )
+    .select("id, username, emoji, avatar_url, plan, premium_until")
     .in("id", ids)) as unknown as {
     data: Array<{
       id: string;
@@ -101,9 +99,6 @@ async function attachAuthors<T extends ThingRow>(rows: T[]) {
       avatar_url: string | null;
       plan: string;
       premium_until?: string | null;
-      is_test_user?: boolean | null;
-      test_user_until?: string | null;
-      test_user_label?: string | null;
     }> | null;
   };
   const map = new Map<
@@ -114,9 +109,6 @@ async function attachAuthors<T extends ThingRow>(rows: T[]) {
       avatar_url: string | null;
       plan: string;
       premium_until?: string | null;
-      is_test_user?: boolean | null;
-      test_user_until?: string | null;
-      test_user_label?: string | null;
     }
   >();
   (profs ?? []).forEach((p) =>
@@ -126,9 +118,6 @@ async function attachAuthors<T extends ThingRow>(rows: T[]) {
       avatar_url: p.avatar_url ?? null,
       plan: effectivePlan(p),
       premium_until: p.premium_until ?? null,
-      is_test_user: p.is_test_user ?? false,
-      test_user_until: p.test_user_until ?? null,
-      test_user_label: p.test_user_label ?? null,
     }),
   );
   return rows.map((r) => ({ ...r, author: r.user_id ? (map.get(r.user_id) ?? null) : null }));

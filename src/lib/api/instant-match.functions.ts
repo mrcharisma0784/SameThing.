@@ -2,6 +2,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { ageFromBirthDate } from "@/lib/age";
+import { getQuotaUsage } from "@/lib/anti-spam.server";
+import { PLAN_LIMITS } from "@/lib/plan-limits";
+import { effectivePlan } from "@/lib/premium";
 
 export const pingInstantMatch = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -17,6 +20,25 @@ export const pingInstantMatch = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Checked only when a search starts, so a partner can still receive their last match.
+    if (data.fresh) {
+      const { data: planRow } = await supabaseAdmin
+        .from("profiles")
+        .select("plan, premium_until" as "plan")
+        .eq("id", context.userId)
+        .maybeSingle();
+      const max = PLAN_LIMITS[effectivePlan(planRow)].matchesPerDay;
+      if (max !== null) {
+        const usage = await getQuotaUsage(supabaseAdmin as never, context.userId, "match");
+        if (usage && usage.count >= max) {
+          return {
+            error: `You have used today's ${max} Instant matches. PremiumThing. has no limit.`,
+            match: null,
+            limit: true,
+          };
+        }
+      }
+    }
     const rpcClient = supabaseAdmin as unknown as {
       rpc: (
         fn: string,

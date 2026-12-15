@@ -8,12 +8,25 @@ export const Route = createFileRoute("/api/v1/health")({
   server: {
     handlers: {
       OPTIONS: ({ request }) => apiOptions(request),
-      GET: ({ request }) =>
-        RESEARCH_API_AVAILABLE
-          ? apiResponse({ status: "ok", service: "samething-research-api" }, createRequestId(), {
-              headers: apiCorsHeaders(request),
-            })
-          : apiUnavailable(request),
+      GET: async ({ request }) => {
+        if (!RESEARCH_API_AVAILABLE) return apiUnavailable(request);
+        const startedAt = performance.now();
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { error } = await supabaseAdmin
+          .from("profiles")
+          .select("id", { head: true })
+          .limit(1);
+        return apiResponse(
+          {
+            status: error ? "degraded" : "ok",
+            service: "samething-research-api",
+            database: error ? "unreachable" : "ok",
+            latency_ms: Math.round(performance.now() - startedAt),
+          },
+          createRequestId(),
+          { status: error ? 503 : 200, headers: apiCorsHeaders(request) },
+        );
+      },
     },
   },
 });

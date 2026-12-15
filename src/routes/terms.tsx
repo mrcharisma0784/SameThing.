@@ -172,20 +172,20 @@ function TermsPage() {
           </p>
         </Section>
 
-        <Section title="7. AI tag suggestions">
+        <Section title="7. AI tag and Type suggestions">
           <p className="text-muted-foreground">
-            SameThing. uses Cloudflare Workers AI only for optional tag suggestions for Premium
-            users while they draft a Thing. Applying a suggestion is your choice. We do not use AI
-            to classify or review posted Things, and we do not offer AI writing or rewriting through
-            the product. Reports, deterministic platform rules and human moderation remain available
-            under these Terms. AI can be wrong, and its output is not professional, legal, medical
-            or crisis advice.
+            SameThing. uses Cloudflare Workers AI only for optional tag and Type (Confession or
+            Question) suggestions for Premium users while they draft a Thing. Applying a suggestion
+            is your choice. We do not use AI to classify or review posted Things, and we do not
+            offer AI writing or rewriting through the product. Reports, deterministic platform rules
+            and human moderation remain available under these Terms. AI can be wrong, and its output
+            is not professional, legal, medical or crisis advice.
           </p>
           <p className="text-muted-foreground">
-            A tag suggestion request processes draft text of at least eight characters and the
-            permitted tag choices; the text may contain personal or sensitive details. We do not
-            intentionally include your account email or user ID in the model prompt. See the Privacy
-            Policy for provider, location and retention details.
+            A suggestion request processes draft text of at least eight characters and the permitted
+            tag choices; the text may contain personal or sensitive details. We do not intentionally
+            include your account email or user ID in the model prompt. See the Privacy Policy for
+            provider, location and retention details.
           </p>
         </Section>
 
@@ -198,10 +198,13 @@ function TermsPage() {
             issued only through the in-app claim flow and are subject to the displayed rules.
           </p>
           <p className="text-muted-foreground">
-            The Research API and API Dashboard are under development and temporarily unavailable.
-            New applications cannot be submitted, existing workspace tools cannot be accessed, and
-            API requests are not served while this pause is in effect. If the service becomes
-            available again, the applicable terms and access conditions will be shown before use.
+            The Research API gives approved applicants read-only access to metadata and anonymous
+            aggregates. Things and Quotes data cannot be retrieved through it for now. Anyone who
+            applies for or uses the Research API must accept the{" "}
+            <Link to="/research-api-terms" className="underline">
+              Research API Terms of Use
+            </Link>
+            , which apply to it in addition to these Terms. The first period is free.
           </p>
         </Section>
 
@@ -257,10 +260,10 @@ function TermsPage() {
           </p>
           <p className="text-muted-foreground">
             PremiumThing. currently includes the Premium app themes, icon and share-card catalogue,
-            AI tag suggestions, larger custom-tag room, Credit-free supported Boost and Time Capsule
-            paths, free saved share-card theme changes and a monthly Same Credit allowance. The
-            Research API is under development and temporarily unavailable. The exact active features
-            and price shown in the product control the applicable plan at the time.
+            AI tag and Type suggestions, larger custom-tag room, Credit-free supported Boost and
+            Time Capsule paths, free saved share-card theme changes and a monthly Same Credit
+            allowance. The exact active features and price shown in the product control the
+            applicable plan at the time.
           </p>
           <p className="text-muted-foreground">
             Same Credits are an internal, non-cash feature balance. Free accounts may spend them on
@@ -268,8 +271,9 @@ function TermsPage() {
             five-year Time Capsule option uses 60 Same Credits. The Credit screen may show purchase
             packages and create a pending checkout intent, but it does not charge a card or grant
             purchased Credits until a supported payment provider is explicitly connected and the
-            payment is confirmed. Research API and API Credit features are currently unavailable
-            while that service is under development.
+            payment is confirmed. Research API API Credits are a separate, non-cash allowance
+            granted with approved access; nothing can be bought for them during the free first
+            period.
           </p>
           <p className="text-muted-foreground">
             Card details must be entered through the payment processor&apos;s secure, tokenised
@@ -349,6 +353,10 @@ function TermsPage() {
         <p className="mt-10 text-center text-[11px] uppercase tracking-widest text-muted-foreground">
           <Link to="/privacy" className="hover:text-foreground">
             Privacy
+          </Link>
+          <span className="mx-2">·</span>
+          <Link to="/research-api-terms" className="hover:text-foreground">
+            API Terms
           </Link>
           <span className="mx-2">·</span>
           <Link to="/faq" className="hover:text-foreground">

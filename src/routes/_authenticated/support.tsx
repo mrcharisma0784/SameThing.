@@ -34,7 +34,7 @@ const FIXES = [
     body: "Check your connection, make sure the text is not empty, and try again. If it still fails, send us the page and exact error.",
   },
   {
-    title: "AI tag suggestions aren't showing.",
+    title: "AI tag or Type suggestions aren't showing.",
     body: "Suggestions may take a moment to appear. If they stay missing, refresh the page and make sure the thing has enough text for a useful suggestion.",
   },
   {

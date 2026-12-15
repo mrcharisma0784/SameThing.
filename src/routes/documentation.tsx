@@ -394,7 +394,7 @@ const DOC_GROUPS: DocGroup[] = [
             heading: "What Premium can change",
             bullets: [
               "All premium app themes (Midnight., Paper., Moss., Plum., Noir., Ocean., Sunset., Crimson., Mocha., Rose. and Glacier.) and the full Premium profile-icon and share-card palette catalogue. Ember. is the free default theme.",
-              "AI tag suggestions while drafting, up to 15 custom tags, Time Capsule, Find my twin, credit-free Boost on supported paths, and 25 Same Credits once per active month.",
+              "AI tag and Type (Confession or Question) suggestions while drafting, up to 15 custom tags, Time Capsule, Find my twin, credit-free Boost on supported paths, and 25 Same Credits once per active month.",
               "A small visual marker on Premium-owned Things, using the current theme rather than a fixed color.",
             ],
           },
@@ -816,12 +816,53 @@ const DOC_GROUPS: DocGroup[] = [
         title: "Research API",
         eyebrow: "API & research / 01",
         icon: FileCode2,
-        intro: "The Research API is under development and temporarily unavailable.",
+        intro:
+          "A small, read-only API for approved researchers. It is free for the first period and serves metadata and anonymous aggregates.",
         sections: [
           {
-            heading: "Under development",
+            heading: "Applying",
             paragraphs: [
-              "The Research API page, workspace, related information and endpoints are temporarily unavailable while development continues.",
+              "Open Research API from the landing-page menu or footer, sign in, describe what you will study, choose the scopes and plan, and accept the Research API Terms of Use. Requests are reviewed by hand. If one is approved, a scoped key appears in your API Dashboard; no key is issued before approval.",
+            ],
+          },
+          {
+            heading: "What is available",
+            bullets: [
+              "GET /api/v1/health and /api/v1/openapi.json: public, no key and no API Credits.",
+              "GET /api/v1/metadata (metadata:read): version, limits and dataset policy. 1 API Credit.",
+              "GET /api/v1/metrics (aggregates:read): coarse, privacy-safe aggregate metrics. 2 API Credits.",
+              "GET /api/v1/community (aggregates:read): anonymous account totals with gender and age breakdowns; small groups are withheld. 5 API Credits.",
+            ],
+            paragraphs: [
+              "Things and Quotes data cannot be pulled for now. Their routes answer 503 dataset_unavailable and use no API Credits, and their scopes cannot be requested.",
+            ],
+          },
+          {
+            heading: "Using a key",
+            paragraphs: [
+              "Send the key as a Bearer token in the Authorization header. Keep it secret; it is personal to your workspace.",
+            ],
+            bullets: [
+              "401 means the key is missing, invalid or inactive; 403 means the scope was not granted.",
+              "402 api_credits_exhausted means the workspace has no API Credits left; 429 rate_limited means a plan limit was reached, so respect Retry-After.",
+            ],
+          },
+          {
+            heading: "Plans, API Credits and cost",
+            bullets: [
+              "Hobby: 20/min, 500/day, 2,000 API Credits per month.",
+              "Standard: 60/min, 2,000/day, 10,000 API Credits per month.",
+              "Researcher: 30/min, 1,000/day, 30,000 API Credits per month.",
+              "Enterprise: agreed with each company.",
+            ],
+            paragraphs: [
+              "The first period is free and nothing can be bought. API Credits are separate from Same Credits and Premium.",
+            ],
+          },
+          {
+            heading: "Rules",
+            paragraphs: [
+              "Everyone who applies for or uses the Research API must accept the Research API Terms of Use. They cover permitted use, what you must not do (including trying to identify people), key security, limits and how access can end.",
             ],
           },
         ],

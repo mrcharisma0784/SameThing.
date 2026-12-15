@@ -52,7 +52,6 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { useSavedThing } from "@/hooks/use-saved-thing";
 import { effectivePlan } from "@/lib/premium";
-import { isLabThingActive } from "@/lib/test-user";
 import { supabase } from "@/integrations/supabase/client";
 import { formatCount, isBadgeActive, relativeTime, similarityLabel } from "@/lib/thing-helpers";
 import { cn } from "@/lib/utils";
@@ -435,17 +434,15 @@ export function ThingCard({
     await qc.invalidateQueries({ queryKey: ["feed"] });
   };
 
-  const labThingActive = isLabThingActive(profile);
   const isPremium = effectivePlan(profile) === "premium";
   const credits = profile?.same_credits ?? 0;
   const boostCost = (duration_hours: 6 | 24 | 72) =>
-    isPremium || labThingActive ? 0 : BOOST_CREDIT_COSTS[duration_hours];
-  const canBoost =
-    isPremium || labThingActive || credits >= Math.min(...Object.values(BOOST_CREDIT_COSTS));
+    isPremium ? 0 : BOOST_CREDIT_COSTS[duration_hours];
+  const canBoost = isPremium || credits >= Math.min(...Object.values(BOOST_CREDIT_COSTS));
 
   const boostOwnThing = async (duration_hours: 6 | 24 | 72) => {
     const cost = boostCost(duration_hours);
-    if (!isPremium && !labThingActive && credits < cost) {
+    if (!isPremium && credits < cost) {
       toast.error(`You need ${cost} Same Credits for this Boost.`);
       return;
     }
@@ -885,9 +882,7 @@ export function ThingCard({
                 <div className="mt-1 border-t border-border pt-1">
                   <p className="px-3 py-1.5 text-[11px] uppercase tracking-widest text-muted-foreground">
                     Boost MyThing. ·{" "}
-                    {isPremium || labThingActive
-                      ? "LabThing. free"
-                      : `${credits} credits available`}
+                    {isPremium ? "free with PremiumThing." : `${credits} credits available`}
                   </p>
                   {([6, 24, 72] as const).map((hours) => (
                     <button

@@ -130,7 +130,7 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "How does PremiumThing. work?",
-    a: "PremiumThing. includes all 11 premium app themes, the full Premium profile-icon and share-card palette catalogue, AI tag suggestions, more custom-tag room, Time Capsule, Find my twin, supported Credit-free Boost paths, free saved theme changes, Premium styling and 25 Same Credits once per active month. The Research API is under development and temporarily unavailable. Payment activation is not currently live.",
+    a: "PremiumThing. includes all 11 premium app themes, the full Premium profile-icon and share-card palette catalogue, AI tag and Type suggestions, more custom-tag room, Time Capsule, Find my twin, supported Credit-free Boost paths, free saved theme changes, Premium styling and 25 Same Credits once per active month. Payment activation is not currently live.",
   },
   {
     q: "What are the profile icons?",
@@ -162,19 +162,19 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "Is there a researcher API?",
-    a: "The Research API is under development. Its page, workspace, related information and endpoints are temporarily unavailable.",
+    a: "Yes. The Research API is a read-only interface for approved researchers and teams. For now it serves metadata and anonymous aggregates only; Things and Quotes data cannot be pulled. Apply on the Research API page with a SameThing. account. The first period is free, and applicants must accept the Research API Terms of Use.",
   },
   {
     q: "How are Research API keys handled?",
-    a: "The Research API is under development. Its page, workspace, related information and endpoints are temporarily unavailable.",
+    a: "After a request is approved, a scoped key appears only in the owner's API Dashboard, never in Admin. Keep it secret: it is personal to your workspace, is stored hashed with an encrypted copy for the dashboard, and can be revoked. See the Research API Terms of Use.",
   },
   {
     q: "What are API Credits?",
-    a: "The Research API is under development. API Credits and related workspace information are temporarily unavailable.",
+    a: "API Credits are the Research API's usage allowance. Each plan adds a monthly allowance; a successful request costs 1 API Credit per 10 rows returned (minimum 1), metrics cost 2 and community 5. They have no cash value and are separate from Same Credits.",
   },
   {
     q: "Can I buy API Credits or Same Credits?",
-    a: "The Research API is under development, so API Credits and related features are temporarily unavailable. Same Credits are a separate in-app feature.",
+    a: "Not yet. Payments are not live: the Research API's first period is free and API Credits cannot be bought. Same Credits are a separate in-app feature.",
   },
   {
     q: "Who reviews reports?",
@@ -434,6 +434,10 @@ function FaqPage() {
           <span className="mx-2">·</span>
           <Link to="/privacy" className="hover:text-foreground">
             Privacy
+          </Link>
+          <span className="mx-2">·</span>
+          <Link to="/research-api-terms" className="hover:text-foreground">
+            API Terms
           </Link>
           <span className="mx-2">·</span>
           <Link to="/faq" className="hover:text-foreground">

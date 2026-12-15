@@ -8,6 +8,7 @@ const ALLOWED_NEXT: RegExp[] = [
   /^\/$/,
   /^\/search$/,
   /^\/api-dashboard$/,
+  /^\/research-api$/,
   /^\/thing\/[A-Za-z0-9-]{1,64}$/,
   /^\/quote\/[A-Za-z0-9-]{1,64}$/,
 ];

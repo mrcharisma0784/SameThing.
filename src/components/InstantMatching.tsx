@@ -41,6 +41,8 @@ export function InstantMatching() {
     if (!shaking) return;
     let stopped = false;
     let busy = false;
+    let limited = false;
+    let timer = 0;
     let fresh = true;
     pulseHaptic(80);
     toast.loading("Looking for a match…", { id: "instant-match" });
@@ -52,6 +54,11 @@ export function InstantMatching() {
         fresh = false;
         if (stopped) return;
         if (result.error) toast.error(result.error, { id: "instant-match" });
+        if ("limit" in result && result.limit) {
+          stopped = true;
+          limited = true;
+          window.clearInterval(timer);
+        }
         if (result.match) {
           stopped = true;
           toast.dismiss("instant-match");
@@ -65,11 +72,11 @@ export function InstantMatching() {
       }
     };
     void search();
-    const timer = window.setInterval(() => void search(), 1000);
+    timer = window.setInterval(() => void search(), 1000);
     return () => {
       stopped = true;
       window.clearInterval(timer);
-      toast.dismiss("instant-match");
+      if (!limited) toast.dismiss("instant-match");
     };
   }, [shaking, ping, gender, minAge, maxAge]);
 

@@ -21,7 +21,6 @@ import { AppShell } from "@/components/AppShell";
 import { OnboardingGate } from "@/components/OnboardingGate";
 import { useAuth } from "@/hooks/use-auth";
 import { getSiteUrl } from "@/lib/site-url";
-import { isLabThingActive } from "@/lib/test-user";
 import { createSameCreditPurchaseIntent, getCreditLedger } from "@/lib/api/credits.functions";
 import {
   formatUsdCents,
@@ -85,7 +84,6 @@ function CreditsPage() {
   });
 
   const entries = useMemo(() => (data?.entries ?? []) as LedgerEntry[], [data?.entries]);
-  const unlimitedCredits = Boolean(isLabThingActive(profile));
   const requestPurchase = async (packKey: "small" | "medium" | "large") => {
     setPurchaseBusy(packKey);
     const result = await createPurchase({ data: { pack_key: packKey } });
@@ -130,20 +128,14 @@ function CreditsPage() {
           <p className="text-xs uppercase tracking-[0.22em] text-muted-foreground">Available now</p>
           <div className="mt-2 flex items-end gap-2">
             <span className="font-serif text-5xl italic leading-none text-foreground">
-              {isLoading
-                ? "—"
-                : unlimitedCredits
-                  ? "∞"
-                  : (data?.credits ?? profile?.same_credits ?? 0)}
+              {isLoading ? "—" : (data?.credits ?? profile?.same_credits ?? 0)}
             </span>
             <span className="pb-1 text-sm text-muted-foreground">Same Credits</span>
           </div>
           <p className="mt-3 max-w-sm text-xs leading-relaxed text-muted-foreground">
-            {unlimitedCredits
-              ? "LabThing. pilot access keeps PremiumThing. paths open and gives you unlimited Same Credits for the active test window."
-              : data?.premium
-                ? "PremiumThing. keeps Time Capsule and Boost costs at zero. Your balance stays ready for future paths."
-                : "Earn credits through achievements and references. Spend them on Time Capsule or Boost MyThing."}
+            {data?.premium
+              ? "PremiumThing. keeps Time Capsule and Boost costs at zero. Your balance stays ready for future paths."
+              : "Earn credits through achievements and references. Spend them on Time Capsule or Boost MyThing."}
           </p>
         </section>
 
@@ -163,44 +155,31 @@ function CreditsPage() {
         </section>
 
         <section className="mt-5 rounded-2xl border border-accent/20 bg-card p-5">
-          {unlimitedCredits ? (
-            <div className="rounded-2xl border border-accent/25 bg-accent/5 p-4">
-              <p className="text-sm text-foreground">LabThing. pilot balance · ∞</p>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">
+                <CreditCard className="h-3.5 w-3.5 text-accent" /> Buy Same Credits
+              </p>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                Same Credits are unlimited while your approved Test User window is active. There is
-                no need to buy a pack for pilot testing.
+                Choose a small top-up for future features. Payments are prepared but not connected;
+                no card is charged and no balance is added in this release.
               </p>
             </div>
-          ) : null}
-          {!unlimitedCredits && (
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                  <CreditCard className="h-3.5 w-3.5 text-accent" /> Buy Same Credits
-                </p>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  Choose a small top-up for future features. Payments are prepared but not
-                  connected; no card is charged and no balance is added in this release.
-                </p>
-              </div>
-            </div>
-          )}
-          {!unlimitedCredits && (
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              {SAME_CREDIT_PACKS.map((pack) => (
-                <PurchasePackCard
-                  key={pack.key}
-                  label={pack.label}
-                  credits={pack.credits}
-                  price={formatUsdCents(pack.amountCents)}
-                  detail={pack.description}
-                  busy={purchaseBusy === pack.key}
-                  onPurchase={() => void requestPurchase(pack.key)}
-                />
-              ))}
-            </div>
-          )}
-          {data?.premium && !unlimitedCredits && (
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            {SAME_CREDIT_PACKS.map((pack) => (
+              <PurchasePackCard
+                key={pack.key}
+                label={pack.label}
+                credits={pack.credits}
+                price={formatUsdCents(pack.amountCents)}
+                detail={pack.description}
+                busy={purchaseBusy === pack.key}
+                onPurchase={() => void requestPurchase(pack.key)}
+              />
+            ))}
+          </div>
+          {data?.premium && (
             <p className="mt-3 rounded-xl border border-accent/20 bg-accent/5 px-3 py-2 text-xs leading-5 text-foreground">
               PremiumThing. includes {PREMIUM_MONTHLY_SAME_CREDITS} Same Credits once per active
               month, added automatically when you open your Credit page.

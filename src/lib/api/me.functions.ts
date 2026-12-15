@@ -16,7 +16,7 @@ import { UserFacingError, userErrorMessage } from "@/lib/user-errors";
 import { ageFromBirthDate, MAX_AGE, MIN_AGE } from "@/lib/age";
 
 const PROFILE_COLS =
-  "id, username, emoji, avatar_url, bio, language, is_anon_default, rare_thing_count, onboarded_at, last_post_at, last_comment_at, custom_tags, warnings_count, banned_at, muted_until, plan, premium_until, referral_code, same_credits, tour_completed_at, messages_open, username_changed_at, inbox_seen_at, allow_mentions, gender, age_range, demographics_completed_at, theme, feed_tags, feed_density, notification_prefs, notification_retention_hours, is_test_user, test_user_until, test_user_label, same_credits_unlimited, deletion_scheduled_for, deletion_cancelled_until";
+  "id, username, emoji, avatar_url, bio, language, is_anon_default, rare_thing_count, onboarded_at, last_post_at, last_comment_at, custom_tags, warnings_count, banned_at, muted_until, plan, premium_until, referral_code, same_credits, tour_completed_at, messages_open, username_changed_at, inbox_seen_at, allow_mentions, gender, age_range, demographics_completed_at, theme, feed_tags, feed_density, notification_prefs, notification_retention_hours, deletion_scheduled_for, deletion_cancelled_until";
 const PROFILE_COLS_NO_DELETION = PROFILE_COLS.replace(
   ", deletion_scheduled_for, deletion_cancelled_until",
   "",
@@ -626,7 +626,7 @@ export const getPublicProfile = createServerFn({ method: "GET" })
     const { data: prof } = (await supabaseAdmin
       .from("profiles")
       .select(
-        "id, username, emoji, avatar_url, bio, plan, premium_until, rare_thing_count, onboarded_at, is_test_user, test_user_until, test_user_label, same_credits_unlimited",
+        "id, username, emoji, avatar_url, bio, plan, premium_until, rare_thing_count, onboarded_at",
       )
       .eq("username", data.username)
       .maybeSingle()) as unknown as {
@@ -640,10 +640,6 @@ export const getPublicProfile = createServerFn({ method: "GET" })
         premium_until: string | null;
         rare_thing_count: number;
         onboarded_at: string | null;
-        is_test_user: boolean;
-        test_user_until: string | null;
-        test_user_label: string | null;
-        same_credits_unlimited: boolean;
       } | null;
     };
     if (!prof) return { profile: null, things: [] };
@@ -778,9 +774,6 @@ export const getPublicProfile = createServerFn({ method: "GET" })
                 username: prof.username,
                 emoji: prof.emoji,
                 plan: effective,
-                is_test_user: prof.is_test_user,
-                test_user_until: prof.test_user_until,
-                test_user_label: prof.test_user_label,
               },
               is_mine: Boolean(viewerId && viewerId === prof.id),
               is_pinned: Boolean(pinnedThing && t.id === (pinnedThing as { id: string }).id),

@@ -76,7 +76,7 @@ const TARGET_DEFAULTS: Record<
     target_type: "page",
     path: "/research-api",
     label: "Research API",
-    description: "Public API guide and access entry point",
+    description: "Research API application page",
   },
   "page:api-dashboard": {
     target_type: "page",

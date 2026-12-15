@@ -2193,8 +2193,6 @@ type SupportItem = {
     emoji?: string;
     plan?: string | null;
     premium_until?: string | null;
-    is_test_user?: boolean | null;
-    test_user_until?: string | null;
   } | null;
 };
 
@@ -2413,7 +2411,7 @@ function SupportPanel() {
                   </span>
                   {isSupportPremium(item.profile) && (
                     <span className="rounded-full bg-[color:var(--rare)]/15 px-2 py-0.5 text-[11px] uppercase tracking-widest text-[color:var(--rare)]">
-                      {item.profile?.is_test_user ? "LabThing." : "PremiumThing."}
+                      PremiumThing.
                     </span>
                   )}
                 </div>
@@ -2959,7 +2957,7 @@ type ApiAccessRequestItem = {
   organization: string | null;
   use_case: string;
   requested_scopes: string[];
-  expected_volume: "pilot" | "standard" | "bulk";
+  expected_volume: "hobby" | "standard" | "researcher" | "enterprise";
   status: "pending" | "reviewing" | "approved" | "waitlist" | "declined";
   admin_note: string | null;
   reviewed_at: string | null;
@@ -2975,7 +2973,7 @@ type ApiKeyItem = {
   organization: string | null;
   key_prefix: string;
   scopes: string[];
-  rate_plan: "pilot" | "standard" | "bulk";
+  rate_plan: "hobby" | "standard" | "researcher" | "enterprise";
   created_at: string;
   last_used_at?: string | null;
   expires_at?: string | null;

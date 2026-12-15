@@ -128,8 +128,8 @@ function SubscriptionPage() {
           </div>
           <p className="mt-4 text-sm text-muted-foreground">
             {premium
-              ? `PremiumThing. is active. Your themes, Premium profile icons, AI tag suggestions, extra tag room, Time Capsule, Find my twin, Credit-free Boost, and ${PREMIUM_MONTHLY_SAME_CREDITS} monthly Same Credits are available.`
-              : "You’re on the free plan. PremiumThing. brings the full icon and card-theme catalogue, AI tag suggestions, more tag room, Time Capsule, Find my twin, Credit-free Boost, and a monthly Same Credit allowance."}
+              ? `PremiumThing. is active. Your themes, Premium profile icons, AI tag and Type suggestions, extra tag room, Time Capsule, Find my twin, Credit-free Boost, and ${PREMIUM_MONTHLY_SAME_CREDITS} monthly Same Credits are available.`
+              : "You’re on the free plan. PremiumThing. brings the full icon and card-theme catalogue, AI tag and Type suggestions, more tag room, Time Capsule, Find my twin, Credit-free Boost, and a monthly Same Credit allowance."}
           </p>
         </section>
 
@@ -205,13 +205,12 @@ function SubscriptionPage() {
               "All Premium profile icons, with the same privacy rules as every account.",
               "Locked share-card palettes for MyThing. and MyQuote.; theme saves are free.",
               "Font changes on share cards without the non-Premium extra Credit charge.",
-              "AI tag suggestions and a larger custom-tag allowance.",
+              "AI tag and Type (Confession or Question) suggestions, plus a larger custom-tag allowance.",
               "Boost MyThing. without spending Same Credits.",
               "Time Capsule: seal a Thing for your future self.",
               "Find my twin: meet people who vote like you.",
               `${PREMIUM_MONTHLY_SAME_CREDITS} Same Credits once per active month for other in-app paths.`,
               "Premium styling on your public profile and eligible content surfaces.",
-              "The Research API is under development and temporarily unavailable.",
             ].map((feature) => (
               <div
                 key={feature}
@@ -305,6 +304,10 @@ function SubscriptionPage() {
           ·{" "}
           <Link to="/privacy" className="hover:text-foreground">
             Privacy
+          </Link>{" "}
+          ·{" "}
+          <Link to="/research-api-terms" className="hover:text-foreground">
+            API Terms
           </Link>
         </p>
       </AppShell>

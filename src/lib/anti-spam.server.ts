@@ -3,8 +3,6 @@
 
 import { isMissingPostgresColumn } from "@/lib/db-errors";
 
-export const THING_DAILY_LIMIT = 3;
-export const POST_COOLDOWN_SECONDS = 60;
 export const COMMENT_COOLDOWN_SECONDS = 15;
 export const INTERACTION_COOLDOWN_SECONDS = 5;
 
@@ -18,18 +16,21 @@ export function utcDayStart(now = new Date()) {
   return start.toISOString();
 }
 
-export async function getThingDailyCount(db: Db, userId: string) {
-  const { count, error } = await db
-    .from("things")
-    .select("id", { count: "exact", head: true })
+/** Today's (UTC) uses of a limited action. Deleting a Thing does not remove its row. */
+export async function getQuotaUsage(db: Db, userId: string, kind: "thing" | "boost" | "match") {
+  const { data, count, error } = await db
+    .from("quota_events")
+    .select("created_at", { count: "exact" })
     .eq("user_id", userId)
-    .is("deleted_at", null)
-    .gte("created_at", utcDayStart());
+    .eq("kind", kind)
+    .gte("created_at", utcDayStart())
+    .order("created_at", { ascending: false })
+    .limit(1);
   if (error) {
-    console.error("thing daily count", error);
+    console.error("quota usage", error);
     return null;
   }
-  return count ?? 0;
+  return { count: count ?? 0, lastAt: (data?.[0]?.created_at as string | undefined) ?? null };
 }
 
 export async function checkInteractionCooldown(db: Db, userId: string) {

@@ -20,6 +20,7 @@ import { Route as ParentConsentRouteImport } from './routes/parent-consent'
 import { Route as PremiumRouteImport } from './routes/premium'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResearchApiRouteImport } from './routes/research-api'
+import { Route as ResearchApiTermsRouteImport } from './routes/research-api-terms'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SuspendedRouteImport } from './routes/suspended'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -44,7 +45,6 @@ import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedStreakRouteImport } from './routes/_authenticated/streak'
 import { Route as AuthenticatedSubscriptionRouteImport } from './routes/_authenticated/subscription'
 import { Route as AuthenticatedSupportRouteImport } from './routes/_authenticated/support'
-import { Route as AuthenticatedTestUsersRouteImport } from './routes/_authenticated/test-users'
 import { Route as AuthenticatedTwinRouteImport } from './routes/_authenticated/twin'
 import { Route as ConnectionsUsernameRouteImport } from './routes/connections.$username'
 import { Route as QuoteIdRouteImport } from './routes/quote.$id'
@@ -52,6 +52,7 @@ import { Route as ThingIdRouteImport } from './routes/thing.$id'
 import { Route as ThingsIdRouteImport } from './routes/things.$id'
 import { Route as UUsernameRouteImport } from './routes/u.$username'
 import { Route as ApiCronRetentionRouteImport } from './routes/api.cron.retention'
+import { Route as ApiV1CommunityRouteImport } from './routes/api.v1.community'
 import { Route as ApiV1HealthRouteImport } from './routes/api.v1.health'
 import { Route as ApiV1MetadataRouteImport } from './routes/api.v1.metadata'
 import { Route as ApiV1MetricsRouteImport } from './routes/api.v1.metrics'
@@ -113,6 +114,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const ResearchApiRoute = ResearchApiRouteImport.update({
   id: '/research-api',
   path: '/research-api',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResearchApiTermsRoute = ResearchApiTermsRouteImport.update({
+  id: '/research-api-terms',
+  path: '/research-api-terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -241,11 +247,6 @@ const AuthenticatedSupportRoute = AuthenticatedSupportRouteImport.update({
   path: '/support',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedTestUsersRoute = AuthenticatedTestUsersRouteImport.update({
-  id: '/test-users',
-  path: '/test-users',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedTwinRoute = AuthenticatedTwinRouteImport.update({
   id: '/twin',
   path: '/twin',
@@ -279,6 +280,11 @@ const UUsernameRoute = UUsernameRouteImport.update({
 const ApiCronRetentionRoute = ApiCronRetentionRouteImport.update({
   id: '/api/cron/retention',
   path: '/api/cron/retention',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1CommunityRoute = ApiV1CommunityRouteImport.update({
+  id: '/api/v1/community',
+  path: '/api/v1/community',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1HealthRoute = ApiV1HealthRouteImport.update({
@@ -333,6 +339,7 @@ export interface FileRoutesByFullPath {
   '/premium': typeof PremiumRoute
   '/privacy': typeof PrivacyRoute
   '/research-api': typeof ResearchApiRoute
+  '/research-api-terms': typeof ResearchApiTermsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/suspended': typeof SuspendedRoute
   '/terms': typeof TermsRoute
@@ -357,7 +364,6 @@ export interface FileRoutesByFullPath {
   '/streak': typeof AuthenticatedStreakRoute
   '/subscription': typeof AuthenticatedSubscriptionRoute
   '/support': typeof AuthenticatedSupportRoute
-  '/test-users': typeof AuthenticatedTestUsersRoute
   '/twin': typeof AuthenticatedTwinRoute
   '/connections/$username': typeof ConnectionsUsernameRoute
   '/quote/$id': typeof QuoteIdRoute
@@ -365,6 +371,7 @@ export interface FileRoutesByFullPath {
   '/things/$id': typeof ThingsIdRoute
   '/u/$username': typeof UUsernameRoute
   '/api/cron/retention': typeof ApiCronRetentionRoute
+  '/api/v1/community': typeof ApiV1CommunityRoute
   '/api/v1/health': typeof ApiV1HealthRoute
   '/api/v1/metadata': typeof ApiV1MetadataRoute
   '/api/v1/metrics': typeof ApiV1MetricsRoute
@@ -385,6 +392,7 @@ export interface FileRoutesByTo {
   '/premium': typeof PremiumRoute
   '/privacy': typeof PrivacyRoute
   '/research-api': typeof ResearchApiRoute
+  '/research-api-terms': typeof ResearchApiTermsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/suspended': typeof SuspendedRoute
   '/terms': typeof TermsRoute
@@ -409,7 +417,6 @@ export interface FileRoutesByTo {
   '/streak': typeof AuthenticatedStreakRoute
   '/subscription': typeof AuthenticatedSubscriptionRoute
   '/support': typeof AuthenticatedSupportRoute
-  '/test-users': typeof AuthenticatedTestUsersRoute
   '/twin': typeof AuthenticatedTwinRoute
   '/connections/$username': typeof ConnectionsUsernameRoute
   '/quote/$id': typeof QuoteIdRoute
@@ -417,6 +424,7 @@ export interface FileRoutesByTo {
   '/things/$id': typeof ThingsIdRoute
   '/u/$username': typeof UUsernameRoute
   '/api/cron/retention': typeof ApiCronRetentionRoute
+  '/api/v1/community': typeof ApiV1CommunityRoute
   '/api/v1/health': typeof ApiV1HealthRoute
   '/api/v1/metadata': typeof ApiV1MetadataRoute
   '/api/v1/metrics': typeof ApiV1MetricsRoute
@@ -439,6 +447,7 @@ export interface FileRoutesById {
   '/premium': typeof PremiumRoute
   '/privacy': typeof PrivacyRoute
   '/research-api': typeof ResearchApiRoute
+  '/research-api-terms': typeof ResearchApiTermsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/suspended': typeof SuspendedRoute
   '/terms': typeof TermsRoute
@@ -463,7 +472,6 @@ export interface FileRoutesById {
   '/_authenticated/streak': typeof AuthenticatedStreakRoute
   '/_authenticated/subscription': typeof AuthenticatedSubscriptionRoute
   '/_authenticated/support': typeof AuthenticatedSupportRoute
-  '/_authenticated/test-users': typeof AuthenticatedTestUsersRoute
   '/_authenticated/twin': typeof AuthenticatedTwinRoute
   '/connections/$username': typeof ConnectionsUsernameRoute
   '/quote/$id': typeof QuoteIdRoute
@@ -471,6 +479,7 @@ export interface FileRoutesById {
   '/things/$id': typeof ThingsIdRoute
   '/u/$username': typeof UUsernameRoute
   '/api/cron/retention': typeof ApiCronRetentionRoute
+  '/api/v1/community': typeof ApiV1CommunityRoute
   '/api/v1/health': typeof ApiV1HealthRoute
   '/api/v1/metadata': typeof ApiV1MetadataRoute
   '/api/v1/metrics': typeof ApiV1MetricsRoute
@@ -493,6 +502,7 @@ export interface FileRouteTypes {
     | '/premium'
     | '/privacy'
     | '/research-api'
+    | '/research-api-terms'
     | '/sitemap.xml'
     | '/suspended'
     | '/terms'
@@ -517,7 +527,6 @@ export interface FileRouteTypes {
     | '/streak'
     | '/subscription'
     | '/support'
-    | '/test-users'
     | '/twin'
     | '/connections/$username'
     | '/quote/$id'
@@ -525,6 +534,7 @@ export interface FileRouteTypes {
     | '/things/$id'
     | '/u/$username'
     | '/api/cron/retention'
+    | '/api/v1/community'
     | '/api/v1/health'
     | '/api/v1/metadata'
     | '/api/v1/metrics'
@@ -545,6 +555,7 @@ export interface FileRouteTypes {
     | '/premium'
     | '/privacy'
     | '/research-api'
+    | '/research-api-terms'
     | '/sitemap.xml'
     | '/suspended'
     | '/terms'
@@ -569,7 +580,6 @@ export interface FileRouteTypes {
     | '/streak'
     | '/subscription'
     | '/support'
-    | '/test-users'
     | '/twin'
     | '/connections/$username'
     | '/quote/$id'
@@ -577,6 +587,7 @@ export interface FileRouteTypes {
     | '/things/$id'
     | '/u/$username'
     | '/api/cron/retention'
+    | '/api/v1/community'
     | '/api/v1/health'
     | '/api/v1/metadata'
     | '/api/v1/metrics'
@@ -598,6 +609,7 @@ export interface FileRouteTypes {
     | '/premium'
     | '/privacy'
     | '/research-api'
+    | '/research-api-terms'
     | '/sitemap.xml'
     | '/suspended'
     | '/terms'
@@ -622,7 +634,6 @@ export interface FileRouteTypes {
     | '/_authenticated/streak'
     | '/_authenticated/subscription'
     | '/_authenticated/support'
-    | '/_authenticated/test-users'
     | '/_authenticated/twin'
     | '/connections/$username'
     | '/quote/$id'
@@ -630,6 +641,7 @@ export interface FileRouteTypes {
     | '/things/$id'
     | '/u/$username'
     | '/api/cron/retention'
+    | '/api/v1/community'
     | '/api/v1/health'
     | '/api/v1/metadata'
     | '/api/v1/metrics'
@@ -652,6 +664,7 @@ export interface RootRouteChildren {
   PremiumRoute: typeof PremiumRoute
   PrivacyRoute: typeof PrivacyRoute
   ResearchApiRoute: typeof ResearchApiRoute
+  ResearchApiTermsRoute: typeof ResearchApiTermsRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SuspendedRoute: typeof SuspendedRoute
   TermsRoute: typeof TermsRoute
@@ -661,6 +674,7 @@ export interface RootRouteChildren {
   ThingsIdRoute: typeof ThingsIdRoute
   UUsernameRoute: typeof UUsernameRoute
   ApiCronRetentionRoute: typeof ApiCronRetentionRoute
+  ApiV1CommunityRoute: typeof ApiV1CommunityRoute
   ApiV1HealthRoute: typeof ApiV1HealthRoute
   ApiV1MetadataRoute: typeof ApiV1MetadataRoute
   ApiV1MetricsRoute: typeof ApiV1MetricsRoute
@@ -746,6 +760,13 @@ declare module '@tanstack/react-router' {
       path: '/research-api'
       fullPath: '/research-api'
       preLoaderRoute: typeof ResearchApiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/research-api-terms': {
+      id: '/research-api-terms'
+      path: '/research-api-terms'
+      fullPath: '/research-api-terms'
+      preLoaderRoute: typeof ResearchApiTermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -916,13 +937,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSupportRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/test-users': {
-      id: '/_authenticated/test-users'
-      path: '/test-users'
-      fullPath: '/test-users'
-      preLoaderRoute: typeof AuthenticatedTestUsersRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/twin': {
       id: '/_authenticated/twin'
       path: '/twin'
@@ -970,6 +984,13 @@ declare module '@tanstack/react-router' {
       path: '/api/cron/retention'
       fullPath: '/api/cron/retention'
       preLoaderRoute: typeof ApiCronRetentionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/community': {
+      id: '/api/v1/community'
+      path: '/api/v1/community'
+      fullPath: '/api/v1/community'
+      preLoaderRoute: typeof ApiV1CommunityRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/health': {
@@ -1053,7 +1074,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedStreakRoute: typeof AuthenticatedStreakRoute
   AuthenticatedSubscriptionRoute: typeof AuthenticatedSubscriptionRoute
   AuthenticatedSupportRoute: typeof AuthenticatedSupportRoute
-  AuthenticatedTestUsersRoute: typeof AuthenticatedTestUsersRoute
   AuthenticatedTwinRoute: typeof AuthenticatedTwinRoute
 }
 
@@ -1079,7 +1099,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedStreakRoute: AuthenticatedStreakRoute,
   AuthenticatedSubscriptionRoute: AuthenticatedSubscriptionRoute,
   AuthenticatedSupportRoute: AuthenticatedSupportRoute,
-  AuthenticatedTestUsersRoute: AuthenticatedTestUsersRoute,
   AuthenticatedTwinRoute: AuthenticatedTwinRoute,
 }
 
@@ -1122,6 +1141,7 @@ const rootRouteChildren: RootRouteChildren = {
   PremiumRoute: PremiumRoute,
   PrivacyRoute: PrivacyRoute,
   ResearchApiRoute: ResearchApiRoute,
+  ResearchApiTermsRoute: ResearchApiTermsRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SuspendedRoute: SuspendedRoute,
   TermsRoute: TermsRoute,
@@ -1131,6 +1151,7 @@ const rootRouteChildren: RootRouteChildren = {
   ThingsIdRoute: ThingsIdRoute,
   UUsernameRoute: UUsernameRoute,
   ApiCronRetentionRoute: ApiCronRetentionRoute,
+  ApiV1CommunityRoute: ApiV1CommunityRoute,
   ApiV1HealthRoute: ApiV1HealthRoute,
   ApiV1MetadataRoute: ApiV1MetadataRoute,
   ApiV1MetricsRoute: ApiV1MetricsRoute,

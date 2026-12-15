@@ -7,15 +7,15 @@ import { getVisibilityContext, isVisibleTarget } from "@/lib/content-visibility.
 import { maskHiddenThingCounts } from "@/lib/thing-count-privacy";
 import { BOOST_CREDIT_COSTS } from "@/lib/api/credits.functions";
 import {
-  POST_COOLDOWN_SECONDS,
-  THING_DAILY_LIMIT,
   checkInteractionCooldown,
   getCommentCooldown,
-  getThingDailyCount,
+  getQuotaUsage,
   markComment,
   markInteraction,
 } from "@/lib/anti-spam.server";
 import { USERNAME_HINT, USERNAME_REGEX, extractUsernames } from "@/lib/username";
+import { PLAN_LIMITS } from "@/lib/plan-limits";
+import { effectivePlan } from "@/lib/premium";
 import { UserFacingError, userErrorMessage } from "@/lib/user-errors";
 import { isMissingPostgresColumn } from "@/lib/db-errors";
 const MAX_RAW = 1000;
@@ -163,22 +163,29 @@ export const dropThing = createServerFn({ method: "POST" })
       return { error: `You're temporarily muted (${mins}m left).` as string, thing: null };
     }
 
+    const { supabaseAdmin: quotaDb } = await import("@/integrations/supabase/client.server");
+    const { data: planRow } = await quotaDb
+      .from("profiles")
+      .select("plan, premium_until" as "plan")
+      .eq("id", userId)
+      .maybeSingle();
+    const limits = PLAN_LIMITS[effectivePlan(planRow)];
+
     if (prof?.last_post_at) {
       const diff = (Date.now() - new Date(prof.last_post_at).getTime()) / 1000;
-      if (diff < POST_COOLDOWN_SECONDS) {
-        const wait = Math.ceil(POST_COOLDOWN_SECONDS - diff);
+      if (diff < limits.thingCooldownSeconds) {
+        const wait = Math.ceil(limits.thingCooldownSeconds - diff);
         return { error: `Slow down. Try again in ${wait}s.` as string, thing: null };
       }
     }
 
-    const dailyCount = await getThingDailyCount(supabase, userId);
-    if (dailyCount === null) {
+    const usage = await getQuotaUsage(quotaDb, userId, "thing");
+    if (!usage) {
       return { error: "Could not verify today's posting limit. Please try again.", thing: null };
     }
-    if (dailyCount >= THING_DAILY_LIMIT) {
+    if (usage.count >= limits.thingsPerDay) {
       return {
-        error:
-          "You have reached today's limit of 3 Things. You can post again after the UTC day resets.",
+        error: `You have reached today's limit of ${limits.thingsPerDay} Things. You can post again after the UTC day resets.`,
         thing: null,
       };
     }
@@ -242,6 +249,10 @@ export const dropThing = createServerFn({ method: "POST" })
         .eq("client_request_id" as never, data.client_request_id as never)
         .maybeSingle();
       if (winner) return { error: null as string | null, thing: winner };
+    }
+
+    if (insErr?.message.includes("thing_daily_limit")) {
+      return { error: "You have reached today's posting limit.", thing: null };
     }
 
     if (insErr) {
@@ -801,6 +812,21 @@ export const boostThing = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const cost = BOOST_CREDIT_COSTS[data.duration_hours];
+    const { data: planRow } = await supabaseAdmin
+      .from("profiles")
+      .select("plan, premium_until" as "plan")
+      .eq("id", context.userId)
+      .maybeSingle();
+    const limits = PLAN_LIMITS[effectivePlan(planRow)];
+    const usage = await getQuotaUsage(supabaseAdmin as any, context.userId, "boost");
+    if (!usage) return { error: "Boost could not be completed yet. Please try again." };
+    const limitError = `You have used today's ${limits.boostsPerDay} Boosts. They reset with the UTC day.`;
+    if (usage.count >= limits.boostsPerDay) return { error: limitError };
+    if (usage.lastAt) {
+      const wait =
+        limits.boostCooldownSeconds - (Date.now() - new Date(usage.lastAt).getTime()) / 1000;
+      if (wait > 0) return { error: `Next Boost available in ${Math.ceil(wait / 60)} min.` };
+    }
     const { data: result, error } = await (supabaseAdmin as any).rpc("boost_thing_with_credits", {
       _user_id: context.userId,
       _thing_id: data.id,
@@ -808,6 +834,11 @@ export const boostThing = createServerFn({ method: "POST" })
       _cost: cost,
     });
     if (error) {
+      // The database trigger rejects a Boost that raced past the checks above.
+      if (error.message.includes("boost_daily_limit")) return { error: limitError };
+      if (error.message.includes("boost_cooldown")) {
+        return { error: "Please wait before your next Boost." };
+      }
       console.error("boostThing RPC failed", error);
       return { error: "Boost could not be completed yet. Please try again." };
     }

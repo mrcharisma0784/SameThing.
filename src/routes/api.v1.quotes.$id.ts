@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { apiOptions, withApiKey } from "@/lib/api/v1/handler.server";
+import { apiOptions, datasetUnavailable, withApiKey } from "@/lib/api/v1/handler.server";
 import { apiError, apiResponse } from "@/lib/api/v1/response";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -10,6 +10,7 @@ export const Route = createFileRoute("/api/v1/quotes/$id")({
     handlers: {
       OPTIONS: ({ request }) => apiOptions(request),
       GET: ({ request, params }) =>
+        datasetUnavailable(request, "quotes") ??
         withApiKey(request, `/api/v1/quotes/${params.id}`, "quotes:read", async ({ requestId }) => {
           if (!UUID_RE.test(params.id)) {
             return {
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/api/v1/quotes/$id")({
             )
             .eq("id", params.id)
             .eq("hidden", false)
+            .is("deleted_at", null)
             .maybeSingle();
           if (error) {
             console.error("research api quote", error);

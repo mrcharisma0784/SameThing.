@@ -2,23 +2,38 @@
 import { createHash } from "node:crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { apiError } from "@/lib/api/v1/response";
+import type { ApiRatePlan } from "@/lib/api/api-catalog";
 
 export type ApiKeyContext = {
   id: string;
   user_id: string;
   request_id: string;
   scopes: string[];
-  rate_plan: "pilot" | "standard" | "bulk";
+  rate_plan: ApiRatePlan;
 };
 
 type AuthFailure = { ok: false; response: Response; keyId?: string };
 type AuthSuccess = { ok: true; key: ApiKeyContext };
 
-const RATE_LIMITS: Record<ApiKeyContext["rate_plan"], number> = {
-  pilot: 60,
-  standard: 120,
-  bulk: 30,
-};
+export function creditsExhausted(requestId: string) {
+  return apiError(
+    402,
+    "api_credits_exhausted",
+    "This workspace does not have enough API Credits for this request.",
+    requestId,
+  );
+}
+
+/** Charges atomically; false means the balance cannot cover this response. */
+export async function chargeApiCredits(userId: string, amount: number, requestId: string) {
+  const { data, error } = await (supabaseAdmin as any).rpc("api_charge_credits", {
+    _user_id: userId,
+    _amount: amount,
+    _request_id: requestId,
+  });
+  if (error) console.error("api credit charge", error);
+  return !error && data === true;
+}
 
 export async function authenticateApiRequest(
   request: Request,
@@ -84,70 +99,40 @@ export async function authenticateApiRequest(
     };
   }
 
-  const plan = (key.rate_plan as ApiKeyContext["rate_plan"]) || "pilot";
-  const bucketStart = new Date();
-  bucketStart.setUTCSeconds(0, 0);
-  const { data: allowed, error: rateError } = await (supabaseAdmin as any).rpc(
-    "consume_api_rate_limit",
-    {
-      _api_key_id: key.id,
-      _bucket_start: bucketStart.toISOString(),
-      _limit: RATE_LIMITS[plan],
-    },
+  const plan = (key.rate_plan as ApiRatePlan) || "hobby";
+  // Checks RPM and RPD, adds this month's allowance if due, and requires a positive balance.
+  const { data: usage, error: usageError } = await (supabaseAdmin as any).rpc(
+    "api_authorize_usage",
+    { _api_key_id: key.id },
   );
-  if (rateError || allowed !== true) {
-    return {
-      ok: false,
-      keyId: key.id,
-      response: apiError(429, "rate_limited", "Too many requests. Try again later.", requestId, {
-        "Retry-After": "60",
-      }),
-    };
-  }
-
-  const { data: creditResult, error: creditError } = await (supabaseAdmin as any).rpc(
-    "consume_api_credit",
-    {
-      _user_id: key.user_id,
-      _api_key_id: key.id,
-      _request_id: requestId,
-    },
-  );
-  const creditPayload = (creditResult ?? {}) as { ok?: boolean; reason?: string; credits?: number };
-  if (creditError) {
+  const result = (usage ?? {}) as { ok?: boolean; reason?: string; retry_after?: number };
+  if (usageError || !result.reason) {
     return {
       ok: false,
       keyId: key.id,
       response: apiError(
         503,
         "api_credits_unavailable",
-        "API Credit accounting is temporarily unavailable. Try again later.",
+        "API usage accounting is temporarily unavailable. Try again later.",
         requestId,
       ),
     };
   }
-  if (!creditPayload.ok && creditPayload.reason === "insufficient_api_credits") {
-    return {
-      ok: false,
-      keyId: key.id,
-      response: apiError(
-        402,
-        "api_credits_exhausted",
-        "This workspace has no API Credits remaining. Add more Credits from the API Dashboard.",
-        requestId,
-        { "X-API-Credits-Remaining": String(creditPayload.credits ?? 0) },
-      ),
-    };
+  if (!result.ok && result.reason === "insufficient_api_credits") {
+    return { ok: false, keyId: key.id, response: creditsExhausted(requestId) };
   }
-  if (!creditPayload.ok) {
+  if (!result.ok) {
     return {
       ok: false,
       keyId: key.id,
       response: apiError(
-        401,
-        "unauthorized",
-        "The API key is not active for a workspace.",
+        429,
+        "rate_limited",
+        result.reason === "daily_limit"
+          ? "The daily request limit was reached."
+          : "Too many requests this minute.",
         requestId,
+        { "Retry-After": String(result.retry_after ?? 60) },
       ),
     };
   }

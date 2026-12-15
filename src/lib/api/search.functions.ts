@@ -42,9 +42,6 @@ type SearchUserRow = {
   bio: string | null;
   plan: string | null;
   premium_until: string | null;
-  is_test_user: boolean | null;
-  test_user_until: string | null;
-  test_user_label: string | null;
 };
 
 function maskUser<T extends { is_anonymous?: boolean | null; user_id?: string | null }>(row: T): T {
@@ -132,35 +129,15 @@ export const searchThings = createServerFn({ method: "GET" })
     ];
     const profilesById = new Map<
       string,
-      Pick<
-        SearchUserRow,
-        | "username"
-        | "emoji"
-        | "avatar_url"
-        | "plan"
-        | "is_test_user"
-        | "test_user_until"
-        | "test_user_label"
-      >
+      Pick<SearchUserRow, "username" | "emoji" | "avatar_url" | "plan">
     >();
     if (authorIds.length > 0) {
       const profileResult = (await supabaseAdmin
         .from("profiles")
-        .select(
-          "id, username, emoji, avatar_url, plan, is_test_user, test_user_until, test_user_label",
-        )
+        .select("id, username, emoji, avatar_url, plan")
         .in("id", authorIds)) as unknown as {
         data: Array<
-          Pick<
-            SearchUserRow,
-            | "username"
-            | "emoji"
-            | "avatar_url"
-            | "plan"
-            | "is_test_user"
-            | "test_user_until"
-            | "test_user_label"
-          > & { id: string }
+          Pick<SearchUserRow, "username" | "emoji" | "avatar_url" | "plan"> & { id: string }
         > | null;
         error: unknown;
       };
@@ -174,9 +151,6 @@ export const searchThings = createServerFn({ method: "GET" })
             emoji: profile.emoji,
             avatar_url: profile.avatar_url,
             plan: profile.plan,
-            is_test_user: profile.is_test_user,
-            test_user_until: profile.test_user_until,
-            test_user_label: profile.test_user_label,
           });
         }
       }
@@ -211,9 +185,7 @@ export const searchUsers = createServerFn({ method: "GET" })
     const viewerId = await getOptionalUserId();
     const userSearchResult = (await supabaseAdmin
       .from("profiles")
-      .select(
-        "id, username, emoji, avatar_url, bio, plan, premium_until, is_test_user, test_user_until, test_user_label",
-      )
+      .select("id, username, emoji, avatar_url, bio, plan, premium_until")
       .ilike("username", `${safe}%`)
       .order("username", { ascending: true })
       .limit(data.limit)) as unknown as {

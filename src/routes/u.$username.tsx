@@ -12,7 +12,7 @@ import { reportTarget } from "@/lib/api/things.functions";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
 import { AvatarZoom } from "@/components/AvatarZoom";
-import { profileDisplayTags } from "@/lib/test-user";
+import { profileDisplayTags } from "@/lib/profile-tags";
 import { displayBio } from "@/lib/profile-display";
 import {
   DropdownMenu,
@@ -45,9 +45,6 @@ type PublicProfile = {
   following_count: number;
   watching: boolean;
   blocked: boolean;
-  is_test_user?: boolean | null;
-  test_user_until?: string | null;
-  test_user_label?: string | null;
 };
 
 function PublicProfilePage() {
@@ -191,13 +188,12 @@ function PublicProfilePage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="truncate font-serif text-xl text-foreground">@{profile.username}</p>
                   {profileDisplayTags(profile).map((tag) => {
-                    const isLabTag = tag === "LabThing.";
                     const isPremiumTag = tag === "PremiumThing.";
                     return (
                       <span
                         key={tag}
                         className={
-                          isLabTag || isPremiumTag
+                          isPremiumTag
                             ? "rounded-full bg-accent/20 px-2 py-0.5 text-[11px] uppercase tracking-widest text-accent"
                             : "rounded-full border border-border px-2 py-0.5 text-[11px] uppercase tracking-widest text-muted-foreground"
                         }

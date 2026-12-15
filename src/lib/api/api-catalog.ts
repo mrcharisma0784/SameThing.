@@ -6,58 +6,62 @@ export const API_SCOPES = [
 ] as const;
 export type ApiScope = (typeof API_SCOPES)[number];
 
+/** Scopes that can be requested right now. Things and Quotes data cannot be pulled for now. */
+export const API_SCOPES_OPEN = [
+  "metadata:read",
+  "aggregates:read",
+] as const satisfies readonly ApiScope[];
+export type ApiOpenScope = (typeof API_SCOPES_OPEN)[number];
+
 export const API_SCOPE_DETAILS: Record<ApiScope, { label: string; detail: string }> = {
   "things:read": {
     label: "Public Things",
-    detail: "Moderated public text and aggregate responses.",
+    detail: "Not available for now.",
   },
   "quotes:read": {
     label: "Public Quotes",
-    detail: "Public Quote of the Day text and aggregates.",
+    detail: "Not available for now.",
   },
   "metadata:read": {
     label: "Metadata",
-    detail: "Version, field dictionary and availability policy.",
+    detail: "Version, limits and dataset policy.",
   },
   "aggregates:read": {
     label: "Anonymous aggregates",
-    detail: "Non-personal counts and time/tag summaries.",
+    detail: "Anonymous community totals and privacy-safe metrics.",
   },
 };
 
+/** Keep in step with public.api_plan_limits() in the Research API plans migration. */
 export const API_RATE_PLANS = {
-  pilot: { label: "Pilot", requestsPerMinute: 60, monthlyCredits: 500 },
-  standard: { label: "Standard", requestsPerMinute: 120, monthlyCredits: 2_000 },
-  bulk: { label: "Bulk", requestsPerMinute: 30, monthlyCredits: 10_000 },
+  hobby: { label: "Hobby", requestsPerMinute: 20, requestsPerDay: 500, monthlyCredits: 2_000 },
+  standard: {
+    label: "Standard",
+    requestsPerMinute: 60,
+    requestsPerDay: 2_000,
+    monthlyCredits: 10_000,
+  },
+  researcher: {
+    label: "Researcher",
+    requestsPerMinute: 30,
+    requestsPerDay: 1_000,
+    monthlyCredits: 30_000,
+  },
+  // Agreed per company; the values are stored on the API key.
+  enterprise: {
+    label: "Enterprise",
+    requestsPerMinute: null,
+    requestsPerDay: null,
+    monthlyCredits: null,
+  },
 } as const;
 export type ApiRatePlan = keyof typeof API_RATE_PLANS;
+export const API_PLAN_KEYS = ["hobby", "standard", "researcher", "enterprise"] as const;
 
-export const API_CREDIT_WELCOME = 500;
-
-export const API_CREDIT_PACKS = [
-  {
-    key: "starter",
-    label: "Starter",
-    credits: 500,
-    amountCents: 499,
-    description: "For a first pilot or a small study.",
-  },
-  {
-    key: "builder",
-    label: "Builder",
-    credits: 2_500,
-    amountCents: 1_499,
-    description: "For a regular research workflow.",
-  },
-  {
-    key: "studio",
-    label: "Studio",
-    credits: 10_000,
-    amountCents: 3_999,
-    description: "For a larger approved read-only program.",
-  },
-] as const;
-export type ApiCreditPackKey = (typeof API_CREDIT_PACKS)[number]["key"];
+/** API Credits for one successful request. Larger reads cost more. */
+export function apiCreditCost(rowsReturned: number, base = 0) {
+  return base || Math.max(1, Math.ceil(rowsReturned / 10));
+}
 
 export const PREMIUM_MONTHLY_SAME_CREDITS = 25;
 

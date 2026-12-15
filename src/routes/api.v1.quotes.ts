@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { apiOptions, withApiKey } from "@/lib/api/v1/handler.server";
+import { apiOptions, datasetUnavailable, withApiKey } from "@/lib/api/v1/handler.server";
 import { decodeCursor, encodeCursor, parseLimit } from "@/lib/api/v1/pagination";
 import { apiError, apiResponse } from "@/lib/api/v1/response";
 
@@ -9,6 +9,7 @@ export const Route = createFileRoute("/api/v1/quotes")({
     handlers: {
       OPTIONS: ({ request }) => apiOptions(request),
       GET: ({ request }) =>
+        datasetUnavailable(request, "quotes") ??
         withApiKey(request, "/api/v1/quotes", "quotes:read", async ({ requestId }) => {
           const url = new URL(request.url);
           const cursorValue = url.searchParams.get("cursor");

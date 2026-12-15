@@ -5,7 +5,7 @@ import { Eye, MoreHorizontal, X } from "lucide-react";
 import { AvatarZoom } from "@/components/AvatarZoom";
 import { Brand } from "@/components/Brand";
 import { getPublicProfile } from "@/lib/api/me.functions";
-import { profileDisplayTags } from "@/lib/test-user";
+import { profileDisplayTags } from "@/lib/profile-tags";
 import { displayBio } from "@/lib/profile-display";
 import { ThingCard, type ThingCardData } from "@/components/ThingCard";
 
@@ -99,7 +99,7 @@ export function ProfilePreviewModal({
               <div className="flex flex-wrap items-center gap-2">
                 <p className="truncate font-serif text-xl text-foreground">@{cleanUsername}</p>
                 {profileDisplayTags(tagSource).map((tag) => {
-                  const highlighted = tag === "PremiumThing." || tag === "LabThing.";
+                  const highlighted = tag === "PremiumThing.";
                   return (
                     <span
                       key={tag}

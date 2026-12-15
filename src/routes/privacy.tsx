@@ -226,12 +226,12 @@ function PrivacyPage() {
             inference stays within your country or the EEA.
           </p>
           <p className="text-muted-foreground">
-            We use this service only for Premium tag suggestions. For Premium members, draft text
-            with at least eight characters and the available tag choices are sent automatically
-            while typing; applying a suggestion is optional. We do not use AI to classify or review
-            posted Things. We do not intentionally include your account email or user ID in the
-            model prompt. Drafts can contain personal or sensitive details, so please consider that
-            before requesting a suggestion.
+            We use this service only for Premium tag and Type suggestions. For Premium members,
+            draft text with at least eight characters and the available tag choices are sent
+            automatically while typing; applying a suggestion is optional. We do not use AI to
+            classify or review posted Things. We do not intentionally include your account email or
+            user ID in the model prompt. Drafts can contain personal or sensitive details, so please
+            consider that before requesting a suggestion.
           </p>
           <p className="text-muted-foreground">
             Cloudflare says it processes standard Workers AI prompts and outputs only as long as
@@ -317,9 +317,9 @@ function PrivacyPage() {
               policies, without a fixed period stated in its Workers AI notice.
             </li>
             <li>
-              Previously created Research API request logs: kept for 7 days, then removed in the
-              next daily cleanup (so they may remain for up to about 8 days from the request). No
-              new Research API requests are served while the service is under development.
+              Research API request logs (route, time, status code, row count and latency, never the
+              returned content): kept for 7 days, then removed in the next daily cleanup (so they
+              may remain for up to about 8 days from the request).
             </li>
             <li>
               Reports, moderation and legal records, support correspondence, and reward or credit
@@ -424,17 +424,20 @@ function PrivacyPage() {
 
         <Section title="16. Research API availability">
           <p className="text-muted-foreground">
-            The Research API and API Dashboard are under development and temporarily unavailable.
-            The public information page, new application flow, workspace tools and API endpoints are
-            paused. We are not accepting new Research API applications or serving API requests while
-            this pause is in effect.
+            The Research API returns metadata and anonymous totals such as the number of accounts
+            and gender and age breakdowns, never linked to an account; small groups are withheld.
+            Things and Quotes content is not returned through the API for now. To apply you give
+            your name, an optional organisation, a description of your use case and the scopes and
+            plan you want; we also keep the email of your account, the version and time of your
+            acceptance of the Research API Terms of Use, and the decision on your request. Approved
+            workspaces also have an API key (stored hashed, with an encrypted copy so that you can
+            see it in your own API Dashboard), usage counters and an API Credit ledger.
           </p>
           <p className="text-muted-foreground">
-            If your workspace previously submitted an application or used the service, associated
-            account, access, usage and credit records may still be retained to operate, secure or
-            account for that earlier activity. Previously created request logs follow the 7-day
-            retention period above. This Privacy Policy continues to apply to those existing
-            records.
+            Application, key, usage and credit records are kept to operate, secure and account for
+            the service and your access, including after access ends. Request logs follow the 7-day
+            retention period above. The Research API Terms of Use explain what recipients may and
+            may not do with the data.
           </p>
         </Section>
 
@@ -475,6 +478,10 @@ function PrivacyPage() {
         <p className="mt-10 text-center text-[11px] uppercase tracking-widest text-muted-foreground">
           <Link to="/terms" className="hover:text-foreground">
             Terms
+          </Link>
+          <span className="mx-2">·</span>
+          <Link to="/research-api-terms" className="hover:text-foreground">
+            API Terms
           </Link>
           <span className="mx-2">·</span>
           <Link to="/faq" className="hover:text-foreground">

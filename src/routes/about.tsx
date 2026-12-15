@@ -140,8 +140,8 @@ function AboutSameThingPage() {
             <div className="rounded-2xl border border-border bg-card/50 p-4">
               <h3 className="text-base font-medium">Research API</h3>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Under development. The page, workspace, related information and endpoints are
-                temporarily unavailable.
+                Free, read-only access to metadata and anonymous aggregates for approved
+                researchers. Things and Quotes data cannot be pulled for now.
               </p>
             </div>
             <div className="rounded-2xl border border-border bg-card/50 p-4">

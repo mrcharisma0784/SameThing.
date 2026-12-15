@@ -171,6 +171,7 @@ function DropPage() {
   const [raw, setRaw] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [suggested, setSuggested] = useState<string[]>([]);
+  const [suggestedType, setSuggestedType] = useState<"confession" | "question" | null>(null);
   const [thinking, setThinking] = useState(false);
   const [anonymous, setAnonymous] = useState(false);
   const [visibility, setVisibility] = useState<ThingVisibility>("public");
@@ -341,6 +342,7 @@ function DropPage() {
     const runId = ++scanRunRef.current;
     if (raw.trim().length < 3) {
       setSuggested([]);
+      setSuggestedType(null);
       setThinking(false);
       setWarnings([]);
       setBlocked(false);
@@ -354,11 +356,12 @@ function DropPage() {
         const [tagRes, scanRes] = await Promise.all([
           isPremium && raw.trim().length >= 8
             ? suggest({ data: { text: raw, extra_tags: customTags } })
-            : Promise.resolve({ tags: [] as string[] }),
+            : Promise.resolve({ tags: [] as string[], type: null }),
           scan({ data: { text: raw } }),
         ]);
         if (runId !== scanRunRef.current) return;
         setSuggested(tagRes.tags ?? []);
+        setSuggestedType(tagRes.type ?? null);
         setWarnings(scanRes.warnings ?? []);
         setBlocked(!!scanRes.block);
         const nextForbiddenWords = scanRes.forbiddenWords ?? [];
@@ -369,6 +372,7 @@ function DropPage() {
       } catch {
         if (runId !== scanRunRef.current) return;
         setSuggested([]);
+        setSuggestedType(null);
         setWarnings([]);
         setBlocked(false);
         setForbiddenWords([]);
@@ -806,6 +810,9 @@ function DropPage() {
                     )}
                   >
                     <Icon className="h-3.5 w-3.5" /> {label}
+                    {isPremium && !thingType && suggestedType === value && (
+                      <Sparkles className="h-3 w-3" aria-label="AI suggestion" />
+                    )}
                   </button>
                 ))}
               </div>
@@ -814,7 +821,9 @@ function DropPage() {
                   ? "Shared as a confession. Tap again to clear."
                   : thingType === "question"
                     ? "Shared as a question. Tap again to clear."
-                    : "Optional. Tap one to label your Thing."}
+                    : isPremium && suggestedType
+                      ? `AI suggests ${suggestedType === "question" ? "Question" : "Confession"} — tap to accept.`
+                      : "Optional. Tap one to label your Thing."}
               </p>
             </div>
             <div className="flex items-center justify-between gap-3">

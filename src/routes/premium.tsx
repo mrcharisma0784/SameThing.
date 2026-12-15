@@ -49,7 +49,7 @@ const PLANS = [
 const PERKS = [
   "PremiumThing. badge on your profile and things",
   "15 custom tags instead of 5",
-  "AI tag suggestions while you write",
+  "AI tag and Type (Confession or Question) suggestions while you write",
   "All 11 premium app themes — Midnight., Paper., Moss., Plum., Noir., Ocean., Sunset., Crimson., Mocha., Rose. and Glacier.",
   "Exclusive profile icons",
   "Golden ring around your icon, everywhere",
@@ -134,6 +134,10 @@ function PremiumPage() {
         ·{" "}
         <Link to="/privacy" className="hover:text-foreground">
           Privacy
+        </Link>{" "}
+        ·{" "}
+        <Link to="/research-api-terms" className="hover:text-foreground">
+          API Terms
         </Link>
       </p>
     </AppShell>

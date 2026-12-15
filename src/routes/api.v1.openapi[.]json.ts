@@ -16,11 +16,11 @@ const document = {
     title: "SameThing. Research API",
     version: "1.0.0",
     description:
-      "Approved, read-only research access to privacy-safe SameThing. aggregates and public content projections. Access starts in the authenticated API Dashboard: approved workspaces receive an automatically generated scoped key, a one-time 500 API Credit welcome allowance, and use one API Credit per successful request. API Credits and key limits are separate from Same Credits and Premium.",
+      "Approved, read-only research access to privacy-safe SameThing. aggregates. Things and Quotes data cannot be retrieved for now; only metadata and anonymous aggregates are served. Apply on the Research API page; approved workspaces receive a scoped key in the API Dashboard and a monthly API Credit allowance for their plan. The first period is free. Metadata costs 1 API Credit, metrics 2 and community 5. API Credits are separate from Same Credits and Premium. Use is governed by the Research API Terms of Use.",
   },
   externalDocs: {
-    description: "API Dashboard and full documentation",
-    url: getSiteUrl("/documentation"),
+    description: "Research API application, terms and documentation",
+    url: getSiteUrl("/research-api"),
   },
   servers: [{ url: getSiteUrl("/api/v1") }],
   security: [{ bearerAuth: [] }],
@@ -40,61 +40,10 @@ const document = {
         },
       },
     },
-    "/things": {
+    "/community": {
       get: {
-        parameters: [
-          {
-            name: "limit",
-            in: "query",
-            schema: { type: "integer", minimum: 1, maximum: 100, default: 25 },
-          },
-          { name: "cursor", in: "query", schema: { type: "string" } },
-          { name: "language", in: "query", schema: { type: "string" } },
-          { name: "tag", in: "query", schema: { type: "string" } },
-        ],
         responses: {
-          "200": { description: "Public Things" },
-          "401": { description: "Invalid key" },
-          "402": { $ref: "#/components/responses/apiCreditsExhausted" },
-        },
-      },
-    },
-    "/things/{id}": {
-      get: {
-        parameters: [
-          { name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } },
-        ],
-        responses: {
-          "200": { description: "One public Thing" },
-          "402": { $ref: "#/components/responses/apiCreditsExhausted" },
-        },
-      },
-    },
-    "/quotes": {
-      get: {
-        parameters: [
-          {
-            name: "limit",
-            in: "query",
-            schema: { type: "integer", minimum: 1, maximum: 100, default: 25 },
-          },
-          { name: "cursor", in: "query", schema: { type: "string" } },
-          { name: "day", in: "query", schema: { type: "string", format: "date" } },
-        ],
-        responses: {
-          "200": { description: "Public Quotes" },
-          "401": { description: "Invalid key" },
-          "402": { $ref: "#/components/responses/apiCreditsExhausted" },
-        },
-      },
-    },
-    "/quotes/{id}": {
-      get: {
-        parameters: [
-          { name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } },
-        ],
-        responses: {
-          "200": { description: "One public Quote" },
+          "200": { description: "Anonymous account, gender and age totals (5 API Credits)" },
           "402": { $ref: "#/components/responses/apiCreditsExhausted" },
         },
       },

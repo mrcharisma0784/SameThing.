@@ -972,10 +972,7 @@ export const adminListSupportRequests = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
     const ids = Array.from(new Set((requests ?? []).map((row: any) => row.user_id)));
     const { data: profiles } = ids.length
-      ? await db
-          .from("profiles")
-          .select("id, username, emoji, plan, premium_until, is_test_user, test_user_until")
-          .in("id", ids)
+      ? await db.from("profiles").select("id, username, emoji, plan, premium_until").in("id", ids)
       : { data: [] };
     const profileMap = new Map((profiles ?? []).map((profile: any) => [profile.id, profile]));
     const items = (requests ?? []).map((row: any) => {

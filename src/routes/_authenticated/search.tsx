@@ -9,7 +9,7 @@ import { searchThings, searchUsers } from "@/lib/api/search.functions";
 import { ThingCard, type ThingCardData } from "@/components/ThingCard";
 import { OnboardingGate } from "@/components/OnboardingGate";
 import { useAuth } from "@/hooks/use-auth";
-import { profileDisplayTags } from "@/lib/test-user";
+import { profileDisplayTags } from "@/lib/profile-tags";
 import { displayBio } from "@/lib/profile-display";
 import { pulseHaptic } from "@/lib/haptics";
 
@@ -25,9 +25,6 @@ type UserHit = {
   bio: string | null;
   plan?: string;
   premium_until?: string | null;
-  is_test_user?: boolean | null;
-  test_user_until?: string | null;
-  test_user_label?: string | null;
 };
 
 function SearchPage() {
@@ -228,7 +225,7 @@ function SearchPage() {
                         <span
                           key={tag}
                           className={
-                            tag === "PremiumThing." || tag === "LabThing."
+                            tag === "PremiumThing."
                               ? "rounded-full bg-accent/15 px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-accent"
                               : "rounded-full border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground"
                           }

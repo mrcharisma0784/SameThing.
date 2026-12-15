@@ -5,7 +5,9 @@ import {
   BookOpen,
   ChevronRight,
   CircleHelp,
+  FileCode2,
   FileText,
+  ScrollText,
   LockKeyhole,
   Menu,
   MessageCircle,
@@ -38,6 +40,7 @@ const menuItems: Array<{
   icon: LucideIcon;
 }> = [
   { label: "Documentation", description: "The thinking behind the product", icon: BookOpen },
+  { label: "Research API", description: "Apply for free, read-only access", icon: FileCode2 },
   { label: "About SameThing.", description: "A little more about the space", icon: Orbit },
   { label: "Contact", description: "samething@bot.cue.im", icon: MessageCircle },
 ];
@@ -59,10 +62,20 @@ function MenuItem({ item, onClose }: { item: (typeof menuItems)[number]; onClose
     </>
   );
 
-  if (item.label === "Documentation" || item.label === "About SameThing.") {
+  if (
+    item.label === "Documentation" ||
+    item.label === "Research API" ||
+    item.label === "About SameThing."
+  ) {
+    const to =
+      item.label === "Documentation"
+        ? "/documentation"
+        : item.label === "Research API"
+          ? "/research-api"
+          : "/about";
     return (
       <Link
-        to={item.label === "Documentation" ? "/documentation" : "/about"}
+        to={to}
         onClick={onClose}
         className="group flex w-full items-center gap-4 rounded-2xl border border-transparent p-3 text-left transition-colors hover:border-border hover:bg-background/50"
       >
@@ -145,6 +158,23 @@ function LandingMenu({ onClose }: { onClose: () => void }) {
               <span className="block text-sm text-foreground">Privacy</span>
               <span className="mt-0.5 block text-xs text-muted-foreground">
                 What stays yours, and what does not
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+          </Link>
+          <Link
+            to="/research-api-terms"
+            search={{ minimal: "true" }}
+            onClick={onClose}
+            className="group flex items-center gap-4 rounded-2xl border border-transparent p-3 text-left transition-colors hover:border-border hover:bg-background/50"
+          >
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border/70 bg-background text-accent">
+              <ScrollText className="h-4 w-4" strokeWidth={1.6} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm text-foreground">Research API Terms</span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">
+                The rules for using the Research API
               </span>
             </span>
             <ChevronRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
@@ -463,26 +493,6 @@ export function PublicLanding() {
             </div>
           </div>
         </section>
-
-        <section className="mx-auto max-w-6xl px-4 pb-14 sm:px-6 lg:px-8 lg:pb-20">
-          <p className="text-[11px] uppercase tracking-[0.2em] text-accent">On the way</p>
-          <div className="mt-4 divide-y divide-border/60 border-y border-border/60">
-            {[
-              ["Research API", "Page, workspace and endpoints are temporarily unavailable."],
-              ["Test User", "Small, thoughtful product trials and feedback."],
-            ].map(([title, description]) => (
-              <div key={title} className="flex items-start justify-between gap-4 py-4">
-                <div className="min-w-0">
-                  <h3 className="text-base text-foreground">{title}</h3>
-                  <p className="mt-0.5 text-sm leading-6 text-muted-foreground">{description}</p>
-                </div>
-                <span className="mt-1 shrink-0 rounded-full border border-border px-2.5 py-1 text-[11px] uppercase tracking-widest text-muted-foreground">
-                  In development
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
       </main>
 
       <footer className="relative z-10 border-t border-border/70 bg-card/25">
@@ -500,6 +510,9 @@ export function PublicLanding() {
             <div className="mt-4 grid gap-2 text-sm text-muted-foreground">
               <Link to="/documentation" className="w-fit hover:text-foreground">
                 Documentation
+              </Link>
+              <Link to="/research-api" className="w-fit hover:text-foreground">
+                Research API
               </Link>
             </div>
           </div>
@@ -519,6 +532,13 @@ export function PublicLanding() {
                 className="w-fit hover:text-foreground"
               >
                 Privacy
+              </Link>
+              <Link
+                to="/research-api-terms"
+                search={{ minimal: "true" }}
+                className="w-fit hover:text-foreground"
+              >
+                Research API Terms
               </Link>
             </div>
           </div>

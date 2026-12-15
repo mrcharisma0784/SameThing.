@@ -19,7 +19,7 @@ import { ProfilePhotoPicker, type PreparedProfilePhoto } from "@/components/Prof
 import { uploadMyProfilePhoto, removeMyProfilePhoto } from "@/lib/api/me.functions";
 import { effectivePlan } from "@/lib/premium";
 import { getMyConnectionCounts } from "@/lib/api/social.functions";
-import { profileDisplayTags } from "@/lib/test-user";
+import { profileDisplayTags } from "@/lib/profile-tags";
 import { displayBio } from "@/lib/profile-display";
 import { getMySavedThings } from "@/lib/api/saved.functions";
 import { ProfilePreviewModal } from "@/components/ProfilePreviewModal";
@@ -157,7 +157,7 @@ function MePage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-serif text-xl text-foreground">@{profile?.username}</p>
                   {profileDisplayTags(profile).map((tag) => {
-                    const highlighted = tag === "PremiumThing." || tag === "LabThing.";
+                    const highlighted = tag === "PremiumThing.";
                     return (
                       <span
                         key={tag}

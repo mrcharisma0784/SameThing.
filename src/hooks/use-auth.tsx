@@ -33,10 +33,6 @@ type Profile = {
   feed_density?: string | null;
   feed_tags?: string[] | null;
   notification_prefs?: Record<string, boolean> | null;
-  is_test_user?: boolean;
-  test_user_until?: string | null;
-  test_user_label?: string | null;
-  same_credits_unlimited?: boolean;
   deletion_scheduled_for?: string | null;
   deletion_cancelled_until?: string | null;
   paused_at?: string | null;

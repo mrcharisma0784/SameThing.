@@ -15,7 +15,8 @@ export const Route = createFileRoute("/api/v1/metadata")({
               access: "approved applications only",
               read_only: true,
               limits: { max_page_size: 100, cursor: "signed", rate_limit: "per key / minute" },
-              resources: ["things", "quotes", "metrics"],
+              resources: ["metrics", "community"],
+              unavailable_for_now: ["things", "quotes"],
               excluded: [
                 "profiles",
                 "emails",
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/api/v1/metadata")({
                 "credits",
                 "admin data",
               ],
-              supported_scopes: ["things:read", "quotes:read", "metadata:read", "aggregates:read"],
+              supported_scopes: ["metadata:read", "aggregates:read"],
             },
             requestId,
           ),

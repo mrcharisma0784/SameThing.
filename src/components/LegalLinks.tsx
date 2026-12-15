@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 
 /**
- * Shared Privacy · Terms · FAQ trio for public-page footers.
+ * Shared Privacy · Terms · API Terms · FAQ row for public-page footers.
  * Always centered, same order and same spacing everywhere.
  */
 export function LegalLinks({ className }: { className?: string }) {
@@ -11,7 +11,7 @@ export function LegalLinks({ className }: { className?: string }) {
     <nav
       aria-label="Legal"
       className={cn(
-        "flex w-full items-center justify-center gap-6 text-[11px] uppercase tracking-[0.18em] text-muted-foreground",
+        "flex w-full items-center justify-center gap-4 sm:gap-6 text-[11px] uppercase tracking-[0.18em] text-muted-foreground",
         className,
       )}
     >
@@ -20,6 +20,9 @@ export function LegalLinks({ className }: { className?: string }) {
       </Link>
       <Link to="/terms" search={{ minimal: "true" }} className={linkClass}>
         Terms
+      </Link>
+      <Link to="/research-api-terms" search={{ minimal: "true" }} className={linkClass}>
+        API Terms
       </Link>
       <Link to="/faq" search={{ minimal: "true" }} className={linkClass}>
         FAQ

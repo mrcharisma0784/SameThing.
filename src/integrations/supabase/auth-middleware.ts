@@ -5,9 +5,7 @@ import { isMissingPostgresColumn } from "@/lib/db-errors";
 import type { Database } from "./types";
 
 type AuthProfile = {
-  is_test_user?: boolean;
   plan?: string;
-  same_credits_unlimited?: boolean;
   suspended_until?: string | null;
   paused_at?: string | null;
 };
@@ -69,9 +67,7 @@ function createSupabaseAuthMiddleware(allowPausedProfileLoad: boolean, allowSusp
     let profile: AuthProfile | null = null;
     let profileError: unknown = null;
     while (true) {
-      const columns = ["is_test_user", "plan", "same_credits_unlimited", ...optionalColumns].join(
-        ", ",
-      );
+      const columns = ["plan", ...optionalColumns].join(", ");
       const result = await readProfile(columns);
       profile = result.data;
       profileError = result.error;
@@ -92,18 +88,6 @@ function createSupabaseAuthMiddleware(allowPausedProfileLoad: boolean, allowSusp
     }
     if (!allowPausedProfileLoad && profile?.paused_at) {
       throw new Error(`ACCOUNT_PAUSED:${profile.paused_at}`);
-    }
-
-    if (
-      profile?.is_test_user &&
-      (profile.plan === "premium" || profile.same_credits_unlimited === true)
-    ) {
-      const { error: revokeError } = await supabaseAdmin
-        .from("profiles")
-        .update({ plan: "free", premium_until: null, same_credits_unlimited: false } as never)
-        .eq("id", userId)
-        .eq("is_test_user" as never, true as never);
-      if (revokeError) throw new Error("Could not retire legacy Test User access.");
     }
 
     return next({

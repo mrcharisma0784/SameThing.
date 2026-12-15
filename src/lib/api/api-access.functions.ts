@@ -5,26 +5,19 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   RESEARCH_API_AVAILABLE,
   RESEARCH_API_PAUSE_MESSAGE,
+  RESEARCH_API_TERMS_VERSION,
 } from "@/lib/api/research-availability";
-import {
-  API_CREDIT_PACKS,
-  API_CREDIT_WELCOME,
-  API_SCOPES,
-  type ApiCreditPackKey,
-  type ApiScope,
-} from "@/lib/api/api-catalog";
+import { API_PLAN_KEYS, API_SCOPES_OPEN, type ApiScope } from "@/lib/api/api-catalog";
 import { UserFacingError, userErrorMessage } from "@/lib/user-errors";
 
 const ApiAccessRequestInput = z.object({
   applicant_name: z.string().trim().min(2).max(120),
   organization: z.string().trim().max(160).optional().or(z.literal("")),
   use_case: z.string().trim().min(20).max(3000),
-  requested_scopes: z.array(z.enum(API_SCOPES)).min(1).max(API_SCOPES.length),
-  expected_volume: z.enum(["pilot", "standard", "bulk"]),
-});
-
-const ApiCreditPackInput = z.object({
-  pack_key: z.enum(["starter", "builder", "studio"]),
+  requested_scopes: z.array(z.enum(API_SCOPES_OPEN)).min(1).max(API_SCOPES_OPEN.length),
+  expected_volume: z.enum(API_PLAN_KEYS),
+  // Applicants must accept the Research API Terms of Use.
+  accepted_terms: z.literal(true),
 });
 
 const PROCESSED_APPLICATION_STATUSES = ["approved", "waitlist", "declined"] as const;
@@ -86,10 +79,6 @@ async function safeKey(row: any) {
   };
 }
 
-function ratePlanFromVolume(volume: "pilot" | "standard" | "bulk") {
-  return volume;
-}
-
 /** Issues one encrypted, owner-readable key after an approved request. Admin never calls this directly. */
 export async function issueApiKeyForApprovedRequest(requestId: string) {
   if (!RESEARCH_API_AVAILABLE) return { ok: false as const, error: RESEARCH_API_PAUSE_MESSAGE };
@@ -133,8 +122,14 @@ export async function issueApiKeyForApprovedRequest(requestId: string) {
       key_prefix: token.slice(0, 20),
       secret_hash: await hashApiKey(token),
       secret_ciphertext: await encryptApiKey(token),
-      scopes: Array.from(new Set(request.requested_scopes as string[])),
-      rate_plan: ratePlanFromVolume(request.expected_volume),
+      // Things and Quotes scopes are not served for now; issue only the open scopes.
+      scopes: (() => {
+        const open = (request.requested_scopes as string[]).filter((scope) =>
+          (API_SCOPES_OPEN as readonly string[]).includes(scope),
+        );
+        return Array.from(new Set(open.length ? open : ["metadata:read"]));
+      })(),
+      rate_plan: request.expected_volume,
       expires_at: null,
       created_by: null,
     })
@@ -146,12 +141,10 @@ export async function issueApiKeyForApprovedRequest(requestId: string) {
       error: error ? userErrorMessage(error) : "Could not issue access.",
     };
 
-  const { error: welcomeError } = await db.rpc("grant_api_welcome_credits", {
+  const { error: grantError } = await db.rpc("api_grant_monthly_credits", {
     _user_id: request.user_id,
-    _request_id: request.id,
-    _amount: API_CREDIT_WELCOME,
   });
-  if (welcomeError) {
+  if (grantError) {
     await db.from("api_keys").update({ revoked_at: new Date().toISOString() }).eq("id", key.id);
     return { ok: false as const, error: "Could not initialize the API workspace allowance." };
   }
@@ -209,6 +202,8 @@ export const submitApiAccessRequest = createServerFn({ method: "POST" })
         use_case: data.use_case,
         requested_scopes: [...new Set(data.requested_scopes)],
         expected_volume: data.expected_volume,
+        terms_version: RESEARCH_API_TERMS_VERSION,
+        terms_accepted_at: new Date().toISOString(),
         application_notice_seen_at: null,
         retry_after: null,
       })
@@ -266,11 +261,7 @@ export const getMyApiDashboard = createServerFn({ method: "GET" })
       if (claimed) applicationNotice = activeRequest;
     }
     if (activeRequest?.status === "approved") {
-      await db.rpc("grant_api_welcome_credits", {
-        _user_id: context.userId,
-        _request_id: activeRequest.id,
-        _amount: API_CREDIT_WELCOME,
-      });
+      await db.rpc("api_grant_monthly_credits", { _user_id: context.userId });
     }
 
     const { data: ledger, error: ledgerError } = await db
@@ -303,63 +294,8 @@ export const getMyApiDashboard = createServerFn({ method: "GET" })
       keys: await Promise.all((keys ?? []).map(safeKey)),
       api_credits: Number(refreshedProfile?.api_credits ?? profile?.api_credits ?? 0),
       ledger: ledger ?? [],
-      welcome_credits: API_CREDIT_WELCOME,
-      plans: {
-        free: "Access begins with a one-time 500 API Credit welcome allowance after approval.",
-        premium:
-          "Premium does not remove API request usage; it includes 25 Same Credits each active month for the main app.",
-      },
     };
-  });
-
-export const createApiCreditPurchaseIntent = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input) => ApiCreditPackInput.parse(input))
-  .handler(async ({ data, context }) => {
-    if (!RESEARCH_API_AVAILABLE) return { ok: false as const, error: RESEARCH_API_PAUSE_MESSAGE };
-
-    const pack = API_CREDIT_PACKS.find((item) => item.key === data.pack_key) as
-      (typeof API_CREDIT_PACKS)[number] | undefined;
-    if (!pack) return { ok: false as const, error: "That API Credit pack is not available." };
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: intent, error } = await (supabaseAdmin as any)
-      .from("api_credit_purchase_intents")
-      .insert({
-        user_id: context.userId,
-        pack_key: pack.key,
-        credits: pack.credits,
-        amount_cents: pack.amountCents,
-        currency: "USD",
-        status: "pending",
-        provider: null,
-      })
-      .select("id, pack_key, credits, amount_cents, currency, status, created_at")
-      .single();
-    if (error || !intent) return { ok: false as const, error: "We could not prepare checkout." };
-    return {
-      ok: true as const,
-      intent,
-      message:
-        "Checkout is prepared but payments are not connected yet. No card was charged and no Credits were added.",
-    };
-  });
-
-export const listMyApiCreditPurchases = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    if (!RESEARCH_API_AVAILABLE) throw new UserFacingError(RESEARCH_API_PAUSE_MESSAGE);
-
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await (supabaseAdmin as any)
-      .from("api_credit_purchase_intents")
-      .select("id, pack_key, credits, amount_cents, currency, status, created_at")
-      .eq("user_id", context.userId)
-      .order("created_at", { ascending: false })
-      .limit(20);
-    if (error) throw new UserFacingError("Purchase history is temporarily unavailable.");
-    return { items: data ?? [] };
   });
 
 export type ApiDashboardData = Awaited<ReturnType<typeof getMyApiDashboard>>;
 export type ApiDashboardScope = ApiScope;
-export type ApiDashboardPackKey = ApiCreditPackKey;

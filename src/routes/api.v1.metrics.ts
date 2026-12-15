@@ -53,6 +53,7 @@ export const Route = createFileRoute("/api/v1/metrics")({
               requestId,
             ),
             rowsReturned: 1,
+            cost: 2,
           };
         }),
     },
