@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { LegalLinks } from "@/components/LegalLinks";
+import { createFileRoute } from "@tanstack/react-router";
 import { Search, X } from "lucide-react";
 import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
@@ -236,6 +237,70 @@ const FAQS: Array<{ q: string; a: string }> = [
     q: "Why am I not getting a match?",
     a: "Both people need the feature on and must be shaking at the same time. Narrow filters reduce matches. On iPhone, allow motion access and tap the page once after reloading.",
   },
+  {
+    q: "How do I install SameThing. like an app?",
+    a: "SameThing. is an installable web app. Use your browser's Install app or Add to Home Screen option. Installing also gives the side menus more stable edge gestures.",
+  },
+  {
+    q: "Where do I find help pages?",
+    a: "Open Documentation and use the search box in its menu, or search from the landing page. This FAQ has its own search and categories.",
+  },
+  {
+    q: "How many drafts can I keep?",
+    a: "Up to 20 drafts are kept in this browser on this device. They do not sync to your other devices.",
+  },
+  {
+    q: "Can I schedule a Thing for later?",
+    a: "Yes. In Drop a Thing, turn on scheduling and pick a date and time in the future. You can open a scheduled Thing again to edit it before it is published.",
+  },
+  {
+    q: "How many tags can a Thing have?",
+    a: "Up to three. On free accounts, custom tags after the first one can use Same Credits; the cost is shown before you confirm.",
+  },
+  {
+    q: "Can I undo a like, vote or saved Thing?",
+    a: "Yes. Open Settings → Account settings → My activity. From the history tabs you can unlike, remove a vote, delete your comment or unsave a Thing.",
+  },
+  {
+    q: "Can I restore an archived Thing?",
+    a: "Yes, within 30 days. Archived Things are visible only to you; after 30 days they are deleted for good.",
+  },
+  {
+    q: "Can I get a copy of my data?",
+    a: "Yes. Request a data export from Account & privacy. An export can be requested once every 30 days.",
+  },
+  {
+    q: "Can I cancel an account deletion?",
+    a: "Yes. Deletion is scheduled for 30 days and you can cancel it during that window.",
+  },
+  {
+    q: "Can I change how SameThing. looks?",
+    a: "Yes. Settings → Appearance offers Light, Dark and System modes, high contrast and theme palettes. Mode is saved on the device; the palette is saved to your profile.",
+  },
+  {
+    q: "How do I change the tags shown beside New and Trending?",
+    a: "Open Settings → Appearance to add, remove or reorder up to 20 Feed filter pills. Choosing and reordering them is free.",
+  },
+  {
+    q: "What report reasons can I choose?",
+    a: "Harmful or violent, spam or unwanted promotion, hate speech, sexual content, self-harm risk, harassment or bullying, and other.",
+  },
+  {
+    q: "What should a support request include?",
+    a: "A short subject, what happened and an email for our reply. You can also attach one screenshot of up to 3 MB.",
+  },
+  {
+    q: "What is Screen shield?",
+    a: "A device setting that frosts the page after five minutes without activity. Double-tap to reveal it.",
+  },
+  {
+    q: "How do I reduce mobile data use?",
+    a: "Turn on Data saver under Settings → Account settings → Device controls. On phones, profile photos then load only when you tap them.",
+  },
+  {
+    q: "What is a Time Capsule?",
+    a: "A PremiumThing. feature that seals a Thing for your future self. It is not a public post. A custom opening date can be from tomorrow up to five years ahead.",
+  },
 ];
 
 const FAQ_CATEGORY_ORDER = [
@@ -309,6 +374,22 @@ const FAQ_CATEGORY_BY_QUESTION: Record<string, FaqCategory> = {
   "How do I turn Instant matching on or off?": "Instant matching",
   "Can I choose who I match with?": "Instant matching",
   "Why am I not getting a match?": "Instant matching",
+  "How do I install SameThing. like an app?": "Getting started",
+  "Where do I find help pages?": "Getting started",
+  "How many drafts can I keep?": "Things, votes & comments",
+  "Can I schedule a Thing for later?": "Things, votes & comments",
+  "How many tags can a Thing have?": "Things, votes & comments",
+  "Can I undo a like, vote or saved Thing?": "Things, votes & comments",
+  "Can I restore an archived Thing?": "Things, votes & comments",
+  "Can I get a copy of my data?": "People & privacy",
+  "Can I cancel an account deletion?": "People & privacy",
+  "Can I change how SameThing. looks?": "Sharing & profiles",
+  "How do I change the tags shown beside New and Trending?": "Sharing & profiles",
+  "What report reasons can I choose?": "Safety & support",
+  "What should a support request include?": "Safety & support",
+  "What is Screen shield?": "Features & availability",
+  "How do I reduce mobile data use?": "Features & availability",
+  "What is a Time Capsule?": "Features & availability",
 };
 
 const CATEGORIZED_FAQS = FAQS.map((faq) => {
@@ -426,21 +507,7 @@ function FaqPage() {
         )}
       </div>
 
-      {!minimal && (
-        <p className="mt-8 text-center text-[11px] uppercase tracking-widest text-muted-foreground">
-          <Link to="/terms" className="hover:text-foreground">
-            Terms
-          </Link>
-          <span className="mx-2">·</span>
-          <Link to="/privacy" className="hover:text-foreground">
-            Privacy
-          </Link>
-          <span className="mx-2">·</span>
-          <Link to="/faq" className="hover:text-foreground">
-            FAQ
-          </Link>
-        </p>
-      )}
+      {!minimal && <LegalLinks minimal={false} className="mt-8" />}
     </>
   );
 

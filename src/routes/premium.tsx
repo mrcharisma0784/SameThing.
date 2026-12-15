@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { LegalLinks } from "@/components/LegalLinks";
+import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
@@ -127,15 +128,7 @@ function PremiumPage() {
         <Lock className="h-3 w-3" /> Card payments are being connected. Nothing is charged yet.
       </p>
 
-      <p className="mt-6 text-center text-[11px] uppercase tracking-widest text-muted-foreground">
-        <Link to="/terms" className="hover:text-foreground">
-          Terms
-        </Link>{" "}
-        ·{" "}
-        <Link to="/privacy" className="hover:text-foreground">
-          Privacy
-        </Link>
-      </p>
+      <LegalLinks minimal={false} className="mt-6" />
     </AppShell>
   );
 }

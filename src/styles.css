@@ -1600,3 +1600,84 @@ progress::-webkit-progress-value {
 progress::-moz-progress-bar {
   background: var(--accent);
 }
+
+/* Subtle motion layer. Only fills gaps: elements with their own animation keep it. */
+@layer base {
+  :where(button, [role="button"], a[class*="rounded-full"]):where(:not(:disabled)):active {
+    scale: 0.97;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Page enter. Opacity only, so fixed children are unaffected. */
+  main:where(:not([class*="animate"])) {
+    animation: motion-fade 240ms ease-out;
+  }
+
+  /* Overlays and their panels. ScreenShield and self-animated layers are excluded. */
+  [class~="fixed"][class~="inset-0"][class*="backdrop-blur"]:not(
+      [class*="animate-"],
+      [class*="pointer-events-none"],
+      [class*="z-[200]"],
+      .landing-menu-backdrop
+    ) {
+    animation: motion-fade 180ms ease-out;
+  }
+  [class~="fixed"][class~="inset-0"][class*="backdrop-blur"]:not(
+      [class*="animate-"],
+      [class*="pointer-events-none"],
+      [class*="z-[200]"],
+      .landing-menu-backdrop
+    )
+    > :first-child {
+    animation: motion-rise 240ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+
+  [data-motion="menu"],
+  details[open] > :not(summary) {
+    animation: motion-drop 160ms ease-out backwards;
+  }
+
+  .landing-menu-backdrop[data-closing] {
+    animation: motion-fade 160ms ease-in reverse forwards;
+  }
+  .landing-menu-backdrop[data-closing] .landing-menu-panel {
+    animation: motion-drop 160ms ease-in reverse forwards;
+  }
+
+  /* Cards ease in while scrolling (browsers with scroll-driven animations). */
+  @supports (animation-timeline: view()) {
+    main article:where(:not([class*="animate"], .landing-scroll-reveal)) {
+      animation: motion-reveal linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
+@keyframes motion-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+@keyframes motion-drop {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+@keyframes motion-reveal {
+  from {
+    opacity: 0.35;
+  }
+}

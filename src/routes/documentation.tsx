@@ -1,3 +1,4 @@
+import { useAuth } from "@/hooks/use-auth";
 import { LegalLinks } from "@/components/LegalLinks";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -91,6 +92,28 @@ const DOC_GROUPS: DocGroup[] = [
               "Same / Nah — a lightweight response that shows where a thought lands with you.",
               "MyThing. / MyQuote. — shareable visual cards made from your own words.",
               "Same Credits — a reward balance for selected features and future product paths.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "install",
+        title: "Install & get around",
+        eyebrow: "Start here",
+        icon: Orbit,
+        intro: "Use SameThing. in the browser or add it to your home screen.",
+        sections: [
+          {
+            heading: "Install",
+            bullets: [
+              "Choose Install app or Add to Home Screen in your browser.",
+              "An installed app gives the side menus more stable edge gestures.",
+            ],
+          },
+          {
+            heading: "Without an account",
+            paragraphs: [
+              "You can browse public Things and Quotes. Posting, voting, liking, commenting, following and reporting require sign-in.",
             ],
           },
         ],
@@ -215,6 +238,30 @@ const DOC_GROUPS: DocGroup[] = [
             heading: "Ownership and anonymity",
             paragraphs: [
               "An anonymous Thing still has an owner in the system for editing, deletion, moderation and account controls. Anonymous display hides the author identity from ordinary readers; it does not change who can see the Thing or remove the service’s owner association.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "drafts",
+        title: "Drafts & scheduling",
+        eyebrow: "How it works",
+        icon: Quote,
+        intro: "Keep an unfinished Thing, or choose when it goes out.",
+        sections: [
+          {
+            heading: "Drafts",
+            bullets: [
+              "Up to 20 drafts are kept in this browser only.",
+              "A draft holds your text, up to three tags and your anonymity and comment choices.",
+              "Opening a draft asks before replacing unsaved writing.",
+            ],
+          },
+          {
+            heading: "Scheduling",
+            bullets: [
+              "Turn on scheduling and pick a future date and time.",
+              "Open a scheduled Thing again to change it before it is published.",
             ],
           },
         ],
@@ -456,6 +503,29 @@ const DOC_GROUPS: DocGroup[] = [
             paragraphs: [
               "The Web App notification control requests permission only after an explicit tap. Once enabled, newly fetched Inbox items are deduplicated locally on that device and handed to the browser or installed PWA service worker with their safe deep link.",
               "The current release is designed for an authenticated app session and does not claim closed-browser delivery. Full background Push API delivery would require a separately configured subscription, server key and event-delivery service.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "saved",
+        title: "Saved, archived & undo",
+        eyebrow: "Your account",
+        icon: SlidersHorizontal,
+        intro: "Where your past actions live and how to reverse them.",
+        sections: [
+          {
+            heading: "History",
+            paragraphs: [
+              "Open Settings → Account settings → My activity to see Likes, Votes, Comments and Saved Things, and undo each from its row.",
+            ],
+          },
+          {
+            heading: "Archive",
+            bullets: [
+              "Archived Things are visible only to you.",
+              "Restore within 30 days; after that they are deleted for good.",
+              "Permanent deletion also removes votes and comments.",
             ],
           },
         ],
@@ -759,6 +829,58 @@ const DOC_GROUPS: DocGroup[] = [
         ],
       },
       {
+        id: "support",
+        title: "Contact support",
+        eyebrow: "Trust & safety",
+        icon: Orbit,
+        intro: "Tell the team what went wrong and get a reply.",
+        sections: [
+          {
+            heading: "Before sending",
+            bullets: [
+              "Write a short subject (up to 120 characters).",
+              "Describe what happened (up to 3,000 characters).",
+              "Add the email address for our reply.",
+              "Optionally attach one image of up to 3 MB.",
+            ],
+          },
+          {
+            heading: "After sending",
+            paragraphs: [
+              "The reply is sent to your email, and your Inbox lets you know when it has been sent.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "troubleshooting",
+        title: "Troubleshooting",
+        eyebrow: "Trust & safety",
+        icon: Orbit,
+        intro: "Quick checks for common problems.",
+        sections: [
+          {
+            heading: "The page or icon looks old",
+            bullets: [
+              "Reload the page.",
+              "For an installed app, remove it and add it again to refresh its icon.",
+            ],
+          },
+          {
+            heading: "A draft is missing",
+            paragraphs: [
+              "Drafts stay on one device and browser. They are removed when you post, delete them, clear site data or after 30 days.",
+            ],
+          },
+          {
+            heading: "Still stuck",
+            paragraphs: [
+              "Contact support with the page you were on and what you expected to happen.",
+            ],
+          },
+        ],
+      },
+      {
         id: "maintenance",
         title: "Maintenance",
         eyebrow: "Trust & safety / 04",
@@ -876,6 +998,7 @@ const ALL_DOC_PAGES = DOC_GROUPS.flatMap((group) => group.pages);
 function DocumentationPage() {
   const { q: initialQuery, menu } = Route.useSearch();
   const [activeId, setActiveId] = useState("welcome");
+  const { user } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [query, setQuery] = useState(initialQuery ?? "");
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(() =>
@@ -1098,13 +1221,34 @@ function DocumentationPage() {
             )}
           </div>
           <div className="border-t border-border/60 p-4 sm:p-5">
-            <Link
-              to="/"
-              onClick={() => setSidebarOpen(false)}
-              className="flex items-center justify-center gap-2 rounded-full border border-border bg-background/60 px-3 py-2.5 text-xs text-foreground transition-colors hover:border-accent/50 hover:text-accent"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" /> Back to the room
-            </Link>
+            {user ? (
+              <Link
+                to="/"
+                onClick={() => setSidebarOpen(false)}
+                className="flex items-center justify-center gap-2 rounded-full border border-border bg-background/60 px-3 py-2.5 text-xs text-foreground transition-colors hover:border-accent/50 hover:text-accent"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" /> Back to the room
+              </Link>
+            ) : (
+              <div className="flex items-center justify-center gap-2">
+                <Link
+                  to="/auth"
+                  search={{ mode: "signin" }}
+                  onClick={() => setSidebarOpen(false)}
+                  className="rounded-full border border-border px-4 py-2 text-xs text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  to="/auth"
+                  search={{ mode: "signup" }}
+                  onClick={() => setSidebarOpen(false)}
+                  className="pressable rounded-full bg-accent px-4 py-2 text-xs font-medium text-accent-foreground"
+                >
+                  Join
+                </Link>
+              </div>
+            )}
           </div>
         </aside>
 

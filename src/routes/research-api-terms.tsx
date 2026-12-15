@@ -1,3 +1,4 @@
+import { LegalLinks } from "@/components/LegalLinks";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import { z } from "zod";
@@ -224,25 +225,7 @@ function ResearchApiTermsPage() {
         </Section>
       </article>
 
-      {!minimal && (
-        <p className="mt-10 text-center text-[11px] uppercase tracking-widest text-muted-foreground">
-          <Link to="/research-api" className="hover:text-foreground">
-            Apply
-          </Link>
-          <span className="mx-2">·</span>
-          <Link to="/terms" search={{ minimal: "true" }} className="hover:text-foreground">
-            Terms
-          </Link>
-          <span className="mx-2">·</span>
-          <Link to="/privacy" search={{ minimal: "true" }} className="hover:text-foreground">
-            Privacy
-          </Link>
-          <span className="mx-2">·</span>
-          <Link to="/faq" search={{ minimal: "true" }} className="hover:text-foreground">
-            FAQ
-          </Link>
-        </p>
-      )}
+      {!minimal && <LegalLinks minimal={false} className="mt-10" />}
     </>
   );
   return <LegalLayout>{content}</LegalLayout>;

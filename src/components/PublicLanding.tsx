@@ -49,7 +49,7 @@ function MenuItem({ item, onClose }: { item: (typeof menuItems)[number]; onClose
   const Icon = item.icon;
   const content = (
     <>
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-border/70 bg-card text-accent">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border/70 bg-background text-accent">
         <Icon className="h-4 w-4" strokeWidth={1.6} />
       </span>
       <span className="min-w-0 flex-1">
@@ -96,6 +96,12 @@ function MenuItem({ item, onClose }: { item: (typeof menuItems)[number]; onClose
 }
 
 function LandingMenu({ onClose }: { onClose: () => void }) {
+  const [closing, setClosing] = useState(false);
+  // Let the exit animation play before the menu unmounts.
+  const close = () => {
+    setClosing(true);
+    window.setTimeout(onClose, 160);
+  };
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     const previousOverscrollBehavior = document.body.style.overscrollBehavior;
@@ -108,7 +114,10 @@ function LandingMenu({ onClose }: { onClose: () => void }) {
   }, []);
 
   return (
-    <div className="landing-menu-backdrop fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-background/75 px-3 pt-3 backdrop-blur-md">
+    <div
+      data-closing={closing || undefined}
+      className="landing-menu-backdrop fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-background/75 px-3 pt-3 backdrop-blur-md"
+    >
       <div className="landing-menu-panel mx-auto max-h-[calc(100dvh-1.5rem)] max-w-6xl overflow-y-auto overscroll-contain rounded-[2rem] border border-accent/25 bg-card shadow-[0_30px_100px_rgba(0,0,0,0.42)]">
         <div className="flex items-center justify-between border-b border-border/70 px-5 py-4 sm:px-7">
           <div>
@@ -117,7 +126,7 @@ function LandingMenu({ onClose }: { onClose: () => void }) {
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             className="pressable grid h-10 w-10 place-items-center rounded-full border border-border bg-background text-foreground"
             aria-label="Close menu"
           >
@@ -284,21 +293,14 @@ const SEARCH_VOCABULARY = [
   "Support",
 ];
 
+/** Completes the whole query only, so terms are never chained ("appearance search"). */
 function getSuggestion(value: string): string {
-  if (!value || /\s$/.test(value)) return "";
+  if (value.length < 2 || /\s$/.test(value)) return "";
   const lower = value.toLowerCase();
-  // Try the whole input first (multi-word entries), then the last word.
-  const whole = SEARCH_VOCABULARY.find(
-    (entry) => entry.toLowerCase().startsWith(lower) && entry.length > value.length,
+  const match = SEARCH_VOCABULARY.find(
+    (entry) => entry.length > value.length && entry.toLowerCase().startsWith(lower),
   );
-  if (whole) return whole.slice(value.length);
-  const lastWord = value.split(/\s+/).pop() ?? "";
-  if (!lastWord) return "";
-  const lw = lastWord.toLowerCase();
-  const match = SEARCH_VOCABULARY.map((entry) => entry.split(/\s+/)[0]).find(
-    (word) => word.toLowerCase().startsWith(lw) && word.length > lastWord.length,
-  );
-  return match ? match.slice(lastWord.length) : "";
+  return match ? match.slice(value.length) : "";
 }
 
 export function PublicLanding() {
@@ -348,12 +350,8 @@ export function PublicLanding() {
               onChange={(event) => setQuickSearch(event.target.value.slice(0, 80))}
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
-                  if (suggestion) {
-                    event.preventDefault();
-                    acceptSuggestion();
-                  } else {
-                    openQuickSearch();
-                  }
+                  event.preventDefault();
+                  openQuickSearch();
                 } else if (
                   (event.key === "Tab" || event.key === "ArrowRight") &&
                   suggestion &&
@@ -427,10 +425,9 @@ export function PublicLanding() {
         </section>
 
         <section id="how-it-works" className="border-y border-border/60 bg-card/20">
-          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:px-8 lg:py-20">
+          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:px-8 lg:py-12">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.2em] text-accent">The quiet loop</p>
-              <h2 className="mt-3 max-w-md font-serif text-2xl leading-tight text-foreground sm:text-3xl">
+              <h2 className="max-w-md font-serif text-2xl leading-tight text-foreground sm:text-3xl">
                 Notice. Drop. Recognise.
               </h2>
               <p className="mt-4 max-w-sm text-sm leading-5 text-muted-foreground">
@@ -463,11 +460,10 @@ export function PublicLanding() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+        <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
           <div className="grid gap-4 lg:grid-cols-[0.72fr_1.28fr] lg:items-end">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.2em] text-accent">Thoughts</p>
-              <h2 className="mt-3 font-serif text-2xl leading-tight text-foreground sm:text-3xl">
+              <h2 className="font-serif text-2xl leading-tight text-foreground sm:text-3xl">
                 Some thoughts arrive quietly.
               </h2>
             </div>

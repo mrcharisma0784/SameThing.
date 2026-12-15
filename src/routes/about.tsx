@@ -76,25 +76,7 @@ function AboutSameThingPage() {
           </div>
         </section>
 
-        <section className="mt-14 grid gap-4 lg:mt-20 lg:grid-cols-[0.85fr_1.15fr] lg:items-stretch">
-          <div className="rounded-3xl border border-accent/25 bg-accent/10 p-6 sm:p-8">
-            <p className="text-[11px] uppercase tracking-[0.22em] text-accent">Why it exists</p>
-            <h2 className="mt-4 max-w-md font-serif text-2xl leading-tight tracking-[-0.03em] sm:text-3xl">
-              Not every thought needs an audience. Some need a place.
-            </h2>
-            <p className="mt-4 max-w-md text-[15px] leading-7 text-muted-foreground">
-              Social spaces often reward certainty, speed and polish. SameThing. makes room for the
-              opposite: a half-formed idea, a passing feeling and the small relief of being met
-              there.
-            </p>
-            <Link
-              to="/documentation"
-              className="mt-7 inline-flex items-center gap-2 rounded-full border border-accent/40 bg-background/60 px-4 py-2.5 text-sm text-foreground transition-colors hover:bg-background"
-            >
-              Read how it works <ArrowRight className="h-4 w-4 text-accent" />
-            </Link>
-          </div>
-
+        <section className="mt-8 lg:mt-12">
           <div className="rounded-3xl border border-border bg-card/45 p-6 sm:p-8">
             <div className="flex items-end justify-between gap-4">
               <div>
@@ -153,9 +135,8 @@ function AboutSameThingPage() {
           </div>
         </section>
 
-        <section className="mt-14 border-b border-border/70 py-12 text-center sm:mt-20 sm:py-14">
-          <p className="text-[11px] uppercase tracking-[0.22em] text-accent">A room to return to</p>
-          <h2 className="mx-auto mt-3 max-w-2xl font-serif text-3xl leading-[1.05] tracking-[-0.03em] sm:text-4xl">
+        <section className="border-b border-border/70 py-8 text-center sm:py-10">
+          <h2 className="mx-auto max-w-2xl font-serif text-3xl leading-[1.05] tracking-[-0.03em] sm:text-4xl">
             Leave something honest. See what comes back.
           </h2>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5">

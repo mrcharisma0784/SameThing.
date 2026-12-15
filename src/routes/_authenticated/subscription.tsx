@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { LegalLinks } from "@/components/LegalLinks";
+import { createFileRoute } from "@tanstack/react-router";
 import { SettingsBackLink } from "@/components/SettingsBackLink";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -297,15 +298,7 @@ function SubscriptionPage() {
           </p>
           <p className="mt-3 text-sm text-muted-foreground">No payments yet.</p>
         </section>
-        <p className="mt-6 text-center text-[11px] uppercase tracking-widest text-muted-foreground">
-          <Link to="/terms" className="hover:text-foreground">
-            Terms
-          </Link>{" "}
-          ·{" "}
-          <Link to="/privacy" className="hover:text-foreground">
-            Privacy
-          </Link>
-        </p>
+        <LegalLinks minimal={false} className="mt-6" />
       </AppShell>
     </OnboardingGate>
   );

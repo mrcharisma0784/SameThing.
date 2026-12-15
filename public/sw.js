@@ -1,6 +1,6 @@
 // SameThing. — minimal service worker
 // Network-first for HTML navigations, cache-first for hashed static assets.
-const CACHE = "samething-v15";
+const CACHE = "samething-v16";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

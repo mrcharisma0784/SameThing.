@@ -635,6 +635,7 @@ export function ThingCard({
           </button>
           <div
             ref={menuPanelRef}
+            data-motion="menu"
             aria-hidden={!menuOpen}
             inert={!menuOpen}
             style={menuPlacementStyle(menuPlacement)}

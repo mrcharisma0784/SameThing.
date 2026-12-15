@@ -1,6 +1,6 @@
+import { LegalLinks } from "@/components/LegalLinks";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
-import { ChevronLeft } from "lucide-react";
 import { getSiteUrl } from "@/lib/site-url";
 import { z } from "zod";
 
@@ -29,14 +29,6 @@ function TermsPage() {
   const { minimal } = Route.useSearch();
   const content = (
     <>
-      {!minimal && (
-        <Link
-          to="/"
-          className="mb-3 inline-flex items-center gap-1 text-xs uppercase tracking-widest text-muted-foreground hover:text-foreground"
-        >
-          <ChevronLeft className="h-3.5 w-3.5" /> back
-        </Link>
-      )}
       <h1 className="brand-mark text-4xl text-foreground">
         Terms<span className="dot">.</span>
       </h1>
@@ -349,17 +341,7 @@ function TermsPage() {
         </Section>
       </article>
 
-      {!minimal && (
-        <p className="mt-10 text-center text-[11px] uppercase tracking-widest text-muted-foreground">
-          <Link to="/privacy" className="hover:text-foreground">
-            Privacy
-          </Link>
-          <span className="mx-2">·</span>
-          <Link to="/faq" className="hover:text-foreground">
-            FAQ
-          </Link>
-        </p>
-      )}
+      {!minimal && <LegalLinks minimal={false} className="mt-10" />}
     </>
   );
   return minimal ? <LegalLayout>{content}</LegalLayout> : <AppShell>{content}</AppShell>;

@@ -1,4 +1,5 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { LegalLinks } from "@/components/LegalLinks";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/AppShell";
@@ -423,19 +424,7 @@ function SettingsPage() {
           <LogOut className="h-4 w-4" /> Sign out
         </button>
 
-        <p className="mt-6 text-center text-[11px] uppercase tracking-widest text-muted-foreground">
-          <Link to="/terms" className="hover:text-foreground">
-            Terms
-          </Link>{" "}
-          ·{" "}
-          <Link to="/privacy" className="hover:text-foreground">
-            Privacy
-          </Link>{" "}
-          ·{" "}
-          <Link to="/faq" className="hover:text-foreground">
-            FAQ
-          </Link>
-        </p>
+        <LegalLinks minimal={false} className="mt-6" />
       </AppShell>
     </OnboardingGate>
   );

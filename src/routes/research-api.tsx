@@ -264,6 +264,8 @@ function ResearchApiPage() {
                 </SelectTrigger>
                 <SelectContent
                   position="popper"
+                  side="top"
+                  avoidCollisions={false}
                   sideOffset={6}
                   className="w-(--radix-select-trigger-width) rounded-2xl border-border bg-card p-1 text-foreground shadow-[0_20px_60px_rgba(0,0,0,0.4)]"
                 >

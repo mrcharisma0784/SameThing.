@@ -531,6 +531,7 @@ function QuoteDetailPage() {
             {menuOpen && (
               <div
                 ref={menuPanelRef}
+                data-motion="menu"
                 style={menuPlacementStyle(menuPlacement)}
                 className="absolute right-0 top-10 z-20 w-48 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-1.5 shadow-xl"
               >
