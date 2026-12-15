@@ -35,7 +35,7 @@ const FIXES = [
   },
   {
     title: "AI tag suggestions aren't showing.",
-    body: "Suggestions may take a moment to appear. If they stay missing, refresh the page and make sure the Thing has enough text for useful tag suggestions.",
+    body: "Suggestions may take a moment to appear. If they stay missing, refresh the page and make sure the thing has enough text for a useful suggestion.",
   },
   {
     title: "I can't change my username.",

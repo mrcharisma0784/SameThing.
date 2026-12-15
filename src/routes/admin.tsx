@@ -1,4 +1,5 @@
 import { DatePicker } from "@/components/ui/date-picker";
+import { StarsDisplay } from "@/components/StarRating";
 import { AppSelect } from "@/components/ui/app-select";
 import { confirmDialog } from "@/components/ui/confirm";
 import { PromotionsPanel } from "@/components/PromotionsPanel";
@@ -1292,6 +1293,7 @@ function UserDetail({ id, onClose }: { id: string; onClose: () => void }) {
                   (f: {
                     id: string;
                     message: string;
+                    rating?: number | null;
                     created_at: string;
                     replied_at: string | null;
                   }) => (
@@ -1299,6 +1301,7 @@ function UserDetail({ id, onClose }: { id: string; onClose: () => void }) {
                       key={f.id}
                       className="rounded-xl border border-border/80 bg-background/60 p-3"
                     >
+                      <StarsDisplay value={f.rating} className="mb-1.5" />
                       <p className="line-clamp-4 text-sm leading-5 text-foreground">{f.message}</p>
                       <span className="mt-2 block text-xs text-muted-foreground">
                         {new Date(f.created_at).toLocaleDateString()}{" "}
@@ -2506,6 +2509,7 @@ function FeedbackPanel() {
     Array<{
       id: string;
       message: string;
+      rating: number | null;
       user_id: string | null;
       created_at: string;
       replied_at: string | null;
@@ -2542,6 +2546,9 @@ function FeedbackPanel() {
                     Replied {new Date(f.replied_at).toLocaleDateString()}
                   </span>
                 )}
+              </div>
+              <div className="mt-1.5">
+                <StarsDisplay value={f.rating} />
               </div>
               <p className="mt-1 whitespace-pre-wrap text-sm">{f.message}</p>
               {f.user_id && (

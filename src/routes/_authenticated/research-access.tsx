@@ -11,6 +11,7 @@ import { OnboardingGate } from "@/components/OnboardingGate";
 import { SettingsBackLink } from "@/components/SettingsBackLink";
 import { SettingsPageSkeleton } from "@/components/ThingCardSkeleton";
 import { getMyApiDashboard, revokeMyApiKey } from "@/lib/api/api-access.functions";
+import { ApiPlanPicker } from "@/components/ApiPlanPicker";
 import { API_PLAN_KEYS, API_RATE_PLANS } from "@/lib/api/api-catalog";
 import { getSiteUrl } from "@/lib/site-url";
 
@@ -184,10 +185,8 @@ function ResearchAccessPage() {
                 <div className="mt-3 flex items-center gap-3 rounded-xl border border-border bg-background/40 p-3">
                   <Gauge className="h-5 w-5 text-accent" />
                   <p className="text-sm text-foreground">
-                    {plan.requestsPerMinute}/min ·{" "}
-                    {plan.requestsPerDay == null
-                      ? "Agreed"
-                      : `${plan.requestsPerDay.toLocaleString()}/day`}
+                    {plan.requestsPerMinute?.toLocaleString() ?? "Agreed"}/min ·{" "}
+                    {plan.requestsPerDay?.toLocaleString() ?? "Agreed"}/day
                   </p>
                 </div>
                 <Link
@@ -222,25 +221,8 @@ function ResearchAccessPage() {
             {!isLoading && !error && !key && !waiting && (
               <section className={card}>
                 <p className={eyebrow}>Choose a plan</p>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  {API_PLAN_KEYS.map((id) => (
-                    <button
-                      key={id}
-                      type="button"
-                      aria-pressed={selected === id}
-                      onClick={() => setSelected(id)}
-                      className={`rounded-2xl border p-3 text-left transition-colors ${selected === id ? "border-accent bg-accent/10" : "border-border"}`}
-                    >
-                      <p className="font-serif text-xl text-foreground">
-                        {API_RATE_PLANS[id].label}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {id === "enterprise"
-                          ? "Agreed with you"
-                          : `${API_RATE_PLANS[id].monthlyCredits.toLocaleString()} Tokens / month`}
-                      </p>
-                    </button>
-                  ))}
+                <div className="mt-3">
+                  <ApiPlanPicker value={selected} onChange={setSelected} />
                 </div>
                 <Link
                   to="/research-api"

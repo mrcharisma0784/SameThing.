@@ -6,18 +6,11 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Brand } from "@/components/Brand";
 import { LegalLinks } from "@/components/LegalLinks";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { ApiPlanPicker } from "@/components/ApiPlanPicker";
 import { useAuth } from "@/hooks/use-auth";
 import { submitApiAccessRequest } from "@/lib/api/api-access.functions";
 import {
   API_PLAN_KEYS,
-  API_RATE_PLANS,
   API_SCOPE_DETAILS,
   API_SCOPES_OPEN,
   type ApiOpenScope,
@@ -275,38 +268,8 @@ function ResearchApiPage() {
             </fieldset>
 
             <div className="block text-xs text-muted-foreground">
-              <span id="plan-label">Plan</span>
-              <Select value={plan} onValueChange={(value) => setPlan(value as ApiRatePlan)}>
-                <SelectTrigger
-                  aria-labelledby="plan-label"
-                  className="mt-1.5 h-auto rounded-xl border-border bg-background px-3 py-2.5 text-sm text-foreground shadow-none transition-colors hover:border-accent/50 focus:border-accent/60 focus:ring-0 data-[state=open]:border-accent/60"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent
-                  position="popper"
-                  side="top"
-                  avoidCollisions={false}
-                  sideOffset={6}
-                  className="w-(--radix-select-trigger-width) rounded-2xl border-border bg-card p-1 text-foreground shadow-[0_20px_60px_rgba(0,0,0,0.4)]"
-                >
-                  {API_PLAN_KEYS.map((key) => {
-                    const item = API_RATE_PLANS[key];
-                    return (
-                      <SelectItem
-                        key={key}
-                        value={key}
-                        className="cursor-pointer rounded-xl py-2.5 pl-3 pr-9 text-sm focus:bg-accent/15 focus:text-foreground data-[state=checked]:text-accent"
-                      >
-                        {item.label}
-                        {item.requestsPerMinute
-                          ? ` · ${item.requestsPerMinute}/min · ${item.requestsPerDay}/day`
-                          : " · agreed with you"}
-                      </SelectItem>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
+              <span className="mb-2 block">Plan</span>
+              <ApiPlanPicker value={plan} onChange={setPlan} />
             </div>
 
             <label className="flex cursor-pointer items-start gap-3 text-xs leading-5 text-muted-foreground">

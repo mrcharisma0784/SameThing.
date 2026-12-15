@@ -113,6 +113,7 @@ export type Database = {
           created_at: string;
           id: string;
           message: string;
+          rating: number | null;
           replied_at: string | null;
           replied_by: string | null;
           user_agent: string | null;
@@ -122,6 +123,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           message: string;
+          rating?: number | null;
           replied_at?: string | null;
           replied_by?: string | null;
           user_agent?: string | null;
@@ -131,6 +133,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           message?: string;
+          rating?: number | null;
           replied_at?: string | null;
           replied_by?: string | null;
           user_agent?: string | null;

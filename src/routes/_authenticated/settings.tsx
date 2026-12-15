@@ -31,6 +31,7 @@ import {
   Megaphone,
 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
+import { StarRating } from "@/components/StarRating";
 import { sendFeedback } from "@/lib/api/feedback.functions";
 import { getAchievementOverview } from "@/lib/api/achievements.functions";
 import { getSiteUrl } from "@/lib/site-url";
@@ -154,6 +155,7 @@ function SettingsPage() {
       : compactLanguages;
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [rating, setRating] = useState(0);
   const [sending, setSending] = useState(false);
   const sendFn = useServerFn(sendFeedback);
   const feedbackRef = useRef<HTMLDivElement>(null);
@@ -186,6 +188,7 @@ function SettingsPage() {
     const res = await sendFn({
       data: {
         message: feedback.trim(),
+        rating: rating || null,
         user_agent: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 500) : "",
       },
     });
@@ -195,6 +198,7 @@ function SettingsPage() {
       return;
     }
     setFeedback("");
+    setRating(0);
     setFeedbackOpen(false);
     toast.success("Thanks — we read every one.");
   };
@@ -341,6 +345,7 @@ function SettingsPage() {
                 <Label className="text-xs uppercase tracking-widest text-muted-foreground">
                   Your feedback
                 </Label>
+                <StarRating value={rating} onChange={setRating} className="mt-3" />
                 <Textarea
                   value={feedback}
                   onChange={(e) => setFeedback(e.target.value.slice(0, 2000))}
@@ -350,10 +355,13 @@ function SettingsPage() {
                 />
                 <div className="mt-3 flex items-center justify-end gap-2">
                   <Button
-                    variant="ghost"
+                    type="button"
+                    variant="outline"
+                    className="rounded-full"
                     onClick={() => {
                       setFeedbackOpen(false);
                       setFeedback("");
+                      setRating(0);
                     }}
                   >
                     Cancel

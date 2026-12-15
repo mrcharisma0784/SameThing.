@@ -235,7 +235,7 @@ export const adminUserDetail = createServerFn({ method: "GET" })
           .limit(50),
         supabaseAdmin
           .from("feedback")
-          .select("id, message, created_at, replied_at")
+          .select("id, message, rating, created_at, replied_at")
           .eq("user_id", data.id)
           .order("created_at", { ascending: false })
           .limit(30),
@@ -1085,7 +1085,9 @@ export const adminListFeedback = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     let q = supabaseAdmin
       .from("feedback")
-      .select("id, user_id, message, user_agent, created_at, replied_at", { count: "exact" })
+      .select("id, user_id, message, rating, user_agent, created_at, replied_at", {
+        count: "exact",
+      })
       .order("created_at", { ascending: false })
       .range(data.offset, data.offset + data.limit - 1);
     if (data.onlyOpen) q = q.is("replied_at", null);

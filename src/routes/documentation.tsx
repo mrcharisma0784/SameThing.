@@ -15,6 +15,7 @@ import {
   FileCode2,
   Heart,
   LockKeyhole,
+  Menu,
   Orbit,
   Quote,
   Search,
@@ -1126,13 +1127,21 @@ function DocumentationPage() {
             >
               <ArrowLeft className="h-3.5 w-3.5" /> Back to the room
             </Link>
+            <button
+              type="button"
+              aria-label={sidebarOpen ? "Close documentation menu" : "Open documentation menu"}
+              aria-expanded={sidebarOpen}
+              onClick={() => {
+                keepSidebarOpenOnInteraction();
+                setSidebarOpen((open) => !open);
+              }}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background/60 text-foreground transition-colors hover:border-accent/50 hover:text-accent lg:hidden"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
           </div>
         </div>
       </header>
-
-      <p className="mx-auto max-w-[90rem] px-4 pt-3 text-center text-[11px] leading-4 text-muted-foreground sm:px-6 lg:hidden">
-        Browser edge-swipe can act as Back. Install the app for a stable side menu.
-      </p>
 
       {sidebarOpen && (
         <button

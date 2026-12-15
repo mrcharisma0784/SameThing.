@@ -15,6 +15,14 @@ const TABS: Array<{ kind: ActivityKind; label: string; undo: string }> = [
   { kind: "save", label: "Saved", undo: "Unsave" },
 ];
 
+type ActivityItem = {
+  id: string;
+  thingId: string;
+  createdAt: string;
+  title: string | null;
+  detail: string | null;
+};
+
 export function ActivityHistory() {
   const qc = useQueryClient();
   const fetchItems = useServerFn(getMyInteractions);
@@ -32,13 +40,7 @@ export function ActivityHistory() {
     queryKey: ["my-interactions", kind],
     queryFn: () => fetchItems({ data: { kind } }),
   });
-  const items: Array<{
-    id: string;
-    thingId: string;
-    createdAt: string;
-    title: string | null;
-    detail: string | null;
-  }> = data?.items ?? [];
+  const items: ActivityItem[] = data?.items ?? [];
 
   const undo = async (id: string, thingId: string) => {
     if (kind === "comment" && confirmId !== id) {

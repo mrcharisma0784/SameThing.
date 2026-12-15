@@ -33,7 +33,7 @@ export const suggestTags = createServerFn({ method: "POST" })
     };
     const { data: prof } = profileResult;
     if (effectivePlan(prof) !== "premium") {
-      return { tags: [] as string[], type: null, error: "premium" as string | null };
+      return { tags: [] as string[], error: "premium" as string | null };
     }
 
     const allowed = Array.from(new Set([...TAGS, ...data.extra_tags.map((t) => t.toLowerCase())]));
