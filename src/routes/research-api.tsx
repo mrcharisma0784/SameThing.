@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { z } from "zod";
 import { toast } from "sonner";
 import { Brand } from "@/components/Brand";
 import { LegalLinks } from "@/components/LegalLinks";
@@ -30,6 +31,10 @@ import {
 import { getSiteUrl } from "@/lib/site-url";
 
 export const Route = createFileRoute("/research-api")({
+  validateSearch: z.object({
+    plan: z.string().optional().catch(undefined),
+    from: z.string().optional().catch(undefined),
+  }),
   head: () => ({
     meta: [
       { title: "Research API · Apply · SameThing." },
@@ -49,6 +54,8 @@ const field =
 
 function ResearchApiPage() {
   const { user, profile } = useAuth();
+  const { plan: wantedPlan, from } = Route.useSearch();
+  const fromSettings = from === "settings";
   const submit = useServerFn(submitApiAccessRequest);
   const [name, setName] = useState("");
   const [organization, setOrganization] = useState("");
@@ -58,10 +65,9 @@ function ResearchApiPage() {
   const [plan, setPlan] = useState<ApiRatePlan>("hobby");
   useEffect(() => {
     // Preselect the plan chosen on the settings page.
-    const wanted = new URLSearchParams(window.location.search).get("plan");
-    const match = API_PLAN_KEYS.find((key) => key === wanted);
+    const match = API_PLAN_KEYS.find((key) => key === wantedPlan);
     if (match) setPlan(match);
-  }, []);
+  }, [wantedPlan]);
   const [scopes, setScopes] = useState<Set<ApiOpenScope>>(new Set(API_SCOPES_OPEN));
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -118,12 +124,21 @@ function ResearchApiPage() {
           <Link to="/" aria-label="Back to SameThing home">
             <Brand size="sm" />
           </Link>
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/70 px-3 py-2 text-xs text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" /> Landing Page
-          </Link>
+          {fromSettings ? (
+            <Link
+              to="/settings"
+              className="inline-flex items-center gap-2 rounded-full border border-border bg-background/60 px-3 py-2 text-xs uppercase tracking-widest text-foreground transition-colors hover:border-accent/50 hover:text-accent"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" /> Settings
+            </Link>
+          ) : (
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/70 px-3 py-2 text-xs text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" /> Landing Page
+            </Link>
+          )}
         </div>
       </header>
 

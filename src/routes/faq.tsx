@@ -131,7 +131,7 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "How does PremiumThing. work?",
-    a: "PremiumThing. includes all 11 premium app themes, the full Premium profile-icon and share-card palette catalogue, AI tag and Type suggestions, more custom-tag room, Time Capsule, Find my twin, supported Credit-free Boost paths, free saved theme changes, Premium styling and 25 Same Credits once per active month. Payment activation is not currently live.",
+    a: "PremiumThing. includes all 11 premium app themes, the full Premium profile-icon and share-card palette catalogue, AI tag suggestions, more custom-tag room, Time Capsule, Find my twin, supported Credit-free Boost paths, free saved theme changes, Premium styling and 25 Same Credits once per active month. Payment activation is not currently live.",
   },
   {
     q: "What are the profile icons?",
@@ -170,12 +170,12 @@ const FAQS: Array<{ q: string; a: string }> = [
     a: "After a request is approved, a scoped key appears only in the owner's API Dashboard, never in Admin. Keep it secret: it is personal to your workspace, is stored hashed with an encrypted copy for the dashboard, and can be revoked. See the Terms of Research API.",
   },
   {
-    q: "What are API Credits?",
-    a: "API Credits are the Research API's usage allowance. Each plan adds a monthly allowance; a successful request costs 1 API Credit per 10 rows returned (minimum 1), metrics cost 2 and community 5. They have no cash value and are separate from Same Credits.",
+    q: "What are API Tokens?",
+    a: "API Tokens are the Research API's usage allowance. Each plan adds a monthly allowance; a successful request costs 1 API Token per 10 rows returned (minimum 1), metrics cost 2 and community 5. They have no cash value and are separate from Same Credits.",
   },
   {
-    q: "Can I buy API Credits or Same Credits?",
-    a: "Not yet. Payments are not live: the Research API's first period is free and API Credits cannot be bought. Same Credits are a separate in-app feature.",
+    q: "Can I buy API Tokens or Same Credits?",
+    a: "Not yet. Payments are not live: the Research API's first period is free and API Tokens cannot be bought. Same Credits are a separate in-app feature.",
   },
   {
     q: "Who reviews reports?",
@@ -352,10 +352,10 @@ const FAQ_CATEGORY_BY_QUESTION: Record<string, FaqCategory> = {
   "What is Boost MyThing. or Highlight MyThing.?": "Plans, Credits & payments",
   "Are Boost and card payments active?": "Plans, Credits & payments",
   "How does PremiumThing. work?": "Plans, Credits & payments",
-  "Can I buy API Credits or Same Credits?": "Plans, Credits & payments",
+  "Can I buy API Tokens or Same Credits?": "Plans, Credits & payments",
   "Is there a researcher API?": "Research API",
   "How are Research API keys handled?": "Research API",
-  "What are API Credits?": "Research API",
+  "What are API Tokens?": "Research API",
   "How do I report a Thing or comment?": "Safety & support",
   "What triggers a warning or suspension?": "Safety & support",
   "Who reviews reports?": "Safety & support",

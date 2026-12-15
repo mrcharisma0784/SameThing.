@@ -1,6 +1,5 @@
 import { LegalLinks } from "@/components/LegalLinks";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronLeft } from "lucide-react";
 import { z } from "zod";
 import { RESEARCH_API_TERMS_VERSION } from "@/lib/api/research-availability";
 import { getSiteUrl } from "@/lib/site-url";
@@ -30,14 +29,6 @@ function ResearchApiTermsPage() {
   const { minimal } = Route.useSearch();
   const content = (
     <>
-      {!minimal && (
-        <Link
-          to="/"
-          className="mb-3 inline-flex items-center gap-1 text-xs uppercase tracking-widest text-muted-foreground hover:text-foreground"
-        >
-          <ChevronLeft className="h-3.5 w-3.5" /> back
-        </Link>
-      )}
       <h1 className="brand-mark text-4xl text-foreground">
         Terms of Research API<span className="dot">.</span>
       </h1>
@@ -156,19 +147,19 @@ function ResearchApiTermsPage() {
             that apply to you, including any approval your institution requires.
           </p>
           <p className="text-muted-foreground">
-            We keep your application, your key details, your API Credit records and a log of your
+            We keep your application, your key details, your API Token records and a log of your
             requests (route, time, status and size, not the content of results) to run and protect
             the service. See the Privacy Policy for retention.
           </p>
         </Section>
 
-        <Section title="7. Limits and API Credits">
+        <Section title="7. Limits and API Tokens">
           <p className="text-muted-foreground">
             Each plan has a per-minute and a per-day request limit and a monthly allowance of API
-            Credits. A request that succeeds uses API Credits as published in the documentation;
-            when your Credits run out the API stops returning data until the next allowance. API
-            Credits have no cash value, cannot be sold or transferred, are separate from Same
-            Credits and Premium, and can be corrected where they were granted or used in error.
+            Tokens. A request that succeeds uses API Tokens as published in the documentation; when
+            your Tokens run out the API stops returning data until the next allowance. API Tokens
+            have no cash value, cannot be sold or transferred, are separate from Same Credits and
+            Premium, and can be corrected where they were granted or used in error.
           </p>
           <p className="text-muted-foreground">
             The first period is free: nothing can be bought and no payment is taken. If paid options

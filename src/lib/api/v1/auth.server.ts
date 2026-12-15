@@ -19,7 +19,7 @@ export function creditsExhausted(requestId: string) {
   return apiError(
     402,
     "api_credits_exhausted",
-    "This workspace does not have enough API Credits for this request.",
+    "This workspace does not have enough API Tokens for this request.",
     requestId,
   );
 }

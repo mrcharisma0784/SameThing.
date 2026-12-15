@@ -32,7 +32,13 @@ export function ActivityHistory() {
     queryKey: ["my-interactions", kind],
     queryFn: () => fetchItems({ data: { kind } }),
   });
-  const items = data?.items ?? [];
+  const items: Array<{
+    id: string;
+    thingId: string;
+    createdAt: string;
+    title: string | null;
+    detail: string | null;
+  }> = data?.items ?? [];
 
   const undo = async (id: string, thingId: string) => {
     if (kind === "comment" && confirmId !== id) {

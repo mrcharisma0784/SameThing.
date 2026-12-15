@@ -58,7 +58,7 @@ export const API_RATE_PLANS = {
 export type ApiRatePlan = keyof typeof API_RATE_PLANS;
 export const API_PLAN_KEYS = ["hobby", "standard", "researcher", "enterprise"] as const;
 
-/** API Credits for one successful request. Larger reads cost more. */
+/** API Tokens for one successful request. Larger reads cost more. */
 export function apiCreditCost(rowsReturned: number, base = 0) {
   return base || Math.max(1, Math.ceil(rowsReturned / 10));
 }

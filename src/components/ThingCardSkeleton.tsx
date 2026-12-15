@@ -129,3 +129,59 @@ export function DetailSkeleton() {
     </div>
   );
 }
+
+/** A settings-style card (eyebrow, title, text lines) shown while a settings page loads. */
+export function SectionCardSkeleton({
+  lines = 2,
+  tiles = 0,
+  className,
+}: {
+  lines?: number;
+  /** Optional grid of small tiles under the text (plan choices, feature rows). */
+  tiles?: number;
+  className?: string;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "rounded-2xl border border-border bg-card p-5 motion-safe:animate-pulse",
+        className,
+      )}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 space-y-2.5">
+          <div className="h-3 w-24 rounded-full bg-muted" />
+          <div className="h-6 w-40 rounded-full bg-muted" />
+        </div>
+        <div className="h-6 w-14 shrink-0 rounded-full bg-muted" />
+      </div>
+      <div className="mt-4 space-y-2.5">
+        {Array.from({ length: lines }, (_, index) => (
+          <div
+            key={index}
+            className={cn("h-3 rounded-full bg-muted", index === lines - 1 ? "w-2/3" : "w-full")}
+          />
+        ))}
+      </div>
+      {tiles > 0 && (
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          {Array.from({ length: tiles }, (_, index) => (
+            <div key={index} className="h-14 rounded-xl bg-muted" />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Stack of settings cards used by pages such as Research API and API Dashboard. */
+export function SettingsPageSkeleton({ cards = 3 }: { cards?: number }) {
+  return (
+    <div role="status" aria-busy="true" aria-label="Loading" className="mt-5 space-y-5">
+      {Array.from({ length: cards }, (_, index) => (
+        <SectionCardSkeleton key={index} lines={index === 0 ? 2 : 3} tiles={index === 1 ? 4 : 0} />
+      ))}
+    </div>
+  );
+}

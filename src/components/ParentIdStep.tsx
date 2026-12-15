@@ -4,7 +4,7 @@ import { Camera, ImagePlus, RotateCcw, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { submitParentalId } from "@/lib/api/parental.functions";
-import { compressIdPhoto } from "@/lib/id-photo";
+import { compressIdPhoto, IdPhotoQualityError } from "@/lib/id-photo";
 
 /** Under-15 step: send a photo of a parent or guardian's ID card (camera or gallery) for review. */
 export function ParentIdStep({
@@ -29,8 +29,13 @@ export function ParentIdStep({
     setError("");
     try {
       setPhoto(await compressIdPhoto(file));
-    } catch {
-      setError("That photo is too small or could not be read. Please try another one.");
+    } catch (err) {
+      setPhoto(null);
+      setError(
+        err instanceof IdPhotoQualityError
+          ? err.message
+          : "That photo could not be read. Please take it again or choose another one.",
+      );
     }
   };
 
@@ -83,7 +88,10 @@ export function ParentIdStep({
         {photo ? (
           <img src={photo} alt="ID card preview" className="h-full w-full object-contain" />
         ) : (
-          <span className="text-xs text-muted-foreground">No photo yet</span>
+          <span className="px-4 text-center text-xs text-muted-foreground">
+            Lay the card flat, sideways, in good light. The whole card should fill this frame and
+            the text must be sharp.
+          </span>
         )}
       </div>
       <div className="grid grid-cols-2 gap-2">

@@ -164,14 +164,14 @@ function TermsPage() {
           </p>
         </Section>
 
-        <Section title="7. AI tag and Type suggestions">
+        <Section title="7. AI tag suggestions">
           <p className="text-muted-foreground">
-            SameThing. uses Cloudflare Workers AI only for optional tag and Type (Confession or
-            Question) suggestions for Premium users while they draft a Thing. Applying a suggestion
-            is your choice. We do not use AI to classify or review posted Things, and we do not
-            offer AI writing or rewriting through the product. Reports, deterministic platform rules
-            and human moderation remain available under these Terms. AI can be wrong, and its output
-            is not professional, legal, medical or crisis advice.
+            SameThing. uses Cloudflare Workers AI only to suggest tags for Premium users while they
+            draft a Thing. Applying a suggested tag is your choice. We do not use AI to classify or
+            review posted Things, and we do not offer AI writing or rewriting through the product.
+            Reports, deterministic platform rules and human moderation remain available under these
+            Terms. AI can be wrong, and its output is not professional, legal, medical or crisis
+            advice.
           </p>
           <p className="text-muted-foreground">
             A suggestion request processes draft text of at least eight characters and the permitted
@@ -252,10 +252,10 @@ function TermsPage() {
           </p>
           <p className="text-muted-foreground">
             PremiumThing. currently includes the Premium app themes, icon and share-card catalogue,
-            AI tag and Type suggestions, larger custom-tag room, Credit-free supported Boost and
-            Time Capsule paths, free saved share-card theme changes and a monthly Same Credit
-            allowance. The exact active features and price shown in the product control the
-            applicable plan at the time.
+            AI tag suggestions, larger custom-tag room, Credit-free supported Boost and Time Capsule
+            paths, free saved share-card theme changes and a monthly Same Credit allowance. The
+            exact active features and price shown in the product control the applicable plan at the
+            time.
           </p>
           <p className="text-muted-foreground">
             Same Credits are an internal, non-cash feature balance. Free accounts may spend them on
@@ -263,9 +263,8 @@ function TermsPage() {
             five-year Time Capsule option uses 60 Same Credits. The Credit screen may show purchase
             packages and create a pending checkout intent, but it does not charge a card or grant
             purchased Credits until a supported payment provider is explicitly connected and the
-            payment is confirmed. Research API API Credits are a separate, non-cash allowance
-            granted with approved access; nothing can be bought for them during the free first
-            period.
+            payment is confirmed. Research API API Tokens are a separate, non-cash allowance granted
+            with approved access; nothing can be bought for them during the free first period.
           </p>
           <p className="text-muted-foreground">
             Card details must be entered through the payment processor&apos;s secure, tokenised

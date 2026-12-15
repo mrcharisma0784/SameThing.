@@ -441,7 +441,7 @@ const DOC_GROUPS: DocGroup[] = [
             heading: "What Premium can change",
             bullets: [
               "All premium app themes (Ember., Midnight., Paper., Moss., Plum., Ocean., Sunset., Crimson., Mocha., Rose. and Glacier.) and the full Premium profile-icon and share-card palette catalogue. Noir. is the free default theme.",
-              "AI tag and Type (Confession or Question) suggestions while drafting, up to 15 custom tags, Time Capsule, Find my twin, credit-free Boost on supported paths, and 25 Same Credits once per active month.",
+              "AI tag suggestions while drafting, up to 15 custom tags, Time Capsule, Find my twin, credit-free Boost on supported paths, and 25 Same Credits once per active month.",
               "A small visual marker on Premium-owned Things, using the current theme rather than a fixed color.",
             ],
           },
@@ -950,13 +950,13 @@ const DOC_GROUPS: DocGroup[] = [
           {
             heading: "What is available",
             bullets: [
-              "GET /api/v1/health and /api/v1/openapi.json: public, no key and no API Credits.",
-              "GET /api/v1/metadata (metadata:read): version, limits and dataset policy. 1 API Credit.",
-              "GET /api/v1/metrics (aggregates:read): coarse, privacy-safe aggregate metrics. 2 API Credits.",
-              "GET /api/v1/community (aggregates:read): anonymous account totals with gender and age breakdowns; small groups are withheld. 5 API Credits.",
+              "GET /api/v1/health and /api/v1/openapi.json: public, no key and no API Tokens.",
+              "GET /api/v1/metadata (metadata:read): version, limits and dataset policy. 1 API Token.",
+              "GET /api/v1/metrics (aggregates:read): coarse, privacy-safe aggregate metrics. 2 API Tokens.",
+              "GET /api/v1/community (aggregates:read): anonymous account totals with gender and age breakdowns; small groups are withheld. 5 API Tokens.",
             ],
             paragraphs: [
-              "Things and Quotes data cannot be pulled for now. Their routes answer 503 dataset_unavailable and use no API Credits, and their scopes cannot be requested.",
+              "Things and Quotes data cannot be pulled for now. Their routes answer 503 dataset_unavailable and use no API Tokens, and their scopes cannot be requested.",
             ],
           },
           {
@@ -966,19 +966,19 @@ const DOC_GROUPS: DocGroup[] = [
             ],
             bullets: [
               "401 means the key is missing, invalid or inactive; 403 means the scope was not granted.",
-              "402 api_credits_exhausted means the workspace has no API Credits left; 429 rate_limited means a plan limit was reached, so respect Retry-After.",
+              "402 api_credits_exhausted means the workspace has no API Tokens left; 429 rate_limited means a plan limit was reached, so respect Retry-After.",
             ],
           },
           {
-            heading: "Plans, API Credits and cost",
+            heading: "Plans, API Tokens and cost",
             bullets: [
-              "Hobby: 20/min, 500/day, 2,000 API Credits per month.",
-              "Standard: 60/min, 2,000/day, 10,000 API Credits per month.",
-              "Researcher: 30/min, 1,000/day, 30,000 API Credits per month.",
+              "Hobby: 20/min, 500/day, 2,000 API Tokens per month.",
+              "Standard: 60/min, 2,000/day, 10,000 API Tokens per month.",
+              "Researcher: 30/min, 1,000/day, 30,000 API Tokens per month.",
               "Enterprise: agreed with each company.",
             ],
             paragraphs: [
-              "The first period is free and nothing can be bought. API Credits are separate from Same Credits and Premium.",
+              "The first period is free and nothing can be bought. API Tokens are separate from Same Credits and Premium.",
             ],
           },
           {

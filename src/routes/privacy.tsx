@@ -218,12 +218,12 @@ function PrivacyPage() {
             inference stays within your country or the EEA.
           </p>
           <p className="text-muted-foreground">
-            We use this service only for Premium tag and Type suggestions. For Premium members,
-            draft text with at least eight characters and the available tag choices are sent
-            automatically while typing; applying a suggestion is optional. We do not use AI to
-            classify or review posted Things. We do not intentionally include your account email or
-            user ID in the model prompt. Drafts can contain personal or sensitive details, so please
-            consider that before requesting a suggestion.
+            We use this service only to suggest tags for Premium users while they draft. Draft text
+            with at least eight characters and the available tag choices are sent automatically
+            while typing; applying a suggested tag is optional. We do not use AI to classify or
+            review posted Things. We do not intentionally include your account email or user ID in
+            the model prompt. Drafts can contain personal or sensitive details, so please consider
+            that before requesting a suggestion.
           </p>
           <p className="text-muted-foreground">
             Cloudflare says it processes standard Workers AI prompts and outputs only as long as
@@ -424,7 +424,7 @@ function PrivacyPage() {
             give us even without an account), the email of your account if you are signed in, the
             version and time of your acceptance of the Terms of Research API, and the decision on
             your request. Approved workspaces also have an API key (stored hashed, with an encrypted
-            copy so that you can see it in your own API Dashboard), usage counters and an API Credit
+            copy so that you can see it in your own API Dashboard), usage counters and an API Token
             ledger.
           </p>
           <p className="text-muted-foreground">

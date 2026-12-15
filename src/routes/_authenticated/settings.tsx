@@ -370,7 +370,7 @@ function SettingsPage() {
             )}
           </SettingsGroup>
 
-          <SettingsGroup title="Research API">
+          <SettingsGroup title="Business & developers">
             <Row
               icon={<FileCode2 className="h-4 w-4" />}
               label="Research API"

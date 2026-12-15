@@ -37,7 +37,7 @@ export const suggestTags = createServerFn({ method: "POST" })
     }
 
     const allowed = Array.from(new Set([...TAGS, ...data.extra_tags.map((t) => t.toLowerCase())]));
-    const sys = `Suggest 1–3 tags that fit the short personal note, using the fixed list. Also choose a type only if it clearly applies: "confession" when the writer admits something personal, secret or hard to say, "question" when the writer is asking others something. Otherwise use null. The note may be in any language. Return one compact JSON object and no other text: {"tags":["tag1"],"type":null}. Only pick tags from the allowed list. Prefer 1–2 tags unless clearly relevant.`;
+    const sys = `Suggest 1–3 tags that fit the short personal note, using the fixed list. The note may be in any language. Return one compact JSON object and no other text: {"tags":["tag1"]}. Only pick tags from the allowed list. Prefer 1–2 tags unless clearly relevant.`;
     const user = `Allowed tags:\n${allowed.map((t) => `- ${t}`).join("\n")}\n\nNote:\n"""${data.text.trim()}"""`;
 
     try {
@@ -53,7 +53,7 @@ export const suggestTags = createServerFn({ method: "POST" })
         },
       );
       const raw = getCloudflareChatContent(response);
-      let parsed: { tags?: string[]; type?: unknown } = {};
+      let parsed: { tags?: string[] } = {};
       try {
         parsed = JSON.parse(raw);
       } catch {
@@ -65,14 +65,12 @@ export const suggestTags = createServerFn({ method: "POST" })
         .map((t) => String(t).toLowerCase().trim())
         .filter((t) => set.has(t))
         .slice(0, 3);
-      const type = parsed.type === "confession" || parsed.type === "question" ? parsed.type : null;
-      return { tags, type, error: null as string | null };
+      return { tags, error: null as string | null };
     } catch (e) {
       console.error("suggestTags request failed");
       const message = e instanceof Error ? e.message : "";
       return {
         tags: [],
-        type: null,
         error: message.includes("not configured") ? "AI not configured." : (null as string | null),
       };
     }

@@ -372,5 +372,24 @@ export const getMyApiDashboard = createServerFn({ method: "GET" })
     };
   });
 
+/** The owner revokes their own key; it stops working immediately. */
+export const revokeMyApiKey = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ key_id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: revoked, error } = await db
+      .from("api_keys")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("id", data.key_id)
+      .eq("user_id", context.userId)
+      .is("revoked_at", null)
+      .select("id");
+    if (error) throw new UserFacingError("Could not revoke the key. Please try again.");
+    if (!revoked?.length) throw new UserFacingError("This key is already revoked.");
+    return { ok: true as const };
+  });
+
 export type ApiDashboardData = Awaited<ReturnType<typeof getMyApiDashboard>>;
 export type ApiDashboardScope = ApiScope;

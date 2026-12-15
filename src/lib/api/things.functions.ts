@@ -413,7 +413,7 @@ export const addComment = createServerFn({ method: "POST" })
         return { error: "Only the author can comment on this Thing.", comment: null };
       }
       if (audience === "followers") {
-        const { data: follow } = await supabaseAdmin
+        const { data: follow } = await (supabaseAdmin as any)
           .from("follows")
           .select("follower_id")
           .eq("follower_id", userId)
