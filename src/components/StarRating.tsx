@@ -30,7 +30,7 @@ export function StarRating({
       onChange(Math.min(5, value + 1));
     } else if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
       event.preventDefault();
-      onChange(Math.max(0, value - 1));
+      onChange(Math.max(1, value - 1));
     }
   };
 
@@ -40,9 +40,9 @@ export function StarRating({
       role="slider"
       tabIndex={0}
       aria-label="Rating"
-      aria-valuemin={0}
+      aria-valuemin={1}
       aria-valuemax={5}
-      aria-valuenow={value}
+      aria-valuenow={value || undefined}
       aria-valuetext={value ? `${value} of 5 stars` : "No rating"}
       onKeyDown={onKeyDown}
       onPointerDown={(event) => {

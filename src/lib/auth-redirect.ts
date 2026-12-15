@@ -29,6 +29,11 @@ export function authSearchFor(path: string): { next?: string } {
   return next && next !== "/" ? { next } : {};
 }
 
+/** Same as `authSearchFor`, but opens the Join (sign-up) side of `/auth`. For logged-out visitors on public pages. */
+export function joinSearchFor(path?: string): { mode: "signup"; next?: string } {
+  return { mode: "signup", ...(path ? authSearchFor(path) : {}) };
+}
+
 /**
  * Some sign-in methods (email confirmation, Google) leave the app and come back to a
  * URL the auth provider chooses. Remember the target so we can still finish the trip.

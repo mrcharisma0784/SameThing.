@@ -1,10 +1,11 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
-  ArrowDownRight,
+  ArrowUpRight,
   ArrowRight,
   BookOpen,
   ChevronRight,
   CircleHelp,
+  Eye,
   FileCode2,
   FileText,
   ScrollText,
@@ -410,83 +411,176 @@ export function PublicLanding() {
             <div className="landing-reveal landing-reveal-delay-3 mt-6 flex flex-wrap items-center gap-2.5">
               <Link
                 to="/auth"
+                search={{ mode: "signup" }}
                 className="pressable inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground"
               >
                 Step inside <ArrowRight className="h-4 w-4" />
               </Link>
-              <a
-                href="#how-it-works"
+              <Link
+                to="/about"
                 className="inline-flex items-center gap-2 rounded-full border border-border px-5 py-2.5 text-sm text-foreground transition-colors hover:border-accent/50"
               >
-                See how it works <ArrowDownRight className="h-4 w-4 text-accent" />
-              </a>
+                About SameThing. <ArrowUpRight className="h-4 w-4 text-accent" />
+              </Link>
             </div>
           </div>
         </section>
 
         <section id="how-it-works" className="border-y border-border/60 bg-card/20">
-          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:px-8 lg:py-12">
-            <div>
-              <h2 className="max-w-md font-serif text-2xl leading-tight text-foreground sm:text-3xl">
-                Notice. Drop. Recognise.
-              </h2>
-              <p className="mt-4 max-w-sm text-sm leading-5 text-muted-foreground">
-                Write a short Thing, see Same or Nah responses, and join the conversation when you
-                choose.
-              </p>
-            </div>
-            <div className="grid gap-3">
-              {[
-                ["01", "Notice something", "A feeling, a pattern, a sentence you cannot shake."],
-                ["02", "Drop a Thing", "Give it a few honest words."],
-                [
-                  "03",
-                  "See what resonates",
-                  "Same, Nah, a comment or a quiet nod from someone you will never meet.",
-                ],
-              ].map(([number, title, description]) => (
-                <div
-                  key={number}
-                  className="landing-scroll-reveal group flex gap-3 rounded-xl border border-border/80 bg-background/45 p-3 sm:gap-4 sm:p-4"
+          <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
+            <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14">
+              <div>
+                <h2 className="max-w-md font-serif text-3xl leading-tight text-foreground sm:text-4xl">
+                  Notice. Drop. Recognise.
+                </h2>
+                <p className="mt-4 max-w-sm text-sm leading-6 text-muted-foreground">
+                  Write a short Thing, see Same or Nah responses, and join the conversation when you
+                  choose.
+                </p>
+                <Link
+                  to="/auth"
+                  search={{ mode: "signup" }}
+                  className="pressable mt-6 inline-flex items-center gap-2 text-sm text-accent transition-colors hover:text-foreground"
                 >
-                  <span className="font-serif text-xl italic text-accent/75">{number}</span>
-                  <div className="min-w-0">
-                    <h3 className="text-base text-foreground sm:text-[17px]">{title}</h3>
-                    <p className="mt-1 text-sm leading-5 text-muted-foreground">{description}</p>
+                  Drop your first Thing <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+
+              <div className="grid gap-6 sm:grid-cols-[1fr_0.9fr] sm:items-start">
+                <ol className="relative space-y-6 before:absolute before:bottom-3 before:left-[1.05rem] before:top-3 before:w-px before:bg-border/80">
+                  {[
+                    [
+                      "01",
+                      "Notice something",
+                      "A feeling, a pattern, a sentence you cannot shake.",
+                    ],
+                    [
+                      "02",
+                      "Drop a Thing",
+                      "Give it a few honest words, anonymously or as yourself.",
+                    ],
+                    [
+                      "03",
+                      "See what resonates",
+                      "Same, Nah, a comment or a quiet nod from someone you will never meet.",
+                    ],
+                  ].map(([number, title, description]) => (
+                    <li key={number} className="landing-scroll-reveal relative flex gap-4">
+                      <span className="relative z-10 grid h-[2.1rem] w-[2.1rem] shrink-0 place-items-center rounded-full border border-border bg-background font-serif text-sm italic text-accent">
+                        {number}
+                      </span>
+                      <div className="min-w-0 pt-0.5">
+                        <h3 className="font-serif text-xl leading-tight text-foreground">
+                          {title}
+                        </h3>
+                        <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                          {description}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+
+                <figure className="landing-scroll-reveal" aria-label="Example of a Thing">
+                  <div className="rounded-2xl border border-border bg-background/70 p-4 shadow-[0_18px_50px_rgba(0,0,0,0.25)]">
+                    <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                      <span className="grid h-6 w-6 place-items-center rounded-full border border-border bg-card">
+                        <Eye className="h-3 w-3" />
+                      </span>
+                      Example · anonymous
+                    </div>
+                    <p className="mt-3 font-serif text-xl leading-snug text-foreground">
+                      “I am learning that rest can be a plan.”
+                    </p>
+                    <div className="mt-4 grid grid-cols-2 gap-2" aria-hidden="true">
+                      <span className="rounded-xl bg-accent px-3 py-2 text-center text-xs font-medium text-accent-foreground">
+                        Same
+                      </span>
+                      <span className="rounded-xl border border-border px-3 py-2 text-center text-xs text-muted-foreground">
+                        Nah
+                      </span>
+                    </div>
                   </div>
-                </div>
-              ))}
+                  <figcaption className="mt-2 text-center text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                    An example Thing in the room
+                  </figcaption>
+                </figure>
+              </div>
+            </div>
+
+            <div className="mt-10 grid gap-3 border-t border-border/60 pt-6 sm:grid-cols-3">
+              {[
+                [Eye, "Browse freely", "Public Things and Quotes are open without an account."],
+                [LockKeyhole, "Stay anonymous", "Post under your profile or without a name."],
+                [MessageCircle, "Join when ready", "Vote or comment only when you want to."],
+              ].map(([Icon, title, text]) => {
+                const FactIcon = Icon as LucideIcon;
+                return (
+                  <div key={title as string} className="flex items-start gap-3">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-border/80 bg-background/60 text-accent">
+                      <FactIcon className="h-4 w-4" strokeWidth={1.6} />
+                    </span>
+                    <div>
+                      <p className="text-sm text-foreground">{title as string}</p>
+                      <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+                        {text as string}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-          <div className="grid gap-4 lg:grid-cols-[0.72fr_1.28fr] lg:items-end">
+        <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="font-serif text-2xl leading-tight text-foreground sm:text-3xl">
+              <h2 className="font-serif text-3xl leading-tight text-foreground sm:text-4xl">
                 Some thoughts arrive quietly.
               </h2>
+              <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+                A few examples of the kinds of thoughts people might share here.
+              </p>
             </div>
-            <div className="grid gap-2.5 sm:grid-cols-3">
-              {[
-                "I am learning that rest can be a plan.",
-                "Some rooms feel loud even when nobody speaks.",
-                "I miss versions of people that never existed.",
-              ].map((quote) => (
+            <Link
+              to="/auth"
+              search={{ mode: "signup" }}
+              className="pressable inline-flex items-center gap-1.5 text-sm text-accent transition-colors hover:text-foreground"
+            >
+              Read more in the room <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+            {[
+              ["Rest is not a reward I have to earn.", "Rest"],
+              ["Some rooms feel loud even when nobody speaks.", "Feelings"],
+              ["I miss versions of people that never existed.", "Memory"],
+            ].map(([quote, tag]) => (
+              <article
+                key={quote}
+                className="landing-scroll-reveal flex flex-col rounded-2xl border border-border bg-card/50 p-5"
+              >
+                <span className="w-fit rounded-full border border-border/80 px-2.5 py-0.5 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                  {tag}
+                </span>
+                <p className="mt-4 flex-1 font-serif text-xl leading-snug text-foreground">
+                  “{quote}”
+                </p>
                 <div
-                  key={quote}
-                  className="landing-scroll-reveal flex items-center gap-3 rounded-xl border border-border bg-card/50 p-3.5 sm:p-4"
+                  className="mt-5 flex items-center gap-2 border-t border-border/60 pt-4"
+                  aria-hidden="true"
                 >
-                  <p className="min-w-0 flex-1 font-serif text-lg leading-tight text-foreground">
-                    “{quote}”
-                  </p>
-                  <ChevronRight
-                    className="h-4 w-4 shrink-0 text-muted-foreground/45"
-                    aria-hidden="true"
-                  />
+                  <span className="rounded-full bg-accent/15 px-3 py-1 text-xs text-accent">
+                    Same
+                  </span>
+                  <span className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
+                    Nah
+                  </span>
+                  <MessageCircle className="ml-auto h-4 w-4 text-muted-foreground/60" />
                 </div>
-              ))}
-            </div>
+              </article>
+            ))}
           </div>
         </section>
       </main>

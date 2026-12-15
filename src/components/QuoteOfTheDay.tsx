@@ -34,7 +34,7 @@ import { Button } from "@/components/ui/button";
 import { ProfileGlyph } from "@/components/ProfileGlyph";
 import { renderSpecialTerms } from "@/components/MentionTextarea";
 import { MyQuoteShareModal } from "@/components/MyQuoteShareModal";
-import { authSearchFor } from "@/lib/auth-redirect";
+import { joinSearchFor } from "@/lib/auth-redirect";
 import { useAuth } from "@/hooks/use-auth";
 import {
   createQuote,
@@ -286,7 +286,7 @@ export function QuoteOfTheDay() {
 
   const toggleAnonymous = async (item: QuoteItem) => {
     if (!user) {
-      void navigate({ to: "/auth", search: authSearchFor(`/quote/${item.id}`) });
+      void navigate({ to: "/auth", search: joinSearchFor(`/quote/${item.id}`) });
       return;
     }
     setSaving(true);
@@ -311,7 +311,7 @@ export function QuoteOfTheDay() {
 
   const reportItem = async (item: QuoteItem, reason: string) => {
     if (!user) {
-      void navigate({ to: "/auth", search: authSearchFor(`/quote/${item.id}`) });
+      void navigate({ to: "/auth", search: joinSearchFor(`/quote/${item.id}`) });
       return;
     }
     setMenuOpenId(null);
@@ -327,7 +327,7 @@ export function QuoteOfTheDay() {
 
   const toggleLike = async (item: QuoteItem) => {
     if (!user) {
-      void navigate({ to: "/auth", search: authSearchFor(`/quote/${item.id}`) });
+      void navigate({ to: "/auth", search: joinSearchFor(`/quote/${item.id}`) });
       return;
     }
     if (busyLike) return;
@@ -428,7 +428,7 @@ export function QuoteOfTheDay() {
     if (target?.closest("button,a,input,textarea,select,[data-quote-editor]")) return;
     if (!target?.closest("[data-quote-composer]")) return;
     if (!user) {
-      void navigate({ to: "/auth" });
+      void navigate({ to: "/auth", search: joinSearchFor() });
       return;
     }
     if (!open) startWriting();
@@ -440,7 +440,7 @@ export function QuoteOfTheDay() {
     if (target?.closest("button,a,input,textarea,select,[data-quote-editor]")) return;
     if (!target?.closest("[data-quote-composer]")) return;
     event.preventDefault();
-    if (!user) void navigate({ to: "/auth" });
+    if (!user) void navigate({ to: "/auth", search: joinSearchFor() });
     else if (!open) startWriting();
   };
 

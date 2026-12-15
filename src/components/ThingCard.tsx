@@ -63,7 +63,7 @@ import { useValidMentions } from "@/hooks/use-valid-mentions";
 import { MyThingShareModal } from "@/components/MyThingShareModal";
 import { InterestPicker } from "@/components/InterestPicker";
 import type { InterestKind } from "@/hooks/use-interests";
-import { authSearchFor } from "@/lib/auth-redirect";
+import { joinSearchFor } from "@/lib/auth-redirect";
 import { BOOST_CREDIT_COSTS } from "@/lib/api/credits.functions";
 import { serverErrorMessage } from "@/lib/user-errors";
 
@@ -288,7 +288,7 @@ export function ThingCard({
 
   const handleVote = (t: "same" | "nah") => {
     if (!user) {
-      navigate({ to: "/auth", search: authSearchFor(`/thing/${local.id}`) });
+      navigate({ to: "/auth", search: joinSearchFor(`/thing/${local.id}`) });
       return;
     }
     // A ref (not state) so a fast double tap can't start two requests.
@@ -299,7 +299,7 @@ export function ThingCard({
 
   const submitReport = async (reason: string) => {
     if (!user) {
-      navigate({ to: "/auth", search: authSearchFor(`/thing/${local.id}`) });
+      navigate({ to: "/auth", search: joinSearchFor(`/thing/${local.id}`) });
       return;
     }
     setMenuOpen(false);
@@ -469,7 +469,7 @@ export function ThingCard({
 
   const handleLike = async () => {
     if (!user) {
-      navigate({ to: "/auth", search: authSearchFor(`/thing/${local.id}`) });
+      navigate({ to: "/auth", search: joinSearchFor(`/thing/${local.id}`) });
       return;
     }
     if (likeBusy) return;
@@ -965,7 +965,7 @@ export function ThingCard({
             type="button"
             onClick={() => {
               if (!user) {
-                navigate({ to: "/auth", search: authSearchFor(`/thing/${local.id}`) });
+                navigate({ to: "/auth", search: joinSearchFor(`/thing/${local.id}`) });
                 return;
               }
               void savedState.toggle();

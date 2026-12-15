@@ -28,7 +28,7 @@ import { useCommentDrafts } from "@/hooks/use-comment-drafts";
 import { ProfileGlyph } from "@/components/ProfileGlyph";
 import { useValidMentions } from "@/hooks/use-valid-mentions";
 import { getSiteUrl } from "@/lib/site-url";
-import { authSearchFor } from "@/lib/auth-redirect";
+import { joinSearchFor } from "@/lib/auth-redirect";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -553,7 +553,7 @@ function ThingDetail() {
             ) : (
               <Link
                 to="/auth"
-                search={authSearchFor(`/thing/${id}`)}
+                search={joinSearchFor(`/thing/${id}`)}
                 className="mt-3 block rounded-2xl border border-border bg-card p-4 text-center text-sm text-muted-foreground hover:text-foreground"
               >
                 Sign in to add your thoughts.

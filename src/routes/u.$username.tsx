@@ -10,6 +10,7 @@ import { getPublicProfile } from "@/lib/api/me.functions";
 import { blockUser, followUser, unblockUser, unfollowUser } from "@/lib/api/social.functions";
 import { reportTarget } from "@/lib/api/things.functions";
 import { useAuth } from "@/hooks/use-auth";
+import { joinSearchFor } from "@/lib/auth-redirect";
 import { toast } from "sonner";
 import { AvatarZoom } from "@/components/AvatarZoom";
 import { profileDisplayTags } from "@/lib/profile-tags";
@@ -89,7 +90,7 @@ function PublicProfilePage() {
   const toggleWatching = async () => {
     if (!profile || watchingBusy) return;
     if (!user) {
-      void navigate({ to: "/auth" });
+      void navigate({ to: "/auth", search: joinSearchFor() });
       return;
     }
     const nextWatching = !isWatching;
@@ -124,7 +125,7 @@ function PublicProfilePage() {
   const reportProfile = () => {
     if (!profile) return;
     if (!user) {
-      void navigate({ to: "/auth" });
+      void navigate({ to: "/auth", search: joinSearchFor() });
       return;
     }
     setProfileReportReason("");
@@ -149,7 +150,7 @@ function PublicProfilePage() {
   const toggleBlock = async () => {
     if (!profile) return;
     if (!user) {
-      void navigate({ to: "/auth" });
+      void navigate({ to: "/auth", search: joinSearchFor() });
       return;
     }
     const result = profile.blocked
