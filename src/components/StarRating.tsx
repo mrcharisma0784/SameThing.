@@ -40,9 +40,9 @@ export function StarRating({
       role="slider"
       tabIndex={0}
       aria-label="Rating"
-      aria-valuemin={1}
+      aria-valuemin={0}
       aria-valuemax={5}
-      aria-valuenow={value || undefined}
+      aria-valuenow={value}
       aria-valuetext={value ? `${value} of 5 stars` : "No rating"}
       onKeyDown={onKeyDown}
       onPointerDown={(event) => {

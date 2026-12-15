@@ -697,7 +697,7 @@ function QuoteDetailPage() {
               search={joinSearchFor(`/quote/${id}`)}
               className="mt-3 block rounded-2xl border border-border bg-card p-4 text-center text-sm text-muted-foreground hover:text-foreground"
             >
-              Sign in to add your thoughts.
+              Join or sign in to add your thoughts.
             </Link>
           )}
 
