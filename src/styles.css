@@ -60,40 +60,32 @@
 :root {
   --radius: 0.75rem;
 
-  /* Base — dark warm */
-  --background: oklch(0.16 0.005 70); /* #0f0e0c-ish */
-  --foreground: oklch(0.95 0.012 85); /* cream */
-  --card: oklch(0.21 0.006 70); /* #1a1917 */
-  --card-foreground: oklch(0.95 0.012 85);
-  --popover: oklch(0.21 0.006 70);
-  --popover-foreground: oklch(0.95 0.012 85);
-
-  --primary: oklch(0.82 0.045 80); /* warm beige #c8b8a2 */
-  --primary-foreground: oklch(0.16 0.005 70);
-  --secondary: oklch(0.27 0.008 70);
-  --secondary-foreground: oklch(0.95 0.012 85);
-
-  --muted: oklch(0.27 0.008 70);
-  --muted-foreground: oklch(0.62 0.015 75); /* #6b6560 */
-
-  --accent: oklch(0.82 0.045 80); /* same as primary */
-  --accent-foreground: oklch(0.16 0.005 70);
-
-  --destructive: oklch(0.62 0.13 25); /* warm red */
-  --destructive-foreground: oklch(0.97 0.005 85);
-
-  --border: oklch(0.28 0.008 75 / 70%);
-  --input: oklch(0.28 0.008 75);
-  --ring: oklch(0.82 0.045 80);
-
-  /* Brand semantic */
-  --same: oklch(0.86 0.05 85); /* #d4c5a9 warm cream */
-  --same-foreground: oklch(0.16 0.005 70);
-  --nah: oklch(0.32 0.006 70); /* #3a3835 */
-  --nah-foreground: oklch(0.85 0.01 85);
-
-  --rare: oklch(0.78 0.13 75); /* amber gold */
-  --rare-foreground: oklch(0.16 0.005 70);
+  /* Base — Noir: pure monochrome, nothing but contrast (the default theme) */
+  --background: oklch(0.12 0 0);
+  --foreground: oklch(0.95 0 0);
+  --card: oklch(0.18 0 0);
+  --card-foreground: oklch(0.95 0 0);
+  --popover: oklch(0.18 0 0);
+  --popover-foreground: oklch(0.95 0 0);
+  --primary: oklch(0.92 0 0);
+  --primary-foreground: oklch(0.12 0 0);
+  --secondary: oklch(0.23 0 0);
+  --secondary-foreground: oklch(0.95 0 0);
+  --muted: oklch(0.23 0 0);
+  --muted-foreground: oklch(0.66 0 0);
+  --accent: oklch(0.92 0 0);
+  --accent-foreground: oklch(0.12 0 0);
+  --destructive: oklch(0.62 0.2 25);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(0.3 0 0 / 75%);
+  --input: oklch(0.3 0 0);
+  --ring: oklch(0.92 0 0);
+  --same: oklch(0.94 0 0);
+  --same-foreground: oklch(0.12 0 0);
+  --nah: oklch(0.3 0 0);
+  --nah-foreground: oklch(0.86 0 0);
+  --rare: oklch(0.88 0.02 95);
+  --rare-foreground: oklch(0.12 0 0);
 
   --success: oklch(0.72 0.08 160);
   --error: oklch(0.65 0.14 25);
@@ -538,6 +530,44 @@
 /* ===========================================================
    Themes (PremiumThing.)  — data-theme on <html>
 =========================================================== */
+
+/* Ember. — the original warm dark, beige accent (PremiumThing.) */
+[data-theme="ember"] {
+  --background: oklch(0.16 0.005 70); /* #0f0e0c-ish */
+  --foreground: oklch(0.95 0.012 85); /* cream */
+  --card: oklch(0.21 0.006 70); /* #1a1917 */
+  --card-foreground: oklch(0.95 0.012 85);
+  --popover: oklch(0.21 0.006 70);
+  --popover-foreground: oklch(0.95 0.012 85);
+
+  --primary: oklch(0.82 0.045 80); /* warm beige #c8b8a2 */
+  --primary-foreground: oklch(0.16 0.005 70);
+  --secondary: oklch(0.27 0.008 70);
+  --secondary-foreground: oklch(0.95 0.012 85);
+
+  --muted: oklch(0.27 0.008 70);
+  --muted-foreground: oklch(0.62 0.015 75); /* #6b6560 */
+
+  --accent: oklch(0.82 0.045 80); /* same as primary */
+  --accent-foreground: oklch(0.16 0.005 70);
+
+  --destructive: oklch(0.62 0.13 25); /* warm red */
+  --destructive-foreground: oklch(0.97 0.005 85);
+
+  --border: oklch(0.28 0.008 75 / 70%);
+  --input: oklch(0.28 0.008 75);
+  --ring: oklch(0.82 0.045 80);
+
+  /* Brand semantic */
+  --same: oklch(0.86 0.05 85); /* #d4c5a9 warm cream */
+  --same-foreground: oklch(0.16 0.005 70);
+  --nah: oklch(0.32 0.006 70); /* #3a3835 */
+  --nah-foreground: oklch(0.85 0.01 85);
+
+  --rare: oklch(0.78 0.13 75); /* amber gold */
+  --rare-foreground: oklch(0.16 0.005 70);
+  color-scheme: dark;
+}
 
 /* Midnight. — cool slate blue */
 [data-theme="midnight"] {
@@ -1492,4 +1522,81 @@ html[data-density="compact"] .thing-card:not(.thing-card--featured) > .grid.grid
   -webkit-appearance: none;
   appearance: none;
   display: none;
+}
+
+/* Site-styled form controls (replaces the browser defaults). */
+input[type="checkbox"],
+input[type="radio"] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 1.5px solid var(--border);
+  border-radius: 0.35rem;
+  background: var(--background);
+  cursor: pointer;
+}
+input[type="radio"] {
+  border-radius: 999px;
+}
+input[type="checkbox"]::before,
+input[type="radio"]::before {
+  content: "";
+  width: 0.65rem;
+  height: 0.65rem;
+  transform: scale(0);
+  background: var(--accent-foreground);
+  clip-path: polygon(14% 44%, 0 59%, 39% 98%, 100% 21%, 84% 7%, 38% 67%);
+}
+input[type="radio"]::before {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  clip-path: none;
+}
+input[type="checkbox"]:checked,
+input[type="radio"]:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+input[type="checkbox"]:checked::before,
+input[type="radio"]:checked::before {
+  transform: scale(1);
+}
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+input[type="checkbox"]:disabled,
+input[type="radio"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+input[type="number"] {
+  appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button,
+input[type="search"]::-webkit-search-cancel-button {
+  appearance: none;
+  margin: 0;
+}
+progress {
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--secondary);
+}
+progress::-webkit-progress-bar {
+  background: var(--secondary);
+}
+progress::-webkit-progress-value {
+  background: var(--accent);
+}
+progress::-moz-progress-bar {
+  background: var(--accent);
 }

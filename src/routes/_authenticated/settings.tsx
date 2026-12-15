@@ -432,10 +432,6 @@ function SettingsPage() {
             Privacy
           </Link>{" "}
           ·{" "}
-          <Link to="/research-api-terms" className="hover:text-foreground">
-            API Terms
-          </Link>{" "}
-          ·{" "}
           <Link to="/faq" className="hover:text-foreground">
             FAQ
           </Link>

@@ -24,7 +24,7 @@ export function Brand({
       {showMark && (
         <span
           className={cn(
-            "inline-grid shrink-0 place-items-center overflow-hidden border border-border/70 bg-[#f4efe6]",
+            "inline-grid shrink-0 place-items-center overflow-hidden border border-border/70 bg-[#f1f1ef]",
             "h-10 w-10 rounded-full p-0",
             markClassName,
           )}

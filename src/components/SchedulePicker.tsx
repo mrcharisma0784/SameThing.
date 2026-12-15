@@ -18,11 +18,15 @@ export function SchedulePicker({
   value,
   onChange,
   keepTime = false,
+  label = "Publish date and time",
+  clearable = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   /** Editing a saved schedule: opening the menu must not overwrite its time. */
   keepTime?: boolean;
+  label?: string;
+  clearable?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const date = parse(value);
@@ -103,7 +107,7 @@ export function SchedulePicker({
         <PopoverTrigger asChild>
           <button
             type="button"
-            aria-label="Publish date and time"
+            aria-label={label}
             className="flex w-full items-center gap-2 rounded-xl border border-border bg-background px-3 py-2.5 text-left text-sm outline-none focus:border-accent"
           >
             <CalendarDays className="h-4 w-4 text-muted-foreground" />
@@ -141,6 +145,18 @@ export function SchedulePicker({
             <span className="text-lg text-muted-foreground">:</span>
             {timeInput("m", mm)}
           </div>
+          {clearable && (
+            <button
+              type="button"
+              onClick={() => {
+                onChange("");
+                setOpen(false);
+              }}
+              className="mt-2 text-xs text-muted-foreground"
+            >
+              Clear
+            </button>
+          )}
           <button
             type="button"
             onClick={() => changeOpen(false)}

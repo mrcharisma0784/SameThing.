@@ -1,3 +1,4 @@
+import { DatePicker } from "@/components/ui/date-picker";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SettingsBackLink } from "@/components/SettingsBackLink";
 import { Link, createFileRoute } from "@tanstack/react-router";
@@ -235,14 +236,13 @@ function CapsulesPage() {
 
             {isCustom && (
               <div className="mt-3">
-                <input
-                  type="date"
+                <DatePicker
+                  label="Custom open date"
                   value={customDate}
                   min={minDate}
                   max={maxDate}
-                  onChange={(event) => setCustomDate(event.target.value)}
-                  aria-label="Custom open date"
-                  className="w-full rounded-2xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-accent"
+                  onChange={setCustomDate}
+                  className="rounded-2xl py-2.5"
                 />
                 {dateInvalid && customDate && (
                   <p className="mt-1.5 text-[11px] text-destructive">

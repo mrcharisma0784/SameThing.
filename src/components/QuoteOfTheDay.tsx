@@ -1,3 +1,4 @@
+import { confirmDialog } from "@/components/ui/confirm";
 import { AnonymousToggle } from "@/components/AnonymousToggle";
 import {
   useEffect,
@@ -238,7 +239,7 @@ export function QuoteOfTheDay() {
   };
 
   const remove = async (item: QuoteItem | null = mine) => {
-    if (!item || !window.confirm("Delete this quote?")) return;
+    if (!item || !(await confirmDialog("Delete this quote?"))) return;
     setSaving(true);
     const result = await deleteFn({ data: { id: item.id } });
     setSaving(false);

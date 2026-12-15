@@ -202,7 +202,7 @@ function TermsPage() {
             aggregates. Things and Quotes data cannot be retrieved through it for now. Anyone who
             applies for or uses the Research API must accept the{" "}
             <Link to="/research-api-terms" className="underline">
-              Research API Terms of Use
+              Terms of Research API
             </Link>
             , which apply to it in addition to these Terms. The first period is free.
           </p>
@@ -353,10 +353,6 @@ function TermsPage() {
         <p className="mt-10 text-center text-[11px] uppercase tracking-widest text-muted-foreground">
           <Link to="/privacy" className="hover:text-foreground">
             Privacy
-          </Link>
-          <span className="mx-2">·</span>
-          <Link to="/research-api-terms" className="hover:text-foreground">
-            API Terms
           </Link>
           <span className="mx-2">·</span>
           <Link to="/faq" className="hover:text-foreground">

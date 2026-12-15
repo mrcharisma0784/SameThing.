@@ -162,11 +162,11 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "Is there a researcher API?",
-    a: "Yes. The Research API is a read-only interface for approved researchers and teams. For now it serves metadata and anonymous aggregates only; Things and Quotes data cannot be pulled. Apply on the Research API page with a SameThing. account. The first period is free, and applicants must accept the Research API Terms of Use.",
+    a: "Yes. The Research API is a read-only interface for approved researchers and teams. For now it serves metadata and anonymous aggregates only; Things and Quotes data cannot be pulled. Apply on the Research API page; no account is needed, just leave an email address or phone number so we can reach you. The first period is free, and applicants must accept the Terms of Research API.",
   },
   {
     q: "How are Research API keys handled?",
-    a: "After a request is approved, a scoped key appears only in the owner's API Dashboard, never in Admin. Keep it secret: it is personal to your workspace, is stored hashed with an encrypted copy for the dashboard, and can be revoked. See the Research API Terms of Use.",
+    a: "After a request is approved, a scoped key appears only in the owner's API Dashboard, never in Admin. Keep it secret: it is personal to your workspace, is stored hashed with an encrypted copy for the dashboard, and can be revoked. See the Terms of Research API.",
   },
   {
     q: "What are API Credits?",
@@ -434,10 +434,6 @@ function FaqPage() {
           <span className="mx-2">·</span>
           <Link to="/privacy" className="hover:text-foreground">
             Privacy
-          </Link>
-          <span className="mx-2">·</span>
-          <Link to="/research-api-terms" className="hover:text-foreground">
-            API Terms
           </Link>
           <span className="mx-2">·</span>
           <Link to="/faq" className="hover:text-foreground">

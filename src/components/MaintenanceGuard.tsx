@@ -14,7 +14,7 @@ function MaintenanceView({
   return (
     <div className="grid min-h-dvh place-items-center bg-background px-6 text-foreground">
       <main className="w-full max-w-sm text-center">
-        <div className="mx-auto grid h-10 w-10 place-items-center overflow-hidden rounded-full border border-accent/30 bg-[#f4efe6] shadow-[0_20px_60px_rgba(0,0,0,0.24)]">
+        <div className="mx-auto grid h-10 w-10 place-items-center overflow-hidden rounded-full border border-accent/30 bg-[#f1f1ef] shadow-[0_20px_60px_rgba(0,0,0,0.24)]">
           <img
             src="/pp-logo.png"
             alt="SameThing."

@@ -1,3 +1,4 @@
+import { confirmDialog } from "@/components/ui/confirm";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import {
   VisibilityPicker,
@@ -277,9 +278,12 @@ function DropPage() {
     setActiveDraftId(null);
   };
 
-  const editScheduled = (item: ScheduledItem) => {
+  const editScheduled = async (item: ScheduledItem) => {
     if (item.id === editingId) return;
-    if (raw.trim() && !window.confirm("Replace what's in the form with this scheduled Thing?")) {
+    if (
+      raw.trim() &&
+      !(await confirmDialog("Replace what's in the form with this scheduled Thing?"))
+    ) {
       return;
     }
     const d = new Date(item.publish_at);
@@ -302,11 +306,11 @@ function DropPage() {
     document.getElementById("drop-title")?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const openDraft = (draft: DropDraft) => {
+  const openDraft = async (draft: DropDraft) => {
     const unsaved =
       raw.trim() &&
       !drafts.some((item) => item.raw === raw && item.tags.join("|") === tags.join("|"));
-    if (unsaved && !window.confirm("Replace what you've written with this draft?")) return;
+    if (unsaved && !(await confirmDialog("Replace what you've written with this draft?"))) return;
     if (editingId) resetForm();
     setRaw(draft.raw);
     setTags(draft.tags);

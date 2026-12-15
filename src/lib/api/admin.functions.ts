@@ -1361,7 +1361,7 @@ export const adminListApiAccessRequests = createServerFn({ method: "GET" }).hand
   const { data, error } = await (supabaseAdmin as any)
     .from("api_access_requests")
     .select(
-      "id, applicant_name, email, organization, use_case, requested_scopes, expected_volume, status, admin_note, reviewed_at, created_at, updated_at, retry_after",
+      "id, applicant_name, email, contact, organization, use_case, requested_scopes, expected_volume, status, admin_note, reviewed_at, created_at, updated_at, retry_after",
     )
     .in("status", ["pending", "reviewing"])
     .order("created_at", { ascending: false })
@@ -1395,6 +1395,10 @@ export const adminUpdateApiAccessRequest = createServerFn({ method: "POST" })
     if (error || !item)
       return { ok: false as const, error: error ? userErrorMessage(error) : "Request not found." };
 
+    if (item.status === "approved" && !item.user_id) {
+      // Applied without an account: nothing to issue until the applicant signs in with their email.
+      return { ok: true as const, item, access: { ready: false as const } };
+    }
     if (item.status === "approved") {
       const { issueApiKeyForApprovedRequest } = await import("@/lib/api/api-access.functions");
       const access = await issueApiKeyForApprovedRequest(item.id);

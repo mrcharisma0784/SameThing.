@@ -1,4 +1,4 @@
-// App themes. "ember" is the original, free theme. Others are PremiumThing only.
+// App themes. "noir" is the free default theme. Others (including the original "ember") are PremiumThing only.
 export type ThemeKey =
   | "ember"
   | "daylight"
@@ -18,7 +18,7 @@ export type ThemeKey =
 export const LIGHT_THEMES: ThemeKey[] = ["daylight", "paper", "rose", "glacier"];
 
 /** Free base themes used when the chosen Mode (light/dark/system) doesn't match a palette. */
-export const DARK_BASE_THEME: ThemeKey = "ember";
+export const DARK_BASE_THEME: ThemeKey = "noir";
 export const LIGHT_BASE_THEME: ThemeKey = "daylight";
 
 export function isLightTheme(v: string): boolean {
@@ -33,11 +33,11 @@ export const THEMES: Array<{
   swatch: [string, string, string];
 }> = [
   {
-    key: "ember",
-    name: "Ember.",
-    hint: "The original — warm dark, beige accent.",
+    key: "noir",
+    name: "Noir.",
+    hint: "Pure monochrome. Nothing but contrast.",
     premium: false,
-    swatch: ["#0f0e0c", "#1a1917", "#c8b8a2"],
+    swatch: ["#070707", "#151515", "#f1f1ef"],
   },
   {
     key: "daylight",
@@ -45,6 +45,13 @@ export const THEMES: Array<{
     hint: "Clean light — white cards, cool slate accent.",
     premium: false,
     swatch: ["#fafbfc", "#ffffff", "#3d4f6b"],
+  },
+  {
+    key: "ember",
+    name: "Ember.",
+    hint: "The original — warm dark, beige accent.",
+    premium: true,
+    swatch: ["#0f0e0c", "#1a1917", "#c8b8a2"],
   },
   {
     key: "midnight",
@@ -73,13 +80,6 @@ export const THEMES: Array<{
     hint: "Late-night violet, soft and moody.",
     premium: true,
     swatch: ["#100b1d", "#25163b", "#b58bea"],
-  },
-  {
-    key: "noir",
-    name: "Noir.",
-    hint: "Pure monochrome. Nothing but contrast.",
-    premium: true,
-    swatch: ["#070707", "#151515", "#f1f1ef"],
   },
   {
     key: "ocean",
@@ -125,7 +125,7 @@ export const THEMES: Array<{
   },
 ];
 
-export const DEFAULT_THEME: ThemeKey = "ember";
+export const DEFAULT_THEME: ThemeKey = "noir";
 
 export function isValidTheme(v: string): v is ThemeKey {
   return THEMES.some((t) => t.key === v);

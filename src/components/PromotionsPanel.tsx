@@ -1,3 +1,4 @@
+import { SchedulePicker } from "@/components/SchedulePicker";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -145,8 +146,22 @@ export function PromotionsPanel() {
           {field("code", "Kod", "text", "YENIYIL27")}
           {field("value", KINDS.find((k) => k.key === kind)!.unit, "number")}
           {field("limit", "Kişi limiti (boş = sınırsız)", "number", "10")}
-          {field("starts", "Başlangıç (boş = şimdi)", "datetime-local")}
-          {field("ends", "Bitiş (boş = süresiz)", "datetime-local")}
+          {(
+            [
+              ["starts", "Başlangıç (boş = şimdi)"],
+              ["ends", "Bitiş (boş = süresiz)"],
+            ] as const
+          ).map(([key, label]) => (
+            <div key={key} className="space-y-1 text-xs text-muted-foreground">
+              {label}
+              <SchedulePicker
+                label={label}
+                clearable
+                value={f[key]}
+                onChange={(next) => setF((current) => ({ ...current, [key]: next }))}
+              />
+            </div>
+          ))}
         </div>
         <p className="rounded-xl border border-dashed border-border p-3 text-sm" aria-live="polite">
           {value > 0

@@ -91,14 +91,14 @@ export function renderMaintenancePage(note?: string | null): string {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0f0e0c" />
+    <meta name="theme-color" content="#070707" />
     <title>Maintain · SameThing.</title>
     <style>
-      :root { color-scheme: dark; font-family: ui-sans-serif, system-ui, sans-serif; background: #0f0e0c; color: #f4efe6; }
+      :root { color-scheme: dark; font-family: ui-sans-serif, system-ui, sans-serif; background: #070707; color: #f1f1ef; }
       * { box-sizing: border-box; }
-      body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at 50% 10%, rgba(190,151,95,.14), transparent 42%), #0f0e0c; }
+      body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at 50% 10%, rgba(241,241,239,.07), transparent 42%), #070707; }
       main { width: min(100%, 430px); text-align: center; }
-      .mark { width: 40px; height: 40px; overflow: hidden; margin: 0 auto 28px; padding: 0; display: grid; place-items: center; border: 1px solid rgba(190,151,95,.38); border-radius: 50%; background: #f4efe6; box-shadow: 0 20px 60px rgba(0,0,0,.28); }
+      .mark { width: 40px; height: 40px; overflow: hidden; margin: 0 auto 28px; padding: 0; display: grid; place-items: center; border: 1px solid rgba(190,151,95,.38); border-radius: 50%; background: #f1f1ef; box-shadow: 0 20px 60px rgba(0,0,0,.28); }
       .mark img { width: 100%; height: 100%; display: block; object-fit: contain; }
       h1 { margin: 0; font: italic 42px/1.05 Georgia, serif; font-weight: 400; letter-spacing: -.03em; }
       .dot { color: #c49a61; }

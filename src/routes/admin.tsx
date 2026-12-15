@@ -1,3 +1,6 @@
+import { DatePicker } from "@/components/ui/date-picker";
+import { AppSelect } from "@/components/ui/app-select";
+import { confirmDialog } from "@/components/ui/confirm";
 import { PromotionsPanel } from "@/components/PromotionsPanel";
 import { ParentReviewPanel } from "@/components/ParentReviewPanel";
 import { createFileRoute } from "@tanstack/react-router";
@@ -594,20 +597,8 @@ function AdminLogsPanel() {
         from metadata.
       </p>
       <div className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
-        <input
-          type="date"
-          value={fromDate}
-          onChange={(event) => setFromDate(event.target.value)}
-          aria-label="From date"
-          className="rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-        />
-        <input
-          type="date"
-          value={toDate}
-          onChange={(event) => setToDate(event.target.value)}
-          aria-label="To date"
-          className="rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-        />
+        <DatePicker label="From date" value={fromDate} onChange={setFromDate} />
+        <DatePicker label="To date" value={toDate} onChange={setToDate} />
         <input
           value={action}
           onChange={(event) => setAction(event.target.value)}
@@ -1626,7 +1617,11 @@ function ThingsPanel() {
                 </button>
                 <button
                   onClick={async () => {
-                    if (!confirm("Delete this thing and its comments/votes? Cannot be undone."))
+                    if (
+                      !(await confirmDialog(
+                        "Delete this thing and its comments/votes? Cannot be undone.",
+                      ))
+                    )
                       return;
                     await del({ data: { id: t.id } });
                     toast.success("Deleted.");
@@ -2693,7 +2688,7 @@ function AdsPanel() {
   };
 
   const deletePrompt = async (item: FeedbackPromptItem) => {
-    if (!window.confirm(`Delete “${item.title}” and its responses?`)) return;
+    if (!(await confirmDialog(`Delete “${item.title}” and its responses?`))) return;
     setDeletingId(item.id);
     const result = await remove({ data: { id: item.id } });
     setDeletingId(null);
@@ -2776,22 +2771,13 @@ function AdsPanel() {
               className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm"
               aria-label="Custom duration amount"
             />
-            <select
+            <AppSelect
+              label="Custom duration unit"
               value={customDurationUnit}
-              onChange={(event) =>
-                setCustomDurationUnit(
-                  event.target.value as "minutes" | "hours" | "days" | "weeks" | "months",
-                )
-              }
-              className="rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"
-              aria-label="Custom duration unit"
-            >
-              <option value="minutes">minutes</option>
-              <option value="hours">hours</option>
-              <option value="days">days</option>
-              <option value="weeks">weeks</option>
-              <option value="months">months</option>
-            </select>
+              onChange={setCustomDurationUnit}
+              options={["minutes", "hours", "days", "weeks", "months"] as const}
+              className="w-32"
+            />
           </div>
           <div className="flex items-center gap-3">
             <button
@@ -2953,7 +2939,8 @@ function AdsPanel() {
 type ApiAccessRequestItem = {
   id: string;
   applicant_name: string;
-  email: string;
+  email: string | null;
+  contact?: string | null;
   organization: string | null;
   use_case: string;
   requested_scopes: string[];
@@ -3047,7 +3034,8 @@ function ApiAccessPanel() {
   };
 
   const revokeKeyFromPanel = async (item: ApiKeyItem) => {
-    if (!window.confirm(`Revoke ${item.key_prefix}? Existing requests will stop working.`)) return;
+    if (!(await confirmDialog(`Revoke ${item.key_prefix}? Existing requests will stop working.`)))
+      return;
     setBusyId(`revoke:${item.id}`);
     const result = await revokeKey({ data: { id: item.id } });
     setBusyId(null);
@@ -3081,7 +3069,7 @@ function ApiAccessPanel() {
                   <div>
                     <p className="text-sm text-foreground">{item.applicant_name}</p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {item.email}
+                      {item.contact || item.email || "—"}
                       {item.organization ? ` · ${item.organization}` : ""}
                     </p>
                   </div>
@@ -3096,27 +3084,15 @@ function ApiAccessPanel() {
                   Scope: {item.requested_scopes.join(" · ")}
                 </p>
                 <div className="mt-4 grid gap-2 sm:grid-cols-[auto_1fr_auto] sm:items-start">
-                  <select
+                  <AppSelect<ApiAccessRequestItem["status"]>
+                    label="Request status"
                     value={draft.status}
-                    onChange={(event) =>
-                      setDrafts((current) => ({
-                        ...current,
-                        [item.id]: {
-                          ...draft,
-                          status: event.target.value as ApiAccessRequestItem["status"],
-                        },
-                      }))
+                    onChange={(status) =>
+                      setDrafts((current) => ({ ...current, [item.id]: { ...draft, status } }))
                     }
-                    className="rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
-                  >
-                    {(["pending", "reviewing", "approved", "waitlist", "declined"] as const).map(
-                      (status) => (
-                        <option key={status} value={status}>
-                          {status}
-                        </option>
-                      ),
-                    )}
-                  </select>
+                    options={["pending", "reviewing", "approved", "waitlist", "declined"] as const}
+                    className="min-w-32 text-xs capitalize"
+                  />
                   <textarea
                     value={draft.admin_note}
                     onChange={(event) =>
@@ -3547,7 +3523,7 @@ function MaintenancePanel() {
   return (
     <section className="relative max-w-3xl rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
       <div className="flex items-start gap-3">
-        <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-accent/30 bg-[#f4efe6] p-0">
+        <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-accent/30 bg-[#f1f1ef] p-0">
           <img src="/pp-logo.png" alt="SameThing." className="h-full w-full object-contain" />
         </div>
         <div>

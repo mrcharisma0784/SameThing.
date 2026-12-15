@@ -299,7 +299,7 @@ function AppearancePage() {
         <section className="mt-5 rounded-2xl border border-border bg-card p-5">
           <Label className="text-xs uppercase tracking-widest text-muted-foreground">Theme</Label>
           <p className="mt-1 text-xs text-muted-foreground">
-            Your palette, on every device. It shows when it matches Mode above; otherwise Ember. or
+            Your palette, on every device. It shows when it matches Mode above; otherwise Noir. or
             Daylight. is used.
           </p>
           <div className="mt-3 space-y-2">

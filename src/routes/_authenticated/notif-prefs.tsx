@@ -1,3 +1,4 @@
+import { AppSelect } from "@/components/ui/app-select";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { SettingsBackLink } from "@/components/SettingsBackLink";
@@ -578,17 +579,27 @@ function TimeField({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="block">
+    <div className="block">
       <span className="text-[11px] uppercase tracking-widest text-muted-foreground">{label}</span>
-      <input
-        type="time"
-        value={value}
-        disabled={disabled}
-        onChange={(event) => {
-          if (parseMinutes(event.target.value) !== null) onChange(event.target.value);
-        }}
-        className="mt-1.5 w-full rounded-2xl border border-border bg-background px-3 py-2.5 text-center font-serif text-xl text-foreground outline-none transition-colors focus:border-accent disabled:opacity-60"
-      />
-    </label>
+      <div className="mt-1.5 flex items-center gap-1">
+        {[0, 1].map((part) => (
+          <AppSelect
+            key={part}
+            label={`${label} ${part === 0 ? "hour" : "minute"}`}
+            value={value.split(":")[part] ?? "00"}
+            options={Array.from({ length: part === 0 ? 24 : 60 }, (_, n) =>
+              String(n).padStart(2, "0"),
+            )}
+            onChange={(next) => {
+              if (disabled) return;
+              const time = value.split(":").slice(0, 2);
+              time[part] = next;
+              onChange(time.join(":"));
+            }}
+            className={`justify-center rounded-2xl font-serif text-xl ${disabled ? "pointer-events-none opacity-60" : ""}`}
+          />
+        ))}
+      </div>
+    </div>
   );
 }

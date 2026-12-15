@@ -10,8 +10,8 @@
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone", "window-controls-overlay"],
   "orientation": "portrait-primary",
-  "background_color": "#0f0e0c",
-  "theme_color": "#0f0e0c",
+  "background_color": "#070707",
+  "theme_color": "#070707",
   "categories": ["social", "lifestyle"],
   "prefer_related_applications": false,
   "icons": [

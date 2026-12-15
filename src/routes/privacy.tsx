@@ -428,16 +428,18 @@ function PrivacyPage() {
             and gender and age breakdowns, never linked to an account; small groups are withheld.
             Things and Quotes content is not returned through the API for now. To apply you give
             your name, an optional organisation, a description of your use case and the scopes and
-            plan you want; we also keep the email of your account, the version and time of your
-            acceptance of the Research API Terms of Use, and the decision on your request. Approved
-            workspaces also have an API key (stored hashed, with an encrypted copy so that you can
-            see it in your own API Dashboard), usage counters and an API Credit ledger.
+            plan you want; we also keep your contact (an email address or phone number, which you
+            give us even without an account), the email of your account if you are signed in, the
+            version and time of your acceptance of the Terms of Research API, and the decision on
+            your request. Approved workspaces also have an API key (stored hashed, with an encrypted
+            copy so that you can see it in your own API Dashboard), usage counters and an API Credit
+            ledger.
           </p>
           <p className="text-muted-foreground">
             Application, key, usage and credit records are kept to operate, secure and account for
             the service and your access, including after access ends. Request logs follow the 7-day
-            retention period above. The Research API Terms of Use explain what recipients may and
-            may not do with the data.
+            retention period above. The Terms of Research API explain what recipients may and may
+            not do with the data.
           </p>
         </Section>
 
@@ -478,10 +480,6 @@ function PrivacyPage() {
         <p className="mt-10 text-center text-[11px] uppercase tracking-widest text-muted-foreground">
           <Link to="/terms" className="hover:text-foreground">
             Terms
-          </Link>
-          <span className="mx-2">·</span>
-          <Link to="/research-api-terms" className="hover:text-foreground">
-            API Terms
           </Link>
           <span className="mx-2">·</span>
           <Link to="/faq" className="hover:text-foreground">

@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import { z } from "zod";
-import { AppShell } from "@/components/AppShell";
 import { RESEARCH_API_TERMS_VERSION } from "@/lib/api/research-availability";
 import { getSiteUrl } from "@/lib/site-url";
 
@@ -9,13 +8,13 @@ export const Route = createFileRoute("/research-api-terms")({
   validateSearch: z.object({ minimal: z.coerce.string().optional() }),
   head: () => ({
     meta: [
-      { title: "Research API Terms of Use · SameThing." },
+      { title: "Terms of Research API · SameThing." },
       {
         name: "description",
         content:
           "The rules everyone who applies for or uses the SameThing. Research API must accept.",
       },
-      { property: "og:title", content: "Research API Terms of Use · SameThing." },
+      { property: "og:title", content: "Terms of Research API · SameThing." },
       {
         property: "og:description",
         content: "The rules for using the SameThing. Research API.",
@@ -39,7 +38,7 @@ function ResearchApiTermsPage() {
         </Link>
       )}
       <h1 className="brand-mark text-4xl text-foreground">
-        Research API Terms<span className="dot">.</span>
+        Terms of Research API<span className="dot">.</span>
       </h1>
       <p className="mt-1 text-xs uppercase tracking-widest text-muted-foreground">
         Version {RESEARCH_API_TERMS_VERSION} · Last updated: December 2026
@@ -47,8 +46,8 @@ function ResearchApiTermsPage() {
 
       <article className="mt-6 space-y-6 text-sm leading-relaxed text-foreground">
         <Notice>
-          These Research API Terms of Use apply to everyone who applies for, receives or uses
-          Research API access. You must accept them when you apply. They are in addition to the{" "}
+          These Terms of Research API apply to everyone who applies for, receives or uses Research
+          API access. You must accept them when you apply. They are in addition to the{" "}
           <Link to="/terms" search={{ minimal: "true" }} className="underline">
             Terms of Service
           </Link>{" "}
@@ -72,8 +71,9 @@ function ResearchApiTermsPage() {
         <Section title="2. Applying and approval">
           <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
             <li>
-              You need a SameThing. account. The application is tied to it, and you are responsible
-              for everything done through it.
+              You can apply without an account by leaving an email address or phone number. A key is
+              delivered only in the API Dashboard of a SameThing. account, which you are responsible
+              for.
             </li>
             <li>
               Give true and complete information about who you are and what you will study. If you
@@ -230,22 +230,22 @@ function ResearchApiTermsPage() {
             Apply
           </Link>
           <span className="mx-2">·</span>
-          <Link to="/terms" className="hover:text-foreground">
+          <Link to="/terms" search={{ minimal: "true" }} className="hover:text-foreground">
             Terms
           </Link>
           <span className="mx-2">·</span>
-          <Link to="/privacy" className="hover:text-foreground">
+          <Link to="/privacy" search={{ minimal: "true" }} className="hover:text-foreground">
             Privacy
           </Link>
           <span className="mx-2">·</span>
-          <Link to="/faq" className="hover:text-foreground">
+          <Link to="/faq" search={{ minimal: "true" }} className="hover:text-foreground">
             FAQ
           </Link>
         </p>
       )}
     </>
   );
-  return minimal ? <LegalLayout>{content}</LegalLayout> : <AppShell>{content}</AppShell>;
+  return <LegalLayout>{content}</LegalLayout>;
 }
 
 function LegalLayout({ children }: { children: React.ReactNode }) {

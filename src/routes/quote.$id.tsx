@@ -1,3 +1,6 @@
+import { REPORT_REASONS } from "@/lib/report-reasons";
+import { AppSelect } from "@/components/ui/app-select";
+import { confirmDialog } from "@/components/ui/confirm";
 import { AnonymousToggle } from "@/components/AnonymousToggle";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -188,7 +191,7 @@ function QuoteDetailPage() {
   };
 
   const remove = async () => {
-    if (!quote || !window.confirm("Delete this quote?")) return;
+    if (!quote || !(await confirmDialog("Delete this quote?"))) return;
     setBusy(true);
     const result = await removeQuote({ data: { id: quote.id } });
     setBusy(false);
@@ -759,19 +762,13 @@ function QuoteDetailPage() {
               reports queue.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <select
+          <AppSelect
+            label="Report reason"
             value={reportReason}
-            onChange={(event) => setReportReason(event.target.value)}
-            className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"
-          >
-            <option value="harmful">Harmful or violent</option>
-            <option value="spam">Spam or unwanted promotion</option>
-            <option value="hate">Hate speech</option>
-            <option value="sexual">Sexual content</option>
-            <option value="self-harm risk">Self-harm risk</option>
-            <option value="harassment">Harassment or bullying</option>
-            <option value="other">Other</option>
-          </select>
+            onChange={setReportReason}
+            options={REPORT_REASONS}
+            className="mt-2"
+          />
           <AlertDialogFooter>
             <AlertDialogCancel
               disabled={reportBusy}

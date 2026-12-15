@@ -18,7 +18,7 @@ export type ContrastPref = "system" | "on" | "off";
 
 export const COLOR_MODE_KEY = "samething:color-mode";
 export const CONTRAST_KEY = "samething:high-contrast";
-export const APPLIED_THEME_KEY = "samething:applied-theme";
+export const APPLIED_THEME_KEY = "samething:applied-theme-v2";
 export const APPEARANCE_EVENT = "samething:appearance-changed";
 
 export function readColorMode(): ColorMode | null {
@@ -99,7 +99,7 @@ export function resolveAppearance(input: ResolveInput): ResolvedAppearance {
 /** Browser chrome colour (address bar) for a resolved appearance. */
 export function themeColorFor(resolved: ResolvedAppearance): string {
   if (resolved.highContrast) return resolved.dark ? "#000000" : "#ffffff";
-  return THEMES.find((item) => item.key === resolved.theme)?.swatch[0] ?? "#0f0e0c";
+  return THEMES.find((item) => item.key === resolved.theme)?.swatch[0] ?? "#070707";
 }
 
 /**

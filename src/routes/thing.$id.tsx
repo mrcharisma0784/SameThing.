@@ -1,3 +1,5 @@
+import { REPORT_REASONS } from "@/lib/report-reasons";
+import { AppSelect } from "@/components/ui/app-select";
 import { AnonymousToggle } from "@/components/AnonymousToggle";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -620,19 +622,13 @@ function ThingDetail() {
               reports queue.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <select
+          <AppSelect
+            label="Report reason"
             value={reportReason}
-            onChange={(event) => setReportReason(event.target.value)}
-            className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"
-          >
-            <option value="harmful">Harmful or violent</option>
-            <option value="spam">Spam or unwanted promotion</option>
-            <option value="hate">Hate speech</option>
-            <option value="sexual">Sexual content</option>
-            <option value="self-harm risk">Self-harm risk</option>
-            <option value="harassment">Harassment or bullying</option>
-            <option value="other">Other</option>
-          </select>
+            onChange={setReportReason}
+            options={REPORT_REASONS}
+            className="mt-2"
+          />
           <AlertDialogFooter>
             <AlertDialogCancel
               disabled={reportBusy}

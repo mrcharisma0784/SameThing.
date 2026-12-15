@@ -1,9 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Brand } from "@/components/Brand";
+import { LegalLinks } from "@/components/LegalLinks";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useAuth } from "@/hooks/use-auth";
 import { submitApiAccessRequest } from "@/lib/api/api-access.functions";
 import {
@@ -15,6 +23,7 @@ import {
   type ApiRatePlan,
 } from "@/lib/api/api-catalog";
 import {
+  isValidApiContact,
   RESEARCH_API_AVAILABLE,
   RESEARCH_API_PAUSE_MESSAGE,
 } from "@/lib/api/research-availability";
@@ -39,16 +48,23 @@ const field =
   "mt-1.5 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-accent/60";
 
 function ResearchApiPage() {
-  const { user, profile, loading } = useAuth();
+  const { user, profile } = useAuth();
   const submit = useServerFn(submitApiAccessRequest);
   const [name, setName] = useState("");
   const [organization, setOrganization] = useState("");
+  const [contact, setContact] = useState("");
+  const [website, setWebsite] = useState("");
   const [useCase, setUseCase] = useState("");
   const [plan, setPlan] = useState<ApiRatePlan>("hobby");
   const [scopes, setScopes] = useState<Set<ApiOpenScope>>(new Set(API_SCOPES_OPEN));
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
+  const [doneSignedIn, setDoneSignedIn] = useState(false);
+
+  useEffect(() => {
+    if (user?.email) setContact((current) => current || user.email || "");
+  }, [user?.email]);
 
   const toggleScope = (scope: ApiOpenScope) =>
     setScopes((current) => {
@@ -60,13 +76,17 @@ function ResearchApiPage() {
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (!isValidApiContact(contact))
+      return toast.error("Enter a valid email address or phone number.");
     if (scopes.size === 0) return toast.error("Choose at least one data scope.");
-    if (!accepted) return toast.error("Please accept the Research API Terms of Use.");
+    if (!accepted) return toast.error("Please accept the Terms of Research API.");
     setBusy(true);
     try {
       const result = await submit({
         data: {
           applicant_name: name || profile?.username || "",
+          contact: contact.trim(),
+          website,
           organization,
           use_case: useCase,
           requested_scopes: Array.from(scopes),
@@ -74,8 +94,10 @@ function ResearchApiPage() {
           accepted_terms: true,
         },
       });
-      if (result.ok) setDone(result.message);
-      else toast.error(result.error);
+      if (result.ok) {
+        setDone(result.message);
+        setDoneSignedIn(result.signed_in);
+      } else toast.error(result.error);
     } catch {
       toast.error("We could not send your request. Please try again.");
     } finally {
@@ -84,22 +106,22 @@ function ResearchApiPage() {
   };
 
   return (
-    <main className="min-h-dvh bg-background text-foreground">
+    <main className="flex min-h-dvh flex-col bg-background text-foreground">
       <header className="border-b border-border/60">
         <div className="mx-auto flex max-w-xl items-center justify-between px-4 py-4">
           <Link to="/" aria-label="Back to SameThing home">
             <Brand size="sm" />
           </Link>
           <Link
-            to="/documentation"
-            className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+            to="/"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/70 px-3 py-2 text-xs text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
           >
-            Documentation
+            <ArrowLeft className="h-3.5 w-3.5" /> Landing Page
           </Link>
         </div>
       </header>
 
-      <div className="mx-auto max-w-xl px-4 py-10">
+      <div className="mx-auto w-full max-w-xl flex-1 px-4 py-10">
         <p className="text-[11px] uppercase tracking-[0.25em] text-accent">Research API</p>
         <h1 className="mt-3 font-serif text-4xl leading-tight">Apply for access.</h1>
         <p className="mt-4 text-sm leading-6 text-muted-foreground">
@@ -111,44 +133,29 @@ function ResearchApiPage() {
           <p className="mt-8 rounded-2xl border border-border bg-card/60 p-5 text-sm text-muted-foreground">
             {RESEARCH_API_PAUSE_MESSAGE}
           </p>
-        ) : loading ? (
-          <div className="mt-8 h-40 animate-pulse rounded-2xl border border-border bg-card/40" />
-        ) : !user ? (
-          <section className="mt-8 rounded-2xl border border-border bg-card/60 p-5">
-            <p className="text-sm leading-6 text-muted-foreground">
-              Applications are tied to a SameThing. account. Sign in or create one to continue.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Link
-                to="/auth"
-                search={{ mode: "signin", next: "/research-api" }}
-                className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-xs font-medium text-accent-foreground"
-              >
-                Sign in <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-              <Link
-                to="/auth"
-                search={{ mode: "signup", next: "/research-api" }}
-                className="rounded-full border border-border px-4 py-2.5 text-xs hover:border-accent/50"
-              >
-                Create account
-              </Link>
-            </div>
-          </section>
         ) : done ? (
           <section className="mt-8 rounded-2xl border border-accent/30 bg-card/60 p-5">
             <CheckCircle2 className="h-5 w-5 text-accent" />
             <p className="mt-3 text-sm leading-6 text-foreground">{done}</p>
-            <p className="mt-2 text-xs leading-5 text-muted-foreground">
-              Follow the status of your request, and find your key once it is approved, in the API
-              Dashboard.
-            </p>
-            <Link
-              to="/api-dashboard"
-              className="mt-4 inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-xs font-medium text-accent-foreground"
-            >
-              Open API Dashboard <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            {doneSignedIn ? (
+              <>
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                  Follow the status of your request, and find your key once it is approved, in the
+                  API Dashboard.
+                </p>
+                <Link
+                  to="/api-dashboard"
+                  className="pressable mt-4 inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-xs font-medium text-accent-foreground"
+                >
+                  Open API Dashboard <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </>
+            ) : (
+              <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                We will reach you at the contact you gave. Once approved, sign in to SameThing. with
+                the same email to find your key in the API Dashboard.
+              </p>
+            )}
           </section>
         ) : (
           <form onSubmit={(event) => void onSubmit(event)} className="mt-8 space-y-4">
@@ -175,6 +182,35 @@ function ResearchApiPage() {
                 />
               </label>
             </div>
+
+            <label className="block text-xs text-muted-foreground">
+              Contact <span className="text-muted-foreground/60">(email or phone number)</span>
+              <input
+                required
+                type="text"
+                inputMode="email"
+                autoComplete="email"
+                maxLength={160}
+                value={contact}
+                onChange={(event) => setContact(event.target.value)}
+                placeholder="name@example.com or +90 5xx xxx xx xx"
+                className={field}
+              />
+              <span className="mt-1.5 block text-[11px] leading-4 text-muted-foreground/70">
+                Used only to reply about your application. No account is needed.
+              </span>
+            </label>
+
+            <input
+              type="text"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              value={website}
+              onChange={(event) => setWebsite(event.target.value)}
+              className="absolute -left-[9999px] h-0 w-0 opacity-0"
+            />
 
             <label className="block text-xs text-muted-foreground">
               What will you study?
@@ -217,26 +253,38 @@ function ResearchApiPage() {
               </div>
             </fieldset>
 
-            <label className="block text-xs text-muted-foreground">
-              Plan
-              <select
-                value={plan}
-                onChange={(event) => setPlan(event.target.value as ApiRatePlan)}
-                className={field}
-              >
-                {API_PLAN_KEYS.map((key) => {
-                  const item = API_RATE_PLANS[key];
-                  return (
-                    <option key={key} value={key}>
-                      {item.label}
-                      {item.requestsPerMinute
-                        ? ` · ${item.requestsPerMinute}/min · ${item.requestsPerDay}/day`
-                        : " · agreed with you"}
-                    </option>
-                  );
-                })}
-              </select>
-            </label>
+            <div className="block text-xs text-muted-foreground">
+              <span id="plan-label">Plan</span>
+              <Select value={plan} onValueChange={(value) => setPlan(value as ApiRatePlan)}>
+                <SelectTrigger
+                  aria-labelledby="plan-label"
+                  className="mt-1.5 h-auto rounded-xl border-border bg-background px-3 py-2.5 text-sm text-foreground shadow-none transition-colors hover:border-accent/50 focus:border-accent/60 focus:ring-0 data-[state=open]:border-accent/60"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent
+                  position="popper"
+                  sideOffset={6}
+                  className="w-(--radix-select-trigger-width) rounded-2xl border-border bg-card p-1 text-foreground shadow-[0_20px_60px_rgba(0,0,0,0.4)]"
+                >
+                  {API_PLAN_KEYS.map((key) => {
+                    const item = API_RATE_PLANS[key];
+                    return (
+                      <SelectItem
+                        key={key}
+                        value={key}
+                        className="cursor-pointer rounded-xl py-2.5 pl-3 pr-9 text-sm focus:bg-accent/15 focus:text-foreground data-[state=checked]:text-accent"
+                      >
+                        {item.label}
+                        {item.requestsPerMinute
+                          ? ` · ${item.requestsPerMinute}/min · ${item.requestsPerDay}/day`
+                          : " · agreed with you"}
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+            </div>
 
             <label className="flex cursor-pointer items-start gap-3 text-xs leading-5 text-muted-foreground">
               <input
@@ -250,10 +298,11 @@ function ResearchApiPage() {
                 I have read and accept the{" "}
                 <Link
                   to="/research-api-terms"
+                  search={{ minimal: "true" }}
                   target="_blank"
                   className="text-foreground underline underline-offset-2"
                 >
-                  Research API Terms of Use
+                  Terms of Research API
                 </Link>
                 , the{" "}
                 <Link
@@ -262,7 +311,7 @@ function ResearchApiPage() {
                   target="_blank"
                   className="text-foreground underline underline-offset-2"
                 >
-                  Terms
+                  Terms of Service
                 </Link>{" "}
                 and the{" "}
                 <Link
@@ -280,29 +329,18 @@ function ResearchApiPage() {
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-4 py-3 text-xs font-medium text-accent-foreground disabled:opacity-50"
+              className="pressable inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-4 py-3 text-xs font-medium text-accent-foreground disabled:opacity-50"
             >
               {busy ? "Sending…" : "Send request"}
               {!busy && <ArrowRight className="h-3.5 w-3.5" />}
             </button>
           </form>
         )}
-
-        <nav className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] uppercase tracking-widest text-muted-foreground">
-          <Link to="/" className="inline-flex items-center gap-1.5 hover:text-foreground">
-            <ArrowLeft className="h-3.5 w-3.5" /> Home
-          </Link>
-          <Link to="/research-api-terms" className="hover:text-foreground">
-            API Terms
-          </Link>
-          <Link to="/terms" search={{ minimal: "true" }} className="hover:text-foreground">
-            Terms
-          </Link>
-          <Link to="/privacy" search={{ minimal: "true" }} className="hover:text-foreground">
-            Privacy
-          </Link>
-        </nav>
       </div>
+
+      <footer className="border-t border-border/60 px-4 py-6">
+        <LegalLinks />
+      </footer>
     </main>
   );
 }

@@ -3,6 +3,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
+  isEmailApiContact,
+  isValidApiContact,
   RESEARCH_API_AVAILABLE,
   RESEARCH_API_PAUSE_MESSAGE,
   RESEARCH_API_TERMS_VERSION,
@@ -12,11 +14,19 @@ import { UserFacingError, userErrorMessage } from "@/lib/user-errors";
 
 const ApiAccessRequestInput = z.object({
   applicant_name: z.string().trim().min(2).max(120),
+  contact: z
+    .string()
+    .trim()
+    .min(5)
+    .max(160)
+    .refine(isValidApiContact, "Enter a valid email address or phone number."),
+  // Honeypot: real people never see or fill this field.
+  website: z.string().max(0).optional().or(z.literal("")),
   organization: z.string().trim().max(160).optional().or(z.literal("")),
   use_case: z.string().trim().min(20).max(3000),
   requested_scopes: z.array(z.enum(API_SCOPES_OPEN)).min(1).max(API_SCOPES_OPEN.length),
   expected_volume: z.enum(API_PLAN_KEYS),
-  // Applicants must accept the Research API Terms of Use.
+  // Applicants must accept the Terms of Research API.
   accepted_terms: z.literal(true),
 });
 
@@ -94,7 +104,11 @@ export async function issueApiKeyForApprovedRequest(requestId: string) {
   if (request.status !== "approved")
     return { ok: false as const, error: "Approve the application before issuing access." };
   if (!request.user_id)
-    return { ok: false as const, error: "This request is not linked to a signed-in workspace." };
+    return {
+      ok: false as const,
+      error:
+        "This applicant has no SameThing. account yet. Reach them at their contact; the key is issued when they sign in with the same email.",
+    };
 
   const { data: existing } = await db
     .from("api_keys")
@@ -152,30 +166,73 @@ export async function issueApiKeyForApprovedRequest(requestId: string) {
   return { ok: true as const, created: true as const, key_id: key.id };
 }
 
+/** Applications are open to everyone; if the applicant happens to be signed in, link the account. */
+async function optionalSignedInUser() {
+  try {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const header = getRequest()?.headers?.get("authorization");
+    if (!header?.startsWith("Bearer ")) return null;
+    const token = header.slice("Bearer ".length).trim();
+    if (!token) return null;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin.auth.getUser(token);
+    if (!data.user) return null;
+    return { id: data.user.id, email: data.user.email?.toLowerCase() ?? null };
+  } catch {
+    return null;
+  }
+}
+
 export const submitApiAccessRequest = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
   .inputValidator((input) => ApiAccessRequestInput.parse(input))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data }) => {
     if (!RESEARCH_API_AVAILABLE) return { ok: false as const, error: RESEARCH_API_PAUSE_MESSAGE };
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
-    const authEmail =
-      typeof context.claims.email === "string"
-        ? context.claims.email.toLowerCase()
-        : "workspace-account";
-    const { data: recent } = await db
+    const signedIn = await optionalSignedInUser();
+    const contact = isEmailApiContact(data.contact) ? data.contact.toLowerCase() : data.contact;
+
+    // Light flood guard for open applications.
+    const { count: lastHour } = await db
       .from("api_access_requests")
-      .select("id, status, created_at, retry_after")
-      .eq("user_id", context.userId)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .select("id", { count: "exact", head: true })
+      .gte("created_at", new Date(Date.now() - 60 * 60 * 1000).toISOString());
+    if ((lastHour ?? 0) >= 30)
+      return {
+        ok: false as const,
+        error: "We are receiving many applications right now. Please try again later.",
+      };
+
+    const select = "id, status, created_at, retry_after";
+    const [{ data: byContact }, byUser] = await Promise.all([
+      db
+        .from("api_access_requests")
+        .select(select)
+        .eq("contact", contact)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      signedIn
+        ? db
+            .from("api_access_requests")
+            .select(select)
+            .eq("user_id", signedIn.id)
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
+    const recent = [byContact, byUser.data]
+      .filter(Boolean)
+      .sort((a: any, b: any) => (a.created_at < b.created_at ? 1 : -1))[0] as any;
+
     if (recent && ["pending", "reviewing", "approved"].includes(recent.status)) {
       return {
         ok: true as const,
         duplicate: true as const,
-        message: "Your workspace already has an active API access request.",
+        signed_in: Boolean(signedIn),
+        message: "There is already an active API access request for this contact.",
         request: recent,
       };
     }
@@ -195,9 +252,10 @@ export const submitApiAccessRequest = createServerFn({ method: "POST" })
     const { data: request, error } = await db
       .from("api_access_requests")
       .insert({
-        user_id: context.userId,
+        user_id: signedIn?.id ?? null,
         applicant_name: data.applicant_name,
-        email: authEmail,
+        email: isEmailApiContact(contact) ? contact : (signedIn?.email ?? null),
+        contact,
         organization: data.organization?.trim() || null,
         use_case: data.use_case,
         requested_scopes: [...new Set(data.requested_scopes)],
@@ -214,6 +272,7 @@ export const submitApiAccessRequest = createServerFn({ method: "POST" })
     return {
       ok: true as const,
       duplicate: false as const,
+      signed_in: Boolean(signedIn),
       message: "Request received. We will review the scope before access is enabled.",
       request,
     };
@@ -226,6 +285,22 @@ export const getMyApiDashboard = createServerFn({ method: "GET" })
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
+
+    // An application sent without signing in joins this workspace once the same email signs in.
+    const accountEmail =
+      typeof context.claims.email === "string" ? context.claims.email.toLowerCase() : null;
+    if (accountEmail) {
+      const { data: joined } = await db
+        .from("api_access_requests")
+        .update({ user_id: context.userId })
+        .is("user_id", null)
+        .eq("contact", accountEmail)
+        .select("id, status");
+      for (const row of joined ?? []) {
+        if (row.status === "approved") await issueApiKeyForApprovedRequest(row.id);
+      }
+    }
+
     const [{ data: requests, error: requestError }, { data: profile, error: profileError }] =
       await Promise.all([
         db

@@ -393,7 +393,7 @@ const DOC_GROUPS: DocGroup[] = [
           {
             heading: "What Premium can change",
             bullets: [
-              "All premium app themes (Midnight., Paper., Moss., Plum., Noir., Ocean., Sunset., Crimson., Mocha., Rose. and Glacier.) and the full Premium profile-icon and share-card palette catalogue. Ember. is the free default theme.",
+              "All premium app themes (Ember., Midnight., Paper., Moss., Plum., Ocean., Sunset., Crimson., Mocha., Rose. and Glacier.) and the full Premium profile-icon and share-card palette catalogue. Noir. is the free default theme.",
               "AI tag and Type (Confession or Question) suggestions while drafting, up to 15 custom tags, Time Capsule, Find my twin, credit-free Boost on supported paths, and 25 Same Credits once per active month.",
               "A small visual marker on Premium-owned Things, using the current theme rather than a fixed color.",
             ],
@@ -822,7 +822,7 @@ const DOC_GROUPS: DocGroup[] = [
           {
             heading: "Applying",
             paragraphs: [
-              "Open Research API from the landing-page menu or footer, sign in, describe what you will study, choose the scopes and plan, and accept the Research API Terms of Use. Requests are reviewed by hand. If one is approved, a scoped key appears in your API Dashboard; no key is issued before approval.",
+              "Open Research API from the landing-page menu or footer, describe what you will study, leave an email address or phone number, choose the scopes and plan, and accept the Terms of Research API. No account is needed to apply. Requests are reviewed by hand. If one is approved, a scoped key appears in your API Dashboard once you sign in with the same email; no key is issued before approval.",
             ],
           },
           {
@@ -862,7 +862,7 @@ const DOC_GROUPS: DocGroup[] = [
           {
             heading: "Rules",
             paragraphs: [
-              "Everyone who applies for or uses the Research API must accept the Research API Terms of Use. They cover permitted use, what you must not do (including trying to identify people), key security, limits and how access can end.",
+              "Everyone who applies for or uses the Research API must accept the Terms of Research API. They cover permitted use, what you must not do (including trying to identify people), key security, limits and how access can end.",
             ],
           },
         ],
@@ -982,7 +982,7 @@ function DocumentationPage() {
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/88 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[90rem] items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
           <Link to="/" aria-label="SameThing home" className="inline-flex items-center gap-2.5">
-            <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-full border border-border/90 bg-[#f4efe6] p-0">
+            <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-full border border-border/90 bg-[#f1f1ef] p-0">
               <img
                 src="/pp-logo.png"
                 alt="SameThing. mark"

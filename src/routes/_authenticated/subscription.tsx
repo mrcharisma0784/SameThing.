@@ -304,10 +304,6 @@ function SubscriptionPage() {
           ·{" "}
           <Link to="/privacy" className="hover:text-foreground">
             Privacy
-          </Link>{" "}
-          ·{" "}
-          <Link to="/research-api-terms" className="hover:text-foreground">
-            API Terms
           </Link>
         </p>
       </AppShell>

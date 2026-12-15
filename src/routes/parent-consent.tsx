@@ -96,7 +96,7 @@ function ParentConsentPage() {
     <main className="flex min-h-dvh items-center justify-center bg-background px-4 py-10">
       <div className="w-full max-w-sm space-y-5 rounded-3xl border border-border bg-card p-6">
         <div className="flex justify-center">
-          <Brand size="md" />
+          <Brand size="md" markClassName="h-7 w-7" />
         </div>
 
         {step >= 0 && (

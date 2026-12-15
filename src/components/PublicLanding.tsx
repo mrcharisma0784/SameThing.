@@ -22,7 +22,7 @@ import { Brand } from "@/components/Brand";
 function LandingBrand({ size = "sm" }: { size?: "sm" | "md" }) {
   return (
     <span className="inline-flex items-center gap-2.5">
-      <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border border-border/90 bg-[#f4efe6] p-0">
+      <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border border-border/90 bg-[#f1f1ef] p-0">
         <img src="/pp-logo.png" alt="SameThing. mark" className="h-full w-full object-contain" />
       </span>
       <Brand
@@ -138,7 +138,7 @@ function LandingMenu({ onClose }: { onClose: () => void }) {
               <FileText className="h-4 w-4" strokeWidth={1.6} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm text-foreground">Terms</span>
+              <span className="block text-sm text-foreground">Terms of Service</span>
               <span className="mt-0.5 block text-xs text-muted-foreground">
                 The agreement for sharing this space
               </span>
@@ -155,7 +155,7 @@ function LandingMenu({ onClose }: { onClose: () => void }) {
               <LockKeyhole className="h-4 w-4" strokeWidth={1.6} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm text-foreground">Privacy</span>
+              <span className="block text-sm text-foreground">Privacy Policy</span>
               <span className="mt-0.5 block text-xs text-muted-foreground">
                 What stays yours, and what does not
               </span>
@@ -172,7 +172,7 @@ function LandingMenu({ onClose }: { onClose: () => void }) {
               <ScrollText className="h-4 w-4" strokeWidth={1.6} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm text-foreground">Research API Terms</span>
+              <span className="block text-sm text-foreground">Terms of Research API</span>
               <span className="mt-0.5 block text-xs text-muted-foreground">
                 The rules for using the Research API
               </span>
@@ -524,21 +524,21 @@ export function PublicLanding() {
                 search={{ minimal: "true" }}
                 className="w-fit hover:text-foreground"
               >
-                Terms
+                Terms of Service
               </Link>
               <Link
                 to="/privacy"
                 search={{ minimal: "true" }}
                 className="w-fit hover:text-foreground"
               >
-                Privacy
+                Privacy Policy
               </Link>
               <Link
                 to="/research-api-terms"
                 search={{ minimal: "true" }}
                 className="w-fit hover:text-foreground"
               >
-                Research API Terms
+                Terms of Research API
               </Link>
             </div>
           </div>

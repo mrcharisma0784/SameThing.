@@ -1,3 +1,5 @@
+import { FormValidation } from "@/components/FormValidation";
+import { ConfirmHost } from "@/components/ui/confirm";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -88,7 +90,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#0f0e0c" },
+      { name: "theme-color", content: "#070707" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
@@ -191,6 +193,8 @@ function RootComponent() {
           <Outlet />
         </MaintenanceGuard>
         <ThemedToaster />
+        <ConfirmHost />
+        <FormValidation />
         <Analytics />
         <SpeedInsights />
       </AuthProvider>
